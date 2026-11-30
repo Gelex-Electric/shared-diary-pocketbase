@@ -274,6 +274,10 @@ export interface ScheduleRow {
  * Số ngày ân hạn của đợt 1 — điều khoản chung của hợp đồng QLVH: đợt đầu đến
  * hạn sau ngày hiệu lực 7 ngày (user xác nhận 21/08/2026; đúng 70/70 hợp đồng
  * trong file theo dõi đang dùng). Các đợt sau rơi đúng mốc kỷ niệm năm.
+ *
+ * ⚠️ Văn bản hợp đồng thường ghi "07 ngày LÀM VIỆC" (vd một HĐ ký 11/2026)
+ * và đợt sau "trong 10 ngày làm việc của tháng đầu năm thứ k". User chốt
+ * 30/11/2026: VẪN GIỮ +7 ngày LỊCH và mốc kỷ niệm — đừng "sửa cho đúng văn bản".
  */
 export const GRACE_DAYS = 7;
 
@@ -370,6 +374,63 @@ export function overdueDays(p: PaymentLike, today: string = todayStr()): number 
   return daysBetween(dayOf(p.due_date), today);
 }
 
+/* ---------------------------------------------------------------- Tuổi nợ */
+
+/**
+ * Khung tuổi nợ (số ngày quá hạn) — thang chuẩn của các phần mềm công nợ
+ * (Invoice Ninja, InvoicePlane…): 1–30, 31–60, 61–90, trên 90 ngày.
+ * `max` = Infinity cho khung cuối.
+ */
+export const AGING_BUCKETS = [
+  { key: 'd30',  label: '1–30 ngày',    min: 1,  max: 30 },
+  { key: 'd60',  label: '31–60 ngày',   min: 31, max: 60 },
+  { key: 'd90',  label: '61–90 ngày',   min: 61, max: 90 },
+  { key: 'd90p', label: 'Trên 90 ngày', min: 91, max: Infinity },
+] as const;
+
+export type AgingKey = typeof AGING_BUCKETS[number]['key'];
+
+/** Khung tuổi nợ của một số ngày quá hạn; `null` nếu chưa quá hạn. */
+export function agingBucketOf(days: number): AgingKey | null {
+  if (days < 1) return null;
+  return AGING_BUCKETS.find(b => days >= b.min && days <= b.max)!.key;
+}
+
+export interface AgingCell { amount: number; count: number }
+export type AgingRow = Record<AgingKey, AgingCell> & { total: AgingCell };
+
+const emptyAgingRow = (): AgingRow => ({
+  d30: { amount: 0, count: 0 }, d60: { amount: 0, count: 0 },
+  d90: { amount: 0, count: 0 }, d90p: { amount: 0, count: 0 },
+  total: { amount: 0, count: 0 },
+});
+
+/**
+ * Gom các đợt QUÁ HẠN chưa thu theo nhóm (thường là KCN) × khung tuổi nợ.
+ *
+ * `amountOf` cho nơi gọi tự quyết trước/sau thuế — luật không biết thuế suất.
+ * Trả về Map theo thứ tự gặp nhóm + dòng tổng riêng.
+ */
+export function agingBuckets<T extends { payment: PaymentLike; group: string }>(
+  rows: T[],
+  amountOf: (r: T) => number,
+  today: string = todayStr(),
+): { byGroup: Map<string, AgingRow>; total: AgingRow } {
+  const byGroup = new Map<string, AgingRow>();
+  const total = emptyAgingRow();
+  for (const r of rows) {
+    const key = agingBucketOf(overdueDays(r.payment, today));
+    if (!key) continue;
+    const amt = amountOf(r);
+    const row = byGroup.get(r.group) || byGroup.set(r.group, emptyAgingRow()).get(r.group)!;
+    for (const target of [row, total]) {
+      target[key].amount += amt; target[key].count++;
+      target.total.amount += amt; target.total.count++;
+    }
+  }
+  return { byGroup, total };
+}
+
 /* ------------------------------------------------------------- Tổng hợp KPI */
 
 export interface ContractTotals {
@@ -421,6 +482,52 @@ export function scheduleWarning(payments: PaymentLike[], valueTotal: number): st
     : `Tổng các đợt (${fmt(sum)}đ) THIẾU ${fmt(-diff)}đ so với giá trị hợp đồng.`;
 }
 
+/* ------------------------------------------- Ghi một khoản thu cho nhiều đợt */
+
+export interface AllocationResult {
+  /** Các đợt khoản tiền PHỦ ĐỦ, theo thứ tự đến hạn. `gross` = số sau thuế. */
+  covered: { id?: string; seq: number; gross: number }[];
+  /** Tiền còn dư sau khi phủ (sau thuế); 0 nếu vừa khít (trong ngưỡng làm tròn). */
+  leftover: number;
+  /** Đợt kế tiếp KHÔNG phủ đủ — thiếu bao nhiêu. Không có = đã phủ hết các đợt chưa thu. */
+  next?: { id?: string; seq: number; gross: number; short: number };
+}
+
+/**
+ * Phân bổ một khoản khách chuyển (SAU THUẾ) vào các đợt CHƯA THU, theo thứ tự
+ * đến hạn — mục 2.1 plan 30/11/2026, ý tưởng từ `morghim/contract-payment`.
+ *
+ * Luật user chốt (Q2, 30/11/2026): GIỮ "có ngày thu = thu đủ đợt". Vì vậy chỉ
+ * đánh dấu những đợt tiền PHỦ ĐỦ; phần dư hoặc đợt kế bị thiếu chỉ trả về để
+ * giao diện CẢNH BÁO — không có trạng thái "thu thiếu", không tự ghi gì.
+ *
+ * Lệch ≤ `tolerance` (mặc định TOLERANCE_VND = 1.000đ) coi như đủ: số sau thuế
+ * làm tròn từng đợt nên khách chuyển tổng có thể lệch vài đồng.
+ */
+export function allocatePayment(
+  payments: PaymentLike[],
+  amountGross: number,
+  vatRate: number,
+  tolerance: number = TOLERANCE_VND,
+): AllocationResult {
+  const open = payments
+    .filter(p => remainingOf(p) > 0)
+    .sort((a, b) => dayOf(a.due_date).localeCompare(dayOf(b.due_date)) || a.seq - b.seq);
+
+  let left = Math.round(amountGross || 0);
+  const covered: AllocationResult['covered'] = [];
+  for (const p of open) {
+    const gross = withVat(p.amount_due, vatRate);
+    if (left + tolerance >= gross) {
+      covered.push({ id: p.id, seq: p.seq, gross });
+      left -= gross;
+      continue;
+    }
+    return { covered, leftover: 0, next: { id: p.id, seq: p.seq, gross, short: gross - Math.max(0, left) } };
+  }
+  return { covered, leftover: left > tolerance ? left : 0 };
+}
+
 /** Đợt đã ghi nhận thu tiền thì khoá sửa ngày/số tiền — không sửa hồi tố. */
 export function isLocked(p: PaymentLike): boolean {
   return Boolean(dayOf(p.paid_date)) || (p.amount_paid || 0) > 0;
@@ -445,4 +552,70 @@ export function computeVat(valueBeforeVat: number, vatRate: number) {
   const before = Math.round(valueBeforeVat || 0);
   const vat = Math.round((before * (vatRate || 0)) / 100);
   return { value_vat: vat, value_total: before + vat };
+}
+
+/* ------------------------------------------- Đề nghị thanh toán (ĐNTT) */
+
+/**
+ * Đọc số tiền thành chữ đúng kiểu văn bản ĐNTT của GETC/GETCHY (đối chiếu 4
+ * mẫu thật 30/11/2026): các nhóm cách nhau bằng dấu phẩy, viết hoa chữ đầu.
+ *   37.798.188 → "Ba mươi bảy triệu, bảy trăm chín mươi tám nghìn, một trăm tám mươi tám đồng"
+ *   38.964.122 → "…, chín trăm sáu mươi tư nghìn, …"  (tư sau "mươi")
+ *   31.865.956 → "Ba mươi mốt triệu, tám trăm sáu mươi lăm nghìn, …" (mốt/lăm)
+ * Nhóm 000 bị bỏ qua; nhóm sau nhóm đầu có trăm = 0 đọc "không trăm (linh)".
+ */
+export function vndToWords(amount: number): string {
+  const n = Math.round(Math.abs(amount || 0));
+  if (n === 0) return 'Không đồng';
+  const D = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'];
+  const UNIT = ['', 'nghìn', 'triệu', 'tỷ', 'nghìn tỷ', 'triệu tỷ'];
+
+  const read3 = (g: number, full: boolean): string => {
+    const tr = Math.floor(g / 100), ch = Math.floor((g % 100) / 10), dv = g % 10;
+    const w: string[] = [];
+    if (tr > 0 || full) w.push(D[tr], 'trăm');
+    if (ch > 1) {
+      w.push(D[ch], 'mươi');
+      if (dv === 1) w.push('mốt');
+      else if (dv === 4) w.push('tư');
+      else if (dv === 5) w.push('lăm');
+      else if (dv > 0) w.push(D[dv]);
+    } else if (ch === 1) {
+      w.push('mười');
+      if (dv === 5) w.push('lăm');
+      else if (dv > 0) w.push(D[dv]);
+    } else if (dv > 0) {
+      if (tr > 0 || full) w.push('linh');
+      w.push(D[dv]);
+    }
+    return w.join(' ');
+  };
+
+  const groups: number[] = [];
+  for (let x = n; x > 0; x = Math.floor(x / 1000)) groups.push(x % 1000);
+  const words: string[] = [];
+  for (let i = groups.length - 1; i >= 0; i--) {
+    if (groups[i] === 0) continue;
+    const full = i < groups.length - 1;        // không phải nhóm cao nhất ⇒ đọc đủ "không trăm"
+    words.push([read3(groups[i], full), UNIT[i]].filter(Boolean).join(' '));
+  }
+  const s = words.join(', ') + ' đồng';
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** Đơn vị bên B của hợp đồng — suy từ đuôi số hợp đồng ("…-GETCHY" / "…-GETC"). */
+export type DnttEntity = 'GETC' | 'GETCHY';
+export const dnttEntityOf = (contractNo: string): DnttEntity =>
+  /-GETCHY\s*$/i.test(contractNo || '') ? 'GETCHY' : 'GETC';
+
+const ORDINAL = ['nhất', 'hai', 'ba', 'tư', 'năm', 'sáu', 'bảy', 'tám', 'chín', 'mười'];
+
+/**
+ * Câu nội dung đề nghị: hợp đồng chỉ có MỘT đợt ⇒ "100% giá trị Hợp đồng" (mẫu
+ * 1); nhiều đợt ⇒ "giá trị quản lý vận hành năm thứ hai" (mẫu 2–4),
+ * đợt k = năm thứ k (luật 1 đợt/năm, xem buildSchedule).
+ */
+export function dnttContent(seq: number, totalInstallments: number): string {
+  if (totalInstallments <= 1) return '100% giá trị Hợp đồng';
+  return `giá trị quản lý vận hành năm thứ ${ORDINAL[seq - 1] || String(seq)}`;
 }

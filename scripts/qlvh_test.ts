@@ -8,7 +8,7 @@
 import {
   addYears, buildSchedule, computeVat, durationMonths,
   isLocked, overdueDays, paymentStatus, remainingOf, scheduleWarning, summarize,
-  withVat, withoutVat, contractValidity, validityText, RENEW_DAYS, findSuperseded,
+  withVat, withoutVat, contractValidity, allocatePayment, vndToWords, dnttEntityOf, dnttContent, validityText, RENEW_DAYS, findSuperseded,
   type PaymentLike,
 } from '../src/lib/qlvhRules';
 
@@ -212,6 +212,57 @@ eq(findSuperseded([C({ effective_to: "2026-04-27", stations: ["s1"] })], "", ["s
 eq(paymentStatus({ seq: 1, due_date: '2025-10-12', amount_due: 1, paid_date: '2025-10-17' }, T), 'da_thu',
    'độc lập: đợt đã thu xong...');
 eq(contractValidity('2026-10-05', T), 'het_hieu_luc', '...mà hợp đồng vẫn hết hiệu lực');
+
+
+/* ------------------------------------------------------ allocatePayment */
+/* Q2 (30/11/2026): chỉ đánh dấu đợt PHỦ ĐỦ, dư/thiếu chỉ báo. Tiền nhập SAU THUẾ. */
+{
+  const ps: PaymentLike[] = [
+    { id: 'a', seq: 1, due_date: '2026-01-08', amount_due: 20_000_000, paid_date: '2026-01-10' },
+    { id: 'b', seq: 2, due_date: '2027-01-01', amount_due: 20_000_000 },
+    { id: 'c', seq: 3, due_date: '2028-01-01', amount_due: 20_000_000 },
+  ];
+  const one = allocatePayment(ps, 21_600_000, 8);
+  eq(one.covered.map(x => x.seq), [2], 'allocate: vừa đủ 1 đợt (sau thuế 8%) ⇒ phủ đợt 2, bỏ qua đợt đã thu');
+  eq([one.leftover, one.next?.seq, one.next?.short], [0, 3, 21_600_000], 'allocate: đợt 3 còn thiếu trọn đợt');
+
+  const two = allocatePayment(ps, 43_200_000, 8);
+  eq([two.covered.map(x => x.seq), two.leftover, two.next ?? null], [[2, 3], 0, null], 'allocate: đủ 2 đợt ⇒ phủ hết, không dư');
+
+  const over = allocatePayment(ps, 50_000_000, 8);
+  eq([over.covered.length, over.leftover], [2, 6_800_000], 'allocate: chuyển thừa ⇒ báo dư 6,8tr, không tự ghi');
+
+  const short = allocatePayment(ps, 30_000_000, 8);
+  eq([short.covered.map(x => x.seq), short.next?.seq, short.next?.short], [[2], 3, 13_200_000],
+     'allocate: 30tr ⇒ đủ đợt 2, đợt 3 thiếu 13,2tr (KHÔNG đánh dấu thu thiếu)');
+
+  const tiny = allocatePayment(ps, 21_599_500, 8);
+  eq(tiny.covered.map(x => x.seq), [2], 'allocate: lệch 500đ do làm tròn vẫn coi là đủ');
+
+  const none = allocatePayment(ps, 10_000_000, 8);
+  eq([none.covered.length, none.next?.seq, none.next?.short], [0, 2, 11_600_000], 'allocate: không đủ đợt nào');
+
+  const order = allocatePayment([
+    { id: 'x', seq: 2, due_date: '2027-01-01', amount_due: 10 },
+    { id: 'y', seq: 1, due_date: '2026-01-01', amount_due: 10 },
+  ], 10, 0, 0);
+  eq(order.covered.map(x => x.id), ['y'], 'allocate: phủ đợt đến hạn SỚM nhất trước');
+}
+
+
+/* ------------------------------------------------- ĐNTT: số thành chữ */
+/* Đối chiếu đúng câu chữ trong 4 file ĐNTT mẫu user gửi 30/11/2026. */
+eq(vndToWords(37_798_188), 'Ba mươi bảy triệu, bảy trăm chín mươi tám nghìn, một trăm tám mươi tám đồng', 'chữ: mẫu 1');
+eq(vndToWords(31_865_956), 'Ba mươi mốt triệu, tám trăm sáu mươi lăm nghìn, chín trăm năm mươi sáu đồng', 'chữ: mẫu 2 (mốt, lăm)');
+eq(vndToWords(38_964_122), 'Ba mươi tám triệu, chín trăm sáu mươi tư nghìn, một trăm hai mươi hai đồng', 'chữ: mẫu 3 (tư)');
+eq(vndToWords(35_413_368), 'Ba mươi lăm triệu, bốn trăm mười ba nghìn, ba trăm sáu mươi tám đồng', 'chữ: mẫu 4 (mười ba)');
+eq(vndToWords(20_000_000), 'Hai mươi triệu đồng', 'chữ: bỏ nhóm 000');
+eq(vndToWords(64_800_000), 'Sáu mươi tư triệu, tám trăm nghìn đồng', 'chữ: 64,8tr');
+eq(vndToWords(1_005_015), 'Một triệu, không trăm linh năm nghìn, không trăm mười lăm đồng', 'chữ: nhóm giữa trăm = 0');
+eq(vndToWords(0), 'Không đồng', 'chữ: 0');
+eq([dnttEntityOf('0101/2025/HĐ-QLVH/ABC-GETCHY'), dnttEntityOf('0202/2026/HĐ-QLVH/XYZ-GETC')], ['GETCHY', 'GETC'], 'ĐNTT: đơn vị theo đuôi số HĐ');
+eq([dnttContent(1, 1), dnttContent(2, 3), dnttContent(3, 3)],
+   ['100% giá trị Hợp đồng', 'giá trị quản lý vận hành năm thứ hai', 'giá trị quản lý vận hành năm thứ ba'], 'ĐNTT: câu nội dung');
 
 /* ------------------------------------------------------------------ báo */
 

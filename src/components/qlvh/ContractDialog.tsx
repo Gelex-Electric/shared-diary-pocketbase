@@ -9,7 +9,7 @@
  *  - Tổng các đợt lệch giá trị hợp đồng thì CẢNH BÁO MỀM, không chặn lưu.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle, CalendarClock, FileSignature, Lock, Plus, RefreshCw, Trash2, Wand2, X,
@@ -101,7 +101,8 @@ const VAT_OPTIONS = [
  * đồng chỉ có 3 trạng thái này. Nhãn vẫn giữ trong `CONTRACT_STATUS_LABEL` để
  * bản ghi cũ (nếu có) còn hiện đúng chữ thay vì hiện mã trơ.
  */
-const STATUS_OPTIONS = (['du_thao', 'dang_hieu_luc', 'da_thanh_ly'] as ContractStatus[])
+/* 'du_thao' bỏ khỏi ô chọn từ 30/11/2026 (user: không lưu dự thảo). */
+const STATUS_OPTIONS = (['dang_hieu_luc', 'da_thanh_ly'] as ContractStatus[])
   .map(v => ({ value: v, label: CONTRACT_STATUS_LABEL[v] }));
 
 /** Dòng lịch trong form — thêm cờ `locked` để giao diện biết khoá ô nào. */
@@ -154,6 +155,22 @@ export default function ContractDialog({
   const [note, setNote] = useState('');
   const [rows, setRows] = useState<Row[]>([]);
   const [items, setItems] = useState<ItemInput[]>([]);
+  /**
+   * Lịch đang do app TỰ SINH theo khoảng hiệu lực (30/11/2026 — 3 hợp đồng bị
+   * lưu với lịch rỗng vì người nhập quên bấm "Sinh lịch"). Còn `true` thì đổi
+   * ngày hiệu lực / giá trị là lịch sinh lại theo; người dùng sửa tay một dòng
+   * bất kỳ thì tắt, để không ghi đè điều khoản riêng họ vừa nhập.
+   */
+  const [autoRows, setAutoRows] = useState(true);
+  /** Khách đã được tự chọn sẵn toàn bộ trạm — chỉ làm MỘT lần mỗi khách, để
+   *  người dùng bỏ bớt trạm xong không bị điền lại. */
+  const autoStationsFor = useRef('');
+  /**
+   * Form đã nạp xong (thêm mới: đã dọn; sửa: đã đọc hợp đồng). Hai hiệu ứng tự
+   * điền trạm / tự sinh lịch CHỜ cờ này: ở lượt render đầu sau khi mở, state
+   * còn là của lần mở trước — tự điền lúc đó sẽ ghi dữ liệu cũ vào form mới.
+   */
+  const [ready, setReady] = useState(false);
 
   /* Chế xuất (EPE) ⇒ thuế GTGT 0%, không cho chọn thuế suất khác. */
   const effectiveVat = cheXuat ? 0 : vatRate;
@@ -210,8 +227,11 @@ export default function ContractDialog({
 
   /* Nạp hợp đồng đang sửa, hoặc dọn sạch form khi thêm mới. */
   useEffect(() => {
-    if (!open) return;
+    if (!open) { setReady(false); return; }
+    autoStationsFor.current = '';
     if (!contractId) {
+      setAutoRows(true);
+      setReady(true);
       setContractNo(''); setCustomer(''); setZone(''); setStations([]); setSignDate(''); setFrom(''); setTo('');
       setBeforeVat(0); setVatRate(8); setCheXuat(false); setTerms(''); setStatus('dang_hieu_luc'); setNote(''); setRows([]); setItems([]);
       return;
@@ -232,6 +252,8 @@ export default function ContractDialog({
         setTerms(c.payment_terms || '');
         setStatus(c.status_manual || 'dang_hieu_luc');
         setNote(c.note || '');
+        /* Hợp đồng cũ CHƯA có đợt nào ⇒ cho tự sinh luôn khi mở ra sửa. */
+        setAutoRows(payments.length === 0);
         setRows(payments.map(p => ({
           seq: p.seq,
           due_date: String(p.due_date || '').slice(0, 10),
@@ -246,7 +268,7 @@ export default function ContractDialog({
         fetchItems(contractId).then(its => setItems(its.map(({ id: _id, contract: _c, ...i }) => i))).catch(() => setItems([]));
       })
       .catch(err => notify.error(`Không tải được hợp đồng: ${err.message}`))
-      .finally(() => setLoading(false));
+      .finally(() => { setLoading(false); setReady(true); });
   }, [open, contractId]);
 
   /* Chọn khách thì điền sẵn KCN theo danh mục — vẫn cho đổi tay nếu đặc thù. */
@@ -282,6 +304,7 @@ export default function ContractDialog({
     }
     const draft = buildSchedule(from, to, beforeVat);
     setRows(draft.map(({ months: _months, ...d }) => ({ ...d, locked: false })));
+    setAutoRows(true);
     const last = draft[draft.length - 1];
     notify.success(
       draft.length > 1 && last.months < 12
@@ -289,16 +312,32 @@ export default function ContractDialog({
         : `Đã sinh ${draft.length} đợt — sửa lại từng dòng nếu hợp đồng có điều khoản riêng.`,
     );
   };
-  const patchRow = (i: number, patch: Partial<Row>) =>
-    setRows(rs => rs.map((r, k) => (k === i ? { ...r, ...patch } : r)));
+  /* Tự sinh lịch theo khoảng hiệu lực: đủ ngày hiệu lực + hết hiệu lực + giá
+     trị là có lịch ngay, không phải nhớ bấm nút. Số đợt = số năm hiệu lực
+     (buildSchedule: 12 → 1 đợt, 36 → 3 đợt, 18 → 12 + 6 tháng). */
+  useEffect(() => {
+    if (!ready || loading || !autoRows || hasLocked) return;
+    if (!from || !to || to < from || beforeVat <= 0) return;
+    const draft = buildSchedule(from, to, beforeVat);
+    setRows(draft.map(({ months: _months, ...d }) => ({ ...d, locked: false })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, loading, autoRows, from, to, beforeVat]);
 
-  const addRow = () =>
+  /* Mọi sửa tay vào bảng đợt đều tắt tự sinh. */
+  const patchRow = (i: number, patch: Partial<Row>) => {
+    setAutoRows(false);
+    setRows(rs => rs.map((r, k) => (k === i ? { ...r, ...patch } : r)));
+  };
+
+  const addRow = () => {
+    setAutoRows(false);
     setRows(rs => [...rs, {
       seq: rs.length > 0 ? Math.max(...rs.map(r => r.seq)) + 1 : 1,
       due_date: '', amount_due: 0, locked: false,
     }]);
+  };
 
-  const removeRow = (i: number) => setRows(rs => rs.filter((_, k) => k !== i));
+  const removeRow = (i: number) => { setAutoRows(false); setRows(rs => rs.filter((_, k) => k !== i)); };
 
   /** Nhập % thì tự quy ra tiền — nhưng vẫn LƯU RA TIỀN để báo cáo khỏi tính lại. */
   const setPct = (i: number, pct: number) =>
@@ -310,6 +349,18 @@ export default function ContractDialog({
     if (!zone) { notify.error('Chưa chọn khu công nghiệp.'); return; }
     if (from && to && to < from) { notify.error('Ngày hết hiệu lực đang trước ngày hiệu lực.'); return; }
     if (rows.some(r => !r.due_date)) { notify.error('Có đợt chưa nhập ngày đến hạn.'); return; }
+    /* Chốt chặn cuối: lịch rỗng thì hợp đồng không vào công nợ/KPI. Dự thảo
+       thì cho qua (chưa ký, chưa có nghĩa vụ thu). */
+    if (rows.length === 0 && status !== 'du_thao') {
+      const ok = await confirm({
+        title: 'Hợp đồng chưa có đợt thanh toán',
+        message: 'Không có đợt nào thì hợp đồng không được tính vào công nợ và nhắc hạn. '
+          + 'Nhập đủ ngày hiệu lực, ngày hết hiệu lực và giá trị để app tự sinh lịch. Vẫn lưu?',
+        confirmLabel: 'Vẫn lưu',
+        variant: 'warning',
+      });
+      if (!ok) return;
+    }
 
     setSaving(true);
     try {
@@ -387,6 +438,17 @@ export default function ContractDialog({
     () => stations.map(id => ({ id, station: allStations.find(s => s.id === id) })),
     [stations, allStations],
   );
+
+  /* Mặc định chọn TẤT CẢ trạm của khách (user yêu cầu 30/11/2026) — phần lớn
+     hợp đồng nhận vận hành mọi trạm của khách; khách nhiều cơ sở thì bỏ bớt.
+     Chỉ điền khi đang chưa có trạm nào, mỗi khách một lần. */
+  useEffect(() => {
+    if (!ready || loading || !customer || stations.length > 0) return;
+    if (autoStationsFor.current === customer || stationsOfCustomer.length === 0) return;
+    autoStationsFor.current = customer;
+    setStations(stationsOfCustomer.map(s => s.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, loading, customer, stationsOfCustomer]);
 
   const addStation = (id: string) => { if (id) setStations(prev => [...prev, id]); };
   const removeStation = (id: string) => setStations(prev => prev.filter(x => x !== id));
@@ -604,6 +666,14 @@ export default function ContractDialog({
                           <Plus className="w-3.5 h-3.5" /> Thêm đợt
                         </button>
                       </div>
+
+                      {autoRows && !hasLocked && rows.length > 0 && (
+                        <p className="px-5 py-2.5 text-[11px] text-soft border-b border-[var(--border)] flex items-center gap-2">
+                          <Wand2 className="w-3.5 h-3.5 shrink-0" />
+                          Lịch tự sinh theo thời hạn hiệu lực ({months} tháng · {rows.length} đợt), tự cập nhật khi đổi ngày hoặc giá trị.
+                          Sửa tay một dòng bất kỳ thì ngừng tự sinh.
+                        </p>
+                      )}
 
                       {hasLocked && (
                         <p className="px-5 py-2.5 text-[11px] text-soft border-b border-[var(--border)] flex items-center gap-2">

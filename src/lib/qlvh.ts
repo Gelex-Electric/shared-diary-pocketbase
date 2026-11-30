@@ -71,7 +71,9 @@ export const CONTRACT_STATUS_BADGE: Record<ContractStatus, string> = {
 };
 
 /** 3 trạng thái dùng thật (bỏ 'tam_dung' theo yêu cầu user 21/08/2026). */
-export const CONTRACT_STATUS_OPTIONS = (['du_thao', 'dang_hieu_luc', 'da_thanh_ly'] as ContractStatus[])
+/* Bỏ 'du_thao' khỏi ô chọn (user 30/11/2026: không lưu dự thảo nữa; PB lúc đó 0
+   bản ghi dự thảo). Kiểu + nhãn GIỮ để bản ghi cũ (nếu có) vẫn hiện đúng chữ. */
+export const CONTRACT_STATUS_OPTIONS = (['dang_hieu_luc', 'da_thanh_ly'] as ContractStatus[])
   .map(v => ({ value: v, label: CONTRACT_STATUS_LABEL[v] }));
 
 /** Đổi riêng trạng thái pháp lý — sửa nhanh ngay trên thẻ, không mở hộp thoại. */
@@ -85,6 +87,8 @@ export interface DmCustomer {
   mkh: string;
   name: string;
   short_name?: string;
+  /** Tên viết thường soạn tay ("Công ty cổ phần ABC") — dùng cho văn bản gửi khách. */
+  low_name?: string;
   address?: string;
   zone?: string;
   active?: boolean;

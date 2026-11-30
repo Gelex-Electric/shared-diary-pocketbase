@@ -11,9 +11,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle, Building2, CalendarClock, CalendarX2, ChevronRight, FileText, Pencil, Plus,
-  RefreshCw, Save, Search, Trash2, Wallet,
+  Download, RefreshCw, Save, Search, Trash2, Wallet,
 } from 'lucide-react';
 import { Select } from '../ui/Select';
+import { DatePicker } from '../ui/DateTimePickers';
 import { StatTile, EmptyState } from '../ui/dashboard';
 import { useConfirm } from '../ui/ConfirmDialog';
 import { zoneHexOf } from '../../lib/kcnColors';
@@ -23,13 +24,23 @@ import PaymentScheduleTable, { type PaymentEdit } from './PaymentScheduleTable';
 import { VatSub } from './VatSub';
 import { StationTags } from './StationTags';
 import ContractDialog from './ContractDialog';
+import ContractSheet from './ContractSheet';
+import { SideSheet } from '../ui/SideSheet';
+import DnttSheet from './DnttSheet';
+import { ContractLifecycleBoard } from './ContractLifecycleBoard';
 import {
   CONTRACT_STATUS_BADGE, CONTRACT_STATUS_LABEL, CONTRACT_STATUS_OPTIONS, STATUS_BADGE, STATUS_LABEL,
+  allocatePayment, remainingOf, todayStr,
   deleteContract, fetchContracts, isDraft, paymentStatus, savePaymentEdits, summarize,
   updateContractStatus, withVat, byZoneThenCustomer, contractValidity, validityText, VALIDITY_BADGE,
   type ContractStatus, type ContractWithSchedule, type PaymentStatus,
 } from '../../lib/qlvh';
 import { money } from '../../lib/format';
+import { buildTerms, matchesTerms } from '../../lib/dm/search';
+import { exportContractsXlsx, missingSchedule } from '../../lib/qlvhExport';
+
+/** Nhãn "chưa có lịch" — chuyện TIỀN (không vào công nợ) nên dùng biểu tượng ví. */
+const NO_SCHEDULE_BADGE = `${STATUS_BADGE.sap_den_han} shrink-0`;
 
 const dateVN = (v?: string) => {
   const d = String(v || '').slice(0, 10);
@@ -39,7 +50,7 @@ const dateVN = (v?: string) => {
 };
 
 /** Bộ lọc theo tình trạng thu tiền của hợp đồng (suy từ các đợt). */
-type Filter = 'all' | 'qua_han' | 'sap_den_han' | 'con_phai_thu' | 'da_thu_xong';
+type Filter = 'all' | 'qua_han' | 'sap_den_han' | 'con_phai_thu' | 'da_thu_xong' | 'chua_co_lich';
 
 const FILTER_OPTIONS = [
   { value: 'all',           label: 'Tất cả hợp đồng' },
@@ -47,6 +58,7 @@ const FILTER_OPTIONS = [
   { value: 'sap_den_han',   label: 'Có đợt sắp đến hạn' },
   { value: 'con_phai_thu',  label: 'Còn phải thu' },
   { value: 'da_thu_xong',   label: 'Đã thu xong' },
+  { value: 'chua_co_lich',  label: 'Chưa có lịch thanh toán' },
 ];
 
 /** Trạng thái nặng nhất trong các đợt — dùng làm nhãn cho cả hợp đồng. */
@@ -66,7 +78,13 @@ function worstOfGroup(rows: ContractWithSchedule[]): PaymentStatus | null {
   return null;
 }
 
-export default function ContractListManager({ scope }: { scope: Scope }) {
+export default function ContractListManager({ scope, onOpenContract }: {
+  scope: Scope;
+  /** Có truyền (nằm trong QlvhPage) ⇒ bấm số hợp đồng chuyển sang tab Lịch và mở
+   *  sẵn hợp đồng đó (user chốt 30/11/2026). Không truyền (vd khối Đội nhúng riêng,
+   *  không có tab Lịch) ⇒ dùng panel trượt như cũ. */
+  onOpenContract?: (contractId: string, paymentId?: string) => void;
+}) {
   const { areas, canPickArea, allLabel, isOffice } = useScopeAreas(scope);
   const { confirm, dialog } = useConfirm();
 
@@ -76,9 +94,15 @@ export default function ContractListManager({ scope }: { scope: Scope }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
+  /** Hợp đồng đang mở chi tiết trong thẻ khách (bảng thu gọn, 30/11/2026). */
+  const [selRowId, setSelRowId] = useState<string | null>(null);
+  /** Panel "Đề nghị thanh toán" đang mở: các HĐ của khách + HĐ chọn sẵn. */
+  const [dntt, setDntt] = useState<{ rows: ContractWithSchedule[]; contractId?: string } | null>(null);
   const [reload, setReload] = useState(0);
   /** null = đóng; '' = thêm mới; id = sửa hợp đồng đó. */
   const [editing, setEditing] = useState<string | null>(null);
+  /** Hợp đồng đang xem trong panel trượt (mục 2.4). */
+  const [sheetId, setSheetId] = useState<string | null>(null);
   /** Hợp đồng đang ghi nhận thu tiền. */
   /** Bản nháp sửa tại chỗ (Đã thu / Ngày thu), theo id đợt. Chưa lưu thì còn ở đây. */
   const [edits, setEdits] = useState<Record<string, PaymentEdit>>({});
@@ -86,6 +110,54 @@ export default function ContractListManager({ scope }: { scope: Scope }) {
 
   const editRow = (id: string, patch: PaymentEdit) =>
     setEdits(e => ({ ...e, [id]: { ...e[id], ...patch } }));
+
+  /**
+   * Ô "Ghi nhận khoản thu" theo từng hợp đồng (mục 2.1, 30/11/2026). Nhập số
+   * khách chuyển (SAU THUẾ) + ngày → app điền NHÁP ngày thu vào các đợt tiền
+   * phủ đủ (dùng đúng cơ chế sửa tại chỗ sẵn có), người dùng xem các dòng tô
+   * sáng rồi bấm "Lưu N đợt vừa sửa" — không ghi thẳng vào CSDL.
+   */
+  const [alloc, setAlloc] = useState<Record<string, {
+    amount: number; date: string; msg?: { warn: boolean; text: string };
+  }>>({});
+
+  const allocOf = (contractId: string) => alloc[contractId] || { amount: 0, date: todayStr() };
+  const patchAlloc = (contractId: string, patch: Partial<{ amount: number; date: string }>) =>
+    setAlloc(a => ({ ...a, [contractId]: { ...allocOf(contractId), ...patch, msg: undefined } }));
+
+  const applyAllocation = (row: ContractWithSchedule) => {
+    const c = row.contract;
+    const rate = c.vat_rate || 0;
+    const { amount, date } = allocOf(c.id);
+    if (amount <= 0) { notify.error('Nhập số tiền khách chuyển (sau thuế).'); return; }
+    if (!date) { notify.error('Chọn ngày thu.'); return; }
+
+    /* Tính trên bản NHÁP hiện tại: đợt đã điền ngày nhưng chưa lưu thì không phủ lại. */
+    const view = row.payments.map(p => ({ ...p, ...(edits[p.id] || {}) }));
+    const res = allocatePayment(view, amount, rate);
+
+    for (const cv of res.covered) {
+      const p = row.payments.find(x => x.id === cv.id);
+      if (p) editRow(p.id, { paid_date: date, amount_paid: p.amount_due });
+    }
+
+    const parts: string[] = [];
+    if (res.covered.length > 0) {
+      parts.push(`Đã điền ngày thu ${dateVN(date)} cho đợt ${res.covered.map(x => x.seq).join(', ')} `
+        + `(${money(res.covered.reduce((s, x) => s + x.gross, 0))}đ).`);
+    }
+    const partial = res.next && res.next.short < res.next.gross;
+    if (res.next && (partial || res.covered.length === 0)) {
+      parts.push(`Đợt ${res.next.seq} cần ${money(res.next.gross)}đ, còn thiếu ${money(res.next.short)}đ — CHƯA đánh dấu đã thu.`);
+    }
+    if (res.leftover > 0) parts.push(`Còn dư ${money(res.leftover)}đ không đợt nào nhận — kiểm tra lại số tiền.`);
+    if (res.covered.length > 0) parts.push('Xem các dòng tô sáng rồi bấm "Lưu … đợt vừa sửa".');
+
+    setAlloc(a => ({ ...a, [c.id]: {
+      amount, date,
+      msg: { warn: res.covered.length === 0 || Boolean(partial) || res.leftover > 0, text: parts.join(' ') },
+    } }));
+  };
 
   /** Chỉ giữ bản nháp thuộc hợp đồng đang mở — đóng thẻ là bỏ, khỏi lưu nhầm. */
   const editsOf = (row: ContractWithSchedule) =>
@@ -111,6 +183,7 @@ export default function ContractListManager({ scope }: { scope: Scope }) {
       await savePaymentEdits(list);
       notify.success(`Đã lưu ${list.length} đợt.`);
       setEdits({});
+      setAlloc({});
       setReload(n => n + 1);
     } catch (err: any) {
       notify.error(err?.message || 'Lưu thất bại.');
@@ -159,16 +232,23 @@ export default function ContractListManager({ scope }: { scope: Scope }) {
   );
 
   const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    /* Tìm bằng bộ tìm chung của app (lib/dm/search): bỏ dấu + nhiều từ khoá
+       AND — gõ "tien hai asahi" hay "T1 2500" đều ra. Mục 1.4 plan 30/11/2026. */
+    const terms = buildTerms(query);
     const list = scoped.filter(r => {
       if (area && r.zoneName !== area) return false;
-      if (q && !`${r.contract.contract_no} ${r.customerName}`.toLowerCase().includes(q)) return false;
+      if (!matchesTerms([
+        r.contract.contract_no, r.customerName, r.customerCode,
+        r.contract.expand?.customer?.short_name, r.zoneName, ...r.stationCodes,
+      ], terms)) return false;
 
       const t = r.totals;
       if (filter === 'qua_han' && t.overdueCount === 0) return false;
       if (filter === 'sap_den_han' && t.dueSoonCount === 0) return false;
       if (filter === 'con_phai_thu' && t.remaining <= 0) return false;
-      if (filter === 'da_thu_xong' && t.remaining > 0) return false;
+      /* Không có đợt nào thì remaining = 0 nhưng KHÔNG phải "đã thu xong". */
+      if (filter === 'da_thu_xong' && (t.remaining > 0 || r.payments.length === 0)) return false;
+      if (filter === 'chua_co_lich' && !missingSchedule(r)) return false;
       return true;
     });
 
@@ -222,6 +302,8 @@ export default function ContractListManager({ scope }: { scope: Scope }) {
       key: string; customerName: string; customerCode: string;
       zoneName: string; zoneCode: string;
       rows: ContractWithSchedule[]; value: number; remaining: number;
+      /** Số hợp đồng đã ký mà chưa có đợt thanh toán nào. */
+      missing: number;
       statuses: [ContractStatus, number][];
       /** Hợp của trạm mọi hợp đồng cùng khách — thu gọn thẻ vẫn thấy khách này
        *  đang được vận hành những trạm nào, không phải mở ra mới biết. */
@@ -233,9 +315,10 @@ export default function ContractListManager({ scope }: { scope: Scope }) {
       const g = map.get(key) || {
         key, customerName: r.customerName, customerCode: r.customerCode,
         zoneName: r.zoneName, zoneCode: r.zoneCode,
-        rows: [], value: 0, remaining: 0, statuses: [], stationCodes: [],
+        rows: [], value: 0, remaining: 0, missing: 0, statuses: [], stationCodes: [],
       };
       g.rows.push(r);
+      if (missingSchedule(r)) g.missing++;
       /* Nhiều hợp đồng của cùng khách hay phủ chung trạm — bỏ trùng, giữ thứ tự. */
       for (const code of r.stationCodes) {
         if (!g.stationCodes.includes(code)) g.stationCodes.push(code);
@@ -270,6 +353,160 @@ export default function ContractListManager({ scope }: { scope: Scope }) {
     [areas, allLabel],
   );
 
+  /**
+   * Chi tiết MỘT hợp đồng: trạng thái, ghi nhận thu, bảng đợt sửa tại chỗ, Sửa/Xoá.
+   * Hiện trong PANEL TRƯỢT khi bấm thẻ ở bảng thu gọn (user 30/11/2026: không
+   * kéo dài thẻ khách nữa).
+   */
+  const renderContractDetail = (row: ContractWithSchedule) => {
+    const c = row.contract;
+    const rowSt = worstStatus(row);
+    return (
+      <div key={c.id} className="border-t border-[var(--border)]">
+        {/* Tiêu đề từng hợp đồng trong thẻ khách hàng */}
+        <div className="flex flex-wrap items-center gap-2.5 px-5 py-3 bg-subtle/40 border-b border-[var(--border)]">
+          <button type="button" onClick={() => (onOpenContract ? onOpenContract(c.id) : setSheetId(c.id))} title="Xem chi tiết hợp đồng trên tab Lịch"
+            className="font-mono text-xs font-bold bg-surface text-accent px-2 py-0.5 rounded border border-[var(--border)] hover:underline">
+            {c.contract_no}
+          </button>
+
+          <StationTags codes={row.stationCodes} />
+
+          <span className="text-[11px] text-faint flex-1 min-w-0 truncate">
+            ký {dateVN(c.sign_date)} · hiệu lực {dateVN(c.effective_from)}–{dateVN(c.effective_to)}
+          </span>
+
+          {/* Trạng thái sửa ngay tại đây — thao tác hay dùng nhất,
+              không đáng phải mở hộp thoại sửa hợp đồng. */}
+          {canEdit ? (
+            <Select
+              value={c.status_manual}
+              onChange={v => changeStatus(row, v as ContractStatus)}
+              options={CONTRACT_STATUS_OPTIONS}
+              className="w-[190px]"
+            />
+          ) : (
+            <span className={CONTRACT_STATUS_BADGE[c.status_manual]}>
+              {CONTRACT_STATUS_LABEL[c.status_manual]}
+            </span>
+          )}
+          <span className="text-xs font-semibold tabular-nums text-ink">
+            {money(c.value_total)}đ
+            {row.totals.remaining > 0 && (
+              <span className="text-faint font-normal"> · còn {money(withVat(row.totals.remaining, c.vat_rate || 0))}đ</span>
+            )}
+          </span>
+          {/* HAI nhãn, hai chuyện khác nhau — xem qlvhRules:
+              ví = thu tiền, lịch = hiệu lực hợp đồng. */}
+          {rowSt && (
+            <span className={STATUS_BADGE[rowSt]}>
+              <Wallet className="w-3 h-3" />{STATUS_LABEL[rowSt]}
+            </span>
+          )}
+          {missingSchedule(row) && (
+            <span className={NO_SCHEDULE_BADGE}
+              title="Hợp đồng không có đợt nào nên không được tính vào công nợ. Mở Sửa hợp đồng để app tự sinh lịch.">
+              <Wallet className="w-3 h-3" />Chưa có lịch thanh toán
+            </span>
+          )}
+          {c.status_manual === 'dang_hieu_luc'
+            && contractValidity(c.effective_to) !== 'con_hieu_luc' && (
+            <span className={VALIDITY_BADGE[contractValidity(c.effective_to)]}>
+              <CalendarX2 className="w-3 h-3" />{validityText(c.effective_to)}
+            </span>
+          )}
+        </div>
+
+        {canEdit && row.payments.some(p => remainingOf(p) > 0) && (() => {
+          const a = allocOf(c.id);
+          return (
+            <div className="px-5 py-3 border-b border-[var(--border)] bg-subtle/20">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="text-xs font-bold text-soft flex items-center gap-1.5 mr-1">
+                  <Wallet className="w-3.5 h-3.5" /> Ghi nhận khoản thu
+                </span>
+                <input
+                  value={a.amount ? money(a.amount) : ''}
+                  onChange={e => patchAlloc(c.id, { amount: Number(e.target.value.replace(/[^\d]/g, '')) || 0 })}
+                  inputMode="numeric" placeholder="Số tiền khách chuyển (sau thuế)"
+                  className="w-[230px] px-2 py-1.5 bg-surface border border-[var(--border)] rounded text-sm text-right tabular-nums focus:ring-2 focus:ring-accent outline-none"
+                />
+                <div className="w-[170px]">
+                  <DatePicker value={a.date} onChange={v => patchAlloc(c.id, { date: v })} usePortal />
+                </div>
+                <button type="button" onClick={() => applyAllocation(row)}
+                  className="vl-btn vl-btn-outline-primary vl-btn-sm">
+                  Phân bổ vào các đợt
+                </button>
+              </div>
+              {a.msg && (
+                <p className={`mt-2 text-[11px] flex items-start gap-1.5 ${a.msg.warn ? 'text-[var(--warning)]' : 'text-soft'}`}>
+                  {a.msg.warn && <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />}
+                  {a.msg.text}
+                </p>
+              )}
+            </div>
+          );
+        })()}
+
+        <PaymentScheduleTable
+          payments={row.payments}
+          vatRate={c.vat_rate || 0}
+          editable={canEdit}
+          edits={edits}
+          onEdit={editRow}
+        />
+
+        {c.payment_terms && (
+          <p className="px-5 py-3 text-xs text-soft border-t border-[var(--border)]">
+            <span className="font-semibold text-faint uppercase tracking-wider mr-2">Điều khoản</span>
+            {c.payment_terms}
+          </p>
+        )}
+
+        {canEdit && (
+          <div className="flex justify-end gap-2 px-5 py-3 border-t border-[var(--border)]">
+            {editsOf(row).length > 0 && (
+              <button onClick={() => saveEdits(row)} disabled={savingEdits}
+                className="vl-btn vl-btn-primary vl-btn-sm mr-auto" type="button">
+                {savingEdits ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                Lưu {editsOf(row).length} đợt vừa sửa
+              </button>
+            )}
+            {/* Văn bản đi kèm #1 — mở panel ĐNTT, chọn sẵn hợp đồng này. */}
+            {row.payments.length > 0 && (
+              <button type="button" className="vl-btn vl-btn-outline-primary vl-btn-sm"
+                onClick={() => { setSelRowId(null); setDntt({ rows: rows.filter(r => r.contract.customer === c.customer), contractId: c.id }); }}>
+                <FileText className="w-3.5 h-3.5" /> Đề nghị thanh toán
+              </button>
+            )}
+            <button onClick={() => { setSelRowId(null); setEditing(c.id); }} className="vl-btn vl-btn-secondary vl-btn-sm" type="button">
+              <Pencil className="w-3.5 h-3.5" /> Sửa hợp đồng
+            </button>
+            <button onClick={() => askDelete(row)} className="vl-btn vl-btn-danger vl-btn-sm" type="button">
+              <Trash2 className="w-3.5 h-3.5" /> Xoá
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const selRow = rows.find(r => r.contract.id === selRowId) || null;
+  /** Đóng panel — còn đợt sửa chưa lưu thì hỏi trước, khỏi mất công nhập. */
+  const closeDetail = async () => {
+    if (selRow && editsOf(selRow).length > 0) {
+      const ok = await confirm({
+        title: 'Bỏ các đợt vừa sửa?',
+        message: `Còn ${editsOf(selRow).length} đợt chưa lưu. Đóng panel sẽ bỏ các thay đổi này.`,
+        confirmLabel: 'Bỏ thay đổi',
+        variant: 'warning',
+      });
+      if (!ok) return;
+    }
+    setSelRowId(null); setEdits({}); setAlloc({});
+  };
+
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6">
 
@@ -280,6 +517,17 @@ export default function ContractListManager({ scope }: { scope: Scope }) {
             Theo dõi số hợp đồng, ngày ký và lịch thanh toán từng đợt.
           </p>
         </div>
+        {/* Xuất đúng phần đang hiện (lọc + tìm), đúng thứ tự trên màn hình. */}
+        <button
+          type="button" disabled={loading || visible.length === 0}
+          className="vl-btn vl-btn-outline-primary shrink-0"
+          onClick={() => {
+            const n = exportContractsXlsx(groups.flatMap(g => g.rows), area);
+            notify.success(`Đã xuất ${n.contracts} hợp đồng · ${n.payments} đợt ra file Excel.`);
+          }}
+        >
+          <Download className="w-4 h-4" /> Xuất Excel
+        </button>
         {canEdit && (
           <button onClick={() => setEditing('')} className="vl-btn vl-btn-primary shrink-0" type="button">
             <Plus className="w-4 h-4" /> Thêm hợp đồng
@@ -333,7 +581,7 @@ export default function ContractListManager({ scope }: { scope: Scope }) {
               type="text"
               value={query}
               onChange={e => setQuery(e.target.value)}
-              placeholder="Số hợp đồng hoặc tên khách hàng..."
+              placeholder="Số HĐ, tên/mã khách hàng, mã trạm, KCN… (không cần dấu)"
               className="w-full pl-10 pr-4 py-2 bg-surface border border-[var(--border)] rounded text-sm focus:ring-2 focus:ring-accent outline-none"
             />
           </div>
@@ -376,7 +624,10 @@ export default function ContractListManager({ scope }: { scope: Scope }) {
                 style={{ borderLeft: `4px solid ${zColor}` }}>
                 <button
                   className="vl-accordion-header"
-                  onClick={() => { setOpenId(open ? null : g.key); setEdits({}); }}
+                  onClick={() => {
+                    setOpenId(open ? null : g.key); setEdits({}); setAlloc({});
+                    setSelRowId(null);
+                  }}
                 >
                   <span className="flex-1 min-w-0 text-left">
                     <span className="block font-bold truncate">{g.customerName}</span>
@@ -409,9 +660,16 @@ export default function ContractListManager({ scope }: { scope: Scope }) {
                   <span className="hidden md:block text-right shrink-0">
                     <span className="block text-sm font-semibold tabular-nums">{money(g.value)}đ</span>
                     <span className="block text-[11px] text-faint tabular-nums mt-0.5">
-                      {g.remaining > 0 ? `còn ${money(g.remaining)}đ` : 'đã thu đủ'}
+                      {g.remaining > 0 ? `còn ${money(g.remaining)}đ`
+                        : g.missing > 0 ? 'chưa có lịch thanh toán' : 'đã thu đủ'}
                     </span>
                   </span>
+
+                  {g.missing > 0 && (
+                    <span className={NO_SCHEDULE_BADGE}>
+                      <Wallet className="w-3 h-3" />Chưa có lịch{g.rows.length > 1 && ` ×${g.missing}`}
+                    </span>
+                  )}
 
                   {/* Nhãn THANH TOÁN (ví) — ở cấp khách hàng rất dễ bị đọc nhầm
                       thành hợp đồng hết hạn, nên bắt buộc có biểu tượng. */}
@@ -425,93 +683,10 @@ export default function ContractListManager({ scope }: { scope: Scope }) {
 
                 {open && (
                   <div className="vl-accordion-body">
-                    {g.rows.map((row, idx) => {
-                      const c = row.contract;
-                      const rowSt = worstStatus(row);
-                      return (
-                        <div key={c.id} className={idx > 0 ? 'border-t-4 border-[var(--border)]' : ''}>
-                          {/* Tiêu đề từng hợp đồng trong thẻ khách hàng */}
-                          <div className="flex flex-wrap items-center gap-2.5 px-5 py-3 bg-subtle/40 border-b border-[var(--border)]">
-                            <span className="font-mono text-xs font-bold bg-surface text-soft px-2 py-0.5 rounded border border-[var(--border)]">
-                              {c.contract_no}
-                            </span>
-
-                            <StationTags codes={row.stationCodes} />
-
-                            <span className="text-[11px] text-faint flex-1 min-w-0 truncate">
-                              ký {dateVN(c.sign_date)} · hiệu lực {dateVN(c.effective_from)}–{dateVN(c.effective_to)}
-                            </span>
-
-                            {/* Trạng thái sửa ngay tại đây — thao tác hay dùng nhất,
-                                không đáng phải mở hộp thoại sửa hợp đồng. */}
-                            {canEdit ? (
-                              <Select
-                                value={c.status_manual}
-                                onChange={v => changeStatus(row, v as ContractStatus)}
-                                options={CONTRACT_STATUS_OPTIONS}
-                                className="w-[190px]"
-                              />
-                            ) : (
-                              <span className={CONTRACT_STATUS_BADGE[c.status_manual]}>
-                                {CONTRACT_STATUS_LABEL[c.status_manual]}
-                              </span>
-                            )}
-                            <span className="text-xs font-semibold tabular-nums text-ink">
-                              {money(c.value_total)}đ
-                              {row.totals.remaining > 0 && (
-                                <span className="text-faint font-normal"> · còn {money(withVat(row.totals.remaining, c.vat_rate || 0))}đ</span>
-                              )}
-                            </span>
-                            {/* HAI nhãn, hai chuyện khác nhau — xem qlvhRules:
-                                ví = thu tiền, lịch = hiệu lực hợp đồng. */}
-                            {rowSt && (
-                              <span className={STATUS_BADGE[rowSt]}>
-                                <Wallet className="w-3 h-3" />{STATUS_LABEL[rowSt]}
-                              </span>
-                            )}
-                            {c.status_manual === 'dang_hieu_luc'
-                              && contractValidity(c.effective_to) !== 'con_hieu_luc' && (
-                              <span className={VALIDITY_BADGE[contractValidity(c.effective_to)]}>
-                                <CalendarX2 className="w-3 h-3" />{validityText(c.effective_to)}
-                              </span>
-                            )}
-                          </div>
-
-                          <PaymentScheduleTable
-                            payments={row.payments}
-                            vatRate={c.vat_rate || 0}
-                            editable={canEdit}
-                            edits={edits}
-                            onEdit={editRow}
-                          />
-
-                          {c.payment_terms && (
-                            <p className="px-5 py-3 text-xs text-soft border-t border-[var(--border)]">
-                              <span className="font-semibold text-faint uppercase tracking-wider mr-2">Điều khoản</span>
-                              {c.payment_terms}
-                            </p>
-                          )}
-
-                          {canEdit && (
-                            <div className="flex justify-end gap-2 px-5 py-3 border-t border-[var(--border)]">
-                              {editsOf(row).length > 0 && (
-                                <button onClick={() => saveEdits(row)} disabled={savingEdits}
-                                  className="vl-btn vl-btn-primary vl-btn-sm mr-auto" type="button">
-                                  {savingEdits ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                                  Lưu {editsOf(row).length} đợt vừa sửa
-                                </button>
-                              )}
-                              <button onClick={() => setEditing(c.id)} className="vl-btn vl-btn-secondary vl-btn-sm" type="button">
-                                <Pencil className="w-3.5 h-3.5" /> Sửa hợp đồng
-                              </button>
-                              <button onClick={() => askDelete(row)} className="vl-btn vl-btn-danger vl-btn-sm" type="button">
-                                <Trash2 className="w-3.5 h-3.5" /> Xoá
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
+                    {/* Thu gọn kiểu kanban vòng đời; bấm thẻ ⇒ panel trượt chi tiết. */}
+                    <ContractLifecycleBoard rows={g.rows} selectedId={selRowId}
+                      onSelect={id => { setSelRowId(id); setEdits({}); setAlloc({}); }}
+                      onOpenDocument={kind => { if (kind === 'dntt') setDntt({ rows: g.rows }); }} />
                   </div>
                 )}
               </div>
@@ -525,6 +700,18 @@ export default function ContractListManager({ scope }: { scope: Scope }) {
         contractId={editing || undefined}
         onClose={() => setEditing(null)}
         onSaved={() => setReload(n => n + 1)}
+      />
+      <SideSheet open={Boolean(selRow)} onClose={closeDetail} width={1000}
+        title={selRow ? <span className="font-mono">{selRow.contract.contract_no}</span> : ''}
+        subtitle={selRow ? `${selRow.customerCode ? `${selRow.customerCode} · ` : ''}${selRow.customerName} · ${selRow.zoneName}` : ''}>
+        {selRow && renderContractDetail(selRow)}
+      </SideSheet>
+      <DnttSheet open={Boolean(dntt)} onClose={() => setDntt(null)}
+        rows={dntt?.rows || []} initialContractId={dntt?.contractId} />
+      <ContractSheet
+        row={rows.find(r => r.contract.id === sheetId) || null}
+        onClose={() => setSheetId(null)}
+        onEdit={canEdit ? id => { setSheetId(null); setEditing(id); } : undefined}
       />
       {dialog}
     </div>

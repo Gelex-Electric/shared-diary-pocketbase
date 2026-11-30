@@ -9,17 +9,18 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle, Building2, CalendarClock, CalendarX2, FileText, RefreshCw, Wallet,
+  AlertTriangle, Building2, CalendarClock, CalendarX2, FileText, Hourglass, RefreshCw, Wallet,
 } from 'lucide-react';
 import { Select } from '../ui/Select';
 import { StatTile, EmptyState, Panel } from '../ui/dashboard';
 import { VatSub } from './VatSub';
+import ContractSheet from './ContractSheet';
 import { StationTags } from './StationTags';
 import { toast as notify } from '../../lib/toast';
 import { useScopeAreas, type Scope } from '../../lib/scope';
 import { zoneHexOf } from '../../lib/kcnColors';
 import {
-  RENEW_DAYS, STATUS_BADGE, STATUS_LABEL, VALIDITY_BADGE, byZoneThenCustomer, contractValidity,
+  AGING_BUCKETS, agingBuckets, RENEW_DAYS, STATUS_BADGE, STATUS_LABEL, VALIDITY_BADGE, byZoneThenCustomer, contractValidity,
   daysBetween, dayOf, fetchContracts, overdueDays, isDraft, paymentStatus,
   remainingOf, summarize, todayStr, validityText, withVat,
   type ContractWithSchedule, type Payment,
@@ -62,11 +63,21 @@ function ZoneTag({ name, code }: { name: string; code: string }) {
   );
 }
 
-export default function QlvhSummary({ scope }: { scope: Scope }) {
+export default function QlvhSummary({ scope, onOpenContract }: {
+  scope: Scope;
+  /** Có truyền (nằm trong QlvhPage) ⇒ bấm số hợp đồng chuyển sang tab Lịch và mở
+   *  sẵn hợp đồng đó (user chốt 30/11/2026). Không truyền (vd khối Đội nhúng riêng,
+   *  không có tab Lịch) ⇒ dùng panel trượt như cũ. */
+  onOpenContract?: (contractId: string, paymentId?: string) => void;
+}) {
   const { areas, canPickArea, allLabel } = useScopeAreas(scope);
   const [rows, setRows] = useState<ContractWithSchedule[]>([]);
   const [loading, setLoading] = useState(true);
   const [area, setArea] = useState('');
+  /** Hợp đồng đang xem trong panel trượt (mục 2.4) — bấm số hợp đồng ở các bảng. */
+  const [sheetId, setSheetId] = useState<string | null>(null);
+  const openContract = (id: string, paymentId?: string) =>
+    (onOpenContract ? onOpenContract(id, paymentId) : setSheetId(id));
   const today = todayStr();
 
   useEffect(() => {
@@ -144,6 +155,20 @@ export default function QlvhSummary({ scope }: { scope: Scope }) {
     [dueRows, today],
   );
 
+  /* Tuổi nợ: KCN × khung ngày quá hạn, tiền SAU THUẾ như các bảng chi tiết.
+     Dòng KCN xếp theo thứ tự KCN chuẩn (byZoneThenCustomer trên mã KCN). */
+  const aging = useMemo(() => {
+    const sorted = [...overdue].sort((a, b) => byZoneThenCustomer(
+      { ...a, customerCode: '', customerName: '' }, { ...b, customerCode: '', customerName: '' }));
+    const res = agingBuckets(
+      sorted.map(d => ({ ...d, group: d.zoneName })),
+      d => withVat(remainingOf(d.payment), d.vatRate),
+      today,
+    );
+    const zoneCodeOf = new Map(sorted.map(d => [d.zoneName, d.zoneCode]));
+    return { ...res, zoneCodeOf };
+  }, [overdue, today]);
+
   const upcoming = useMemo(
     () => dueRows
       .filter(d => {
@@ -215,7 +240,8 @@ export default function QlvhSummary({ scope }: { scope: Scope }) {
             return (
               <tr key={d.payment.id} className="border-b border-[var(--border)] last:border-0">
                 <td className="py-3 px-4">
-                  <span className="font-mono text-xs font-bold text-soft">{d.contractNo}</span>
+                  <button type="button" onClick={() => openContract(d.payment.contract, d.payment.id)} title="Xem chi tiết hợp đồng trên tab Lịch"
+                    className="font-mono text-xs font-bold text-accent hover:underline text-left">{d.contractNo}</button>
                 </td>
                 <td className="py-3 px-4">
                   <span className="block font-semibold text-ink truncate">{d.customerName}</span>
@@ -293,6 +319,55 @@ export default function QlvhSummary({ scope }: { scope: Scope }) {
           subTone={overdue.length > 0 ? 'bad' : 'ok'} />
       </div>
 
+      {overdue.length > 0 && (
+        <Panel title="Tuổi nợ quá hạn theo KCN" icon={Hourglass}
+          sub={`Số tiền sau thuế · ${aging.total.total.count} đợt`}>
+          <div className="overflow-x-auto">
+            <table className="vl-table w-full text-left border-collapse min-w-[720px]">
+              <thead>
+                <tr className="border-b border-[var(--border)] text-[11px] font-bold text-faint uppercase tracking-wider bg-subtle/50">
+                  <th className="py-3 px-4">KCN</th>
+                  {AGING_BUCKETS.map(b => (
+                    <th key={b.key} className="py-3 px-4 w-[140px] text-right">{b.label}</th>
+                  ))}
+                  <th className="py-3 px-4 w-[150px] text-right">Tổng quá hạn</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...aging.byGroup.entries(), ['Tổng cộng', aging.total] as const].map(([zone, row]) => {
+                  const isTotal = zone === 'Tổng cộng';
+                  return (
+                    <tr key={zone}
+                      className={`border-b border-[var(--border)] last:border-0 ${isTotal ? 'bg-subtle/50 font-bold' : ''}`}>
+                      <td className="py-3 px-4">
+                        {isTotal
+                          ? <span className="text-ink">Tổng cộng</span>
+                          : <ZoneTag name={zone} code={aging.zoneCodeOf.get(zone) || ''} />}
+                      </td>
+                      {[...AGING_BUCKETS.map(b => ({ key: b.key, cell: row[b.key] })),
+                        { key: 'total', cell: row.total }].map(({ key, cell }) => (
+                        <td key={key} className="py-3 px-4 text-right tabular-nums">
+                          {cell.count === 0
+                            ? <span className="text-faint">—</span>
+                            : (
+                              <>
+                                <span className={`block ${key === 'd90p' ? 'text-[var(--danger)] font-bold' : 'text-ink font-semibold'}`}>
+                                  {money(cell.amount)}đ
+                                </span>
+                                <span className="block text-[11px] text-faint">{cell.count} đợt</span>
+                              </>
+                            )}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+      )}
+
       <Panel title="Đợt quá hạn thanh toán" icon={AlertTriangle}
         sub={overdue.length > 0 ? `${overdue.length} đợt · ${money(kpi.overdueAmount)}đ` : undefined}>
         {overdue.length === 0
@@ -331,7 +406,10 @@ export default function QlvhSummary({ scope }: { scope: Scope }) {
                 <tbody>
                   {renewing.map(r => (
                     <tr key={r.contract.id} className="border-b border-[var(--border)] last:border-0">
-                      <td className="py-3 px-4 font-mono text-xs font-bold text-soft">{r.contract.contract_no}</td>
+                      <td className="py-3 px-4">
+                        <button type="button" onClick={() => openContract(r.contract.id)} title="Xem chi tiết hợp đồng trên tab Lịch"
+                          className="font-mono text-xs font-bold text-accent hover:underline text-left">{r.contract.contract_no}</button>
+                      </td>
                       <td className="py-3 px-4">
                         <span className="block font-semibold text-ink truncate">{r.customerName}</span>
                         <span className="mt-0.5 flex items-center gap-1.5 flex-wrap">
@@ -359,6 +437,8 @@ export default function QlvhSummary({ scope }: { scope: Scope }) {
             </div>
           )}
       </Panel>
+
+      <ContractSheet row={rows.find(r => r.contract.id === sheetId) || null} onClose={() => setSheetId(null)} />
     </div>
   );
 }
