@@ -19,7 +19,7 @@ import { DNTT_ENTITY, renderQlvhTemplate } from './qlvhDntt';
 
 const DOTS = '..............................';
 
-/** Đại diện bên B hiện tại (bộ BBNT mẫu, từ 01/01/2025). */
+/** Đại diện bên B MẶC ĐỊNH (bộ BBNT mẫu, từ 01/01/2025) — sửa được trên panel (user 02/12/2026). */
 export const BBNT_REP_B = {
   b1_ten: 'Vũ Đức Tùng', b1_cv: 'Giám đốc',
   b2_ten: 'Lê Trọng Hà', b2_cv: 'Trưởng phòng Kỹ thuật – Vận hành',
@@ -32,7 +32,7 @@ interface ZoneDoc { noiLap: string; diaDiem: string; to: string; nguoi?: string;
  * sáp nhập 2025). Theo MÃ KCN (dm_zone.code, xem KCN_CODE_TO_NAME).
  */
 const ZONE_DOC: Record<string, ZoneDoc> = {
-  KCNTH: { noiLap: 'Hưng Yên', diaDiem: 'KCN Tiền Hải, tỉnh Hưng Yên', to: 'Thái Bình', nguoi: 'Lê Đức Tuân', khu: 'Tiền Hải' },
+  KCNTH: { noiLap: 'Hưng Yên', diaDiem: 'KCN Tiền Hải, tỉnh Hưng Yên', to: 'Tiền Hải', nguoi: 'Lê Đức Tuân', khu: 'Tiền Hải' },
   KCNYM: { noiLap: 'Hưng Yên', diaDiem: 'KCN Yên Mỹ, tỉnh Hưng Yên', to: 'Hưng Yên', khu: 'Yên Mỹ' },
   KCN03: { noiLap: 'Hưng Yên', diaDiem: 'KCN số 3, tỉnh Hưng Yên', to: 'KCN số 3', khu: 'KCN số 3' },
   KCNTTI: { noiLap: 'Bắc Ninh', diaDiem: 'KCN Thuận Thành I, tỉnh Bắc Ninh', to: 'Bắc Ninh', khu: 'Thuận Thành I' },
@@ -47,7 +47,7 @@ const ZONE_DOC: Record<string, ZoneDoc> = {
  *  - Phong Điền: tỉnh Thừa Thiên Huế → thành phố Huế từ 01/01/2025 (NQ 175/2024/QH15).
  * Bộ BBNT mẫu khớp đúng hai mốc này (Tiền Hải 04/06/2025 còn "Thái Bình",
  * 12/09/2025 đã "Hưng Yên"; Phong Điền 14/12/2024 "Thừa Thiên Huế", 2025 "Huế").
- * Tên tổ vận hành không đổi theo mốc (mẫu vẫn ghi "Tổ vận hành Thái Bình").
+ * Tổ vận hành Tiền Hải ghi "Tiền Hải" (mẫu cũ ghi "Thái Bình" — user đổi 02/12/2026).
  */
 const ZONE_DOC_BEFORE: Record<string, { until: string; noiLap: string; diaDiem: string }> = {
   KCNTH: { until: '2025-07-01', noiLap: 'Thái Bình', diaDiem: 'KCN Tiền Hải, tỉnh Thái Bình' },
@@ -109,6 +109,9 @@ export interface BbntForm {
   veViec: string;
   /** Các dòng "- Phụ lục Hợp đồng số …" (mỗi dòng một căn cứ). */
   phuLuc: string;
+  /* Đại diện bên B: tên + chức vụ (mặc định BBNT_REP_B; bỏ trống ⇒ để chấm điền tay). */
+  b1Ten: string; b1Cv: string;
+  b2Ten: string; b2Cv: string;
   b3Ten: string;
 }
 
@@ -138,8 +141,9 @@ export function bbntFields(row: ContractWithSchedule, form: BbntForm) {
     tba: form.tba.trim(), tba_hoa: form.tba.trim().split(/(\s+)/).map(w => (/\d/.test(w) ? w : up(w))).join(''),
     ten_kh: kh, ten_kh_hoa: up(kh),
     dia_diem: z.diaDiem, ten_dv: dv,
-    ...BBNT_REP_B,
-    b1_cv_hoa: up(BBNT_REP_B.b1_cv),
+    b1_ten: form.b1Ten.trim() || DOTS, b1_cv: form.b1Cv.trim() || DOTS,
+    b2_ten: form.b2Ten.trim() || DOTS, b2_cv: form.b2Cv.trim() || DOTS,
+    b1_cv_hoa: form.b1Cv.trim() ? up(form.b1Cv.trim()) : "",
     b3_ten: form.b3Ten.trim() || DOTS,
     b3_cv: `Tổ vận hành ${z.to}`,
     tvh: `TVH ${z.to}`,

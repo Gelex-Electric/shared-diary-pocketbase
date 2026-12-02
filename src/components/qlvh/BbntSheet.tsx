@@ -54,6 +54,10 @@ export default function BbntSheet({
   const [veViec, setVeViec] = useState('');
   const [phuLuc, setPhuLuc] = useState('');
   const [b3Ten, setB3Ten] = useState('');
+  const [b1Ten, setB1Ten] = useState(BBNT_REP_B.b1_ten);
+  const [b1Cv, setB1Cv] = useState(BBNT_REP_B.b1_cv);
+  const [b2Ten, setB2Ten] = useState(BBNT_REP_B.b2_ten);
+  const [b2Cv, setB2Cv] = useState(BBNT_REP_B.b2_cv);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => { fetchStations().then(setStations).catch(() => setStations([])); }, []);
@@ -64,6 +68,8 @@ export default function BbntSheet({
       || usable.find(r => r.contract.status_manual === 'dang_hieu_luc') || usable[0];
     setContractId(first?.contract.id || '');
     setDate('');
+    setB1Ten(BBNT_REP_B.b1_ten); setB1Cv(BBNT_REP_B.b1_cv);
+    setB2Ten(BBNT_REP_B.b2_ten); setB2Cv(BBNT_REP_B.b2_cv);
   }, [open, initialContractId, usable]);
 
   const row = usable.find(r => r.contract.id === contractId);
@@ -85,8 +91,8 @@ export default function BbntSheet({
 
   const fields = useMemo(() => {
     if (!row) return null;
-    try { return bbntFields(row, { k, date, tba, veViec, phuLuc, b3Ten }); } catch { return null; }
-  }, [row, k, date, tba, veViec, phuLuc, b3Ten]);
+    try { return bbntFields(row, { k, date, tba, veViec, phuLuc, b1Ten, b1Cv, b2Ten, b2Cv, b3Ten }); } catch { return null; }
+  }, [row, k, date, tba, veViec, phuLuc, b1Ten, b1Cv, b2Ten, b2Cv, b3Ten]);
 
   const period = periods.find(p => p.k === k);
 
@@ -160,7 +166,13 @@ export default function BbntSheet({
           <Field label="Phụ lục hợp đồng (nếu có)" hint="Mỗi dòng một căn cứ, vd: Phụ lục Hợp đồng số …/PL/HĐ-QLVH/… ngày dd/mm/yyyy giữa … và …">
             <textarea className={INPUT} rows={2} value={phuLuc} onChange={e => setPhuLuc(e.target.value)} />
           </Field>
-          <Field label={`Người tổ vận hành ${z?.to || ''}`} hint="Bỏ trống ⇒ để chấm điền tay.">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Đại diện bên B (ký)"><input className={INPUT} value={b1Ten} onChange={e => setB1Ten(e.target.value)} /></Field>
+            <Field label="Chức vụ"><input className={INPUT} value={b1Cv} onChange={e => setB1Cv(e.target.value)} /></Field>
+            <Field label="Đại diện bên B"><input className={INPUT} value={b2Ten} onChange={e => setB2Ten(e.target.value)} /></Field>
+            <Field label="Chức vụ"><input className={INPUT} value={b2Cv} onChange={e => setB2Cv(e.target.value)} /></Field>
+          </div>
+          <Field label={`Người tổ vận hành ${z?.to || ''}`} hint="Ô đại diện bỏ trống ⇒ để chấm điền tay khi ký.">
             <input className={INPUT} value={b3Ten} onChange={e => setB3Ten(e.target.value)} />
           </Field>
 
@@ -177,7 +189,7 @@ export default function BbntSheet({
                 <div><div className="text-[11px] text-faint">Lũy kế</div><div className="font-bold tabular-nums">{fields.luy_ke} tháng</div></div>
               </div>
               <div className="text-xs text-faint pt-1">
-                Bên B: {BBNT_REP_B.b1_ten} ({BBNT_REP_B.b1_cv}), {BBNT_REP_B.b2_ten}, {fields.b3_cv}.
+                Bên B: {fields.b1_ten} ({fields.b1_cv}), {fields.b2_ten} ({fields.b2_cv}), {fields.b3_cv} — chân ký {fields.tvh}.
               </div>
             </div>
           )}
