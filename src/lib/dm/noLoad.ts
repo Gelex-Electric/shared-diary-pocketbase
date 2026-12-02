@@ -5,10 +5,12 @@
  * hóa đơn (`pointStatus.ts`). Tag này chỉ nói lên tình trạng ĐIỆN tại thời điểm
  * đo gần nhất: đã có điện áp mà không có dòng điện ⇒ đã đóng điện, chưa có tải.
  *
- * Luật: lấy file `public/ThongSo_30min/<ngày cuối trong index.json>.csv`, mỗi
- * công tơ lấy BẢN GHI GẦN NHẤT (DATE_TIME lớn nhất) trong file đó; gắn tag khi
- *   - max(U_A, U_B, U_C) > 0, và
- *   - I_A, I_B, I_C đều đo được (ô không rỗng) và đều = 0.
+ * Luật (user chốt 02/12/2026 — xét CẢ NGÀY, không chỉ bản ghi cuối, vì bản ghi
+ * cuối ~23:30 làm xưởng nghỉ đêm cũng lên tag): lấy file
+ * `public/ThongSo_30min/<ngày cuối trong index.json>.csv`, với mỗi công tơ:
+ *   - bản ghi GẦN NHẤT có max(U_A, U_B, U_C) > 0 (đang có điện), và
+ *   - có ít nhất một bản ghi đo đủ I_A, I_B, I_C, và MỌI bản ghi đo đủ ba dòng
+ *     trong ngày đều có I_A = I_B = I_C = 0. Bản ghi thiếu ô dòng điện bỏ qua.
  * File lưu RAW (chưa nhân HSN) — I = 0 thì nhân HSN vẫn bằng 0, nên không cần HSN.
  * Ô rỗng là KHÔNG đo được, khác 0 — thiếu dòng điện thì không kết luận "không tải".
  *
@@ -33,21 +35,30 @@ const num = (s: string | undefined): number | null => {
   return Number.isFinite(v) ? v : null;
 };
 
-/** Công tơ nào đang "không tải" theo bản ghi gần nhất của nó trong `rows`. Hàm thuần. */
+/**
+ * Công tơ nào "không tải" trong `rows` (các bản ghi của MỘT ngày): đang có điện
+ * ở bản ghi gần nhất và dòng điện bằng 0 suốt ngày. Hàm thuần.
+ */
 export function noLoadBySerial(rows: RawRow[]): Map<string, NoLoadHit> {
-  const latest = new Map<string, RawRow>();
+  const bySerial = new Map<string, RawRow[]>();
   for (const r of rows) {
     const s = String(r.METER_NO ?? '').trim();
     if (!s) continue;
-    const cur = latest.get(s);
-    if (!cur || String(r.DATE_TIME) > String(cur.DATE_TIME)) latest.set(s, r);
+    const list = bySerial.get(s);
+    if (list) list.push(r); else bySerial.set(s, [r]);
   }
   const out = new Map<string, NoLoadHit>();
-  for (const [serial, r] of latest) {
-    const us = [r.U_A, r.U_B, r.U_C].map(num).filter((v): v is number => v !== null);
-    const is = [r.I_A, r.I_B, r.I_C].map(num);
+  for (const [serial, list] of bySerial) {
+    const last = list.reduce((a, b) => (String(b.DATE_TIME) > String(a.DATE_TIME) ? b : a));
+    const us = [last.U_A, last.U_B, last.U_C].map(num).filter((v): v is number => v !== null);
     const u = us.length ? Math.max(...us) : 0;
-    if (u > 0 && is.every(v => v === 0)) out.set(serial, { serial, at: String(r.DATE_TIME), u });
+    if (u <= 0) continue;
+    const measured = list
+      .map(r => [r.I_A, r.I_B, r.I_C].map(num))
+      .filter((is): is is number[] => is.every(v => v !== null));
+    if (measured.length && measured.every(is => is.every(v => v === 0))) {
+      out.set(serial, { serial, at: String(last.DATE_TIME), u });
+    }
   }
   return out;
 }

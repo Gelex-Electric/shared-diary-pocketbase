@@ -122,15 +122,15 @@ export function StatusTag({ status }: { status?: PointStatus }) {
 
 /**
  * Tag "Vận hành không tải" — đi KÈM `StatusTag`, không thay nó (user chốt
- * 02/12/2026). Gắn khi bản ghi thông số 30 phút gần nhất của công tơ đang treo
- * có U>0 và I=0 — luật ở `lib/dm/noLoad.ts`. Dùng `vl-badge-info` sẵn có.
+ * 02/12/2026). Gắn khi công tơ đang treo có U>0 ở bản ghi gần nhất và I=0 suốt
+ * ngày thông số 30 phút mới nhất — luật ở `lib/dm/noLoad.ts`. Dùng `vl-badge-info`.
  */
 export function NoLoadTag({ point, assets }: { point: Pick<Point, 'id'>; assets: Asset[] }) {
   const hit = noLoadOfPoint(point, assets, useNoLoadSerials());
   if (!hit) return null;
   return (
     <span className="vl-badge vl-badge-info"
-      title={`Công tơ ${hit.serial}: bản ghi gần nhất ${hit.at} có U = ${hit.u} V, I = 0`}>
+      title={`Công tơ ${hit.serial}: I = 0 cả ngày ${hit.at.slice(0, 10)}; bản ghi gần nhất ${hit.at} có U = ${hit.u} V`}>
       Vận hành không tải
     </span>
   );
