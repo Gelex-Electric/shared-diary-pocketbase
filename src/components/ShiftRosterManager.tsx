@@ -16,6 +16,7 @@ import type { ElectricShift, Handover, PowerStaff, RosterSlot, ShiftRoster } fro
 import {
   SHIFTS, ROLES, DUTY_ROLES, ROLE_LABEL, addDays, daysOfMonth, emptySlot, normName,
   buildMonthDuty, validateRoster, MIN_DUTY_STAFF, crewsOf, crewLetter, type Role,
+  staffHours, MIN_CREWS_LEGAL, MAX_WEEK_HOURS, MAX_MONTH_HOURS, MIN_WEEKLY_REST_HOURS, type StaffHours,
 } from '../lib/dutyRotation';
 import { buildMonthPower } from '../lib/powerRotation';
 import { Select } from './ui/Select';
@@ -29,6 +30,33 @@ const ddmm = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 const sameNames = (a: RosterSlot, b: RosterSlot) => ROLES.every(r => normName(a[r]) === normName(b[r]));
 const shiftBadgeClass = (shift: string) =>
   shift === 'Ca 1' ? 'vl-badge-primary' : shift === 'Ca 2' ? 'vl-badge-warning' : 'vl-badge-info';
+
+/** Danh sách người vượt giờ làm/thiếu nghỉ hằng tuần trong tháng đang xem. */
+function HoursAlert({ rows }: { rows: StaffHours[] }) {
+  return (
+    <div className="vl-alert vl-alert-light-danger flex items-start gap-2">
+      <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+      <div className="text-sm space-y-1">
+        <div>
+          <b>{rows.length} người vượt thời giờ làm việc</b> — giới hạn: {MAX_WEEK_HOURS} giờ/7 ngày và nghỉ liên tục ≥ {MIN_WEEKLY_REST_HOURS} giờ mỗi 7 ngày
+          (BLLĐ 2019 Điều 105, 111); {MAX_MONTH_HOURS} giờ/tháng (TT 75/2026/TT-BCT, hiệu lực 18/01/2027).
+        </div>
+        <ul className="list-disc pl-5">
+          {rows.map(h => (
+            <li key={`${h.group}|${h.name}`}>
+              <b>{h.name}</b> <span className="text-faint">({h.group === 'duty' ? 'trực đội' : 'điều độ'})</span>:{' '}
+              {[
+                h.overMonth ? `${h.monthHours} giờ/tháng` : '',
+                h.overWeek ? `${h.maxWeekHours} giờ trong 7 ngày tới ${ddmm(h.maxWeekEnd)}` : '',
+                h.lackWeeklyRest ? `có tuần chỉ nghỉ liên tục ${h.minWeeklyRest} giờ` : '',
+              ].filter(Boolean).join(' · ')}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
 
 const currentMonth = () => {
   const d = new Date();
@@ -98,6 +126,9 @@ export default function ShiftRosterManager() {
   }, [issues]);
   const conflictCount = cellIssues.size;
   const emptyCount = issues.filter(i => i.kind === 'empty').length;
+  // Giờ làm tuần/tháng + nghỉ hằng tuần (BLLĐ 2019, TT 75/2026/TT-BCT)
+  const overHours = useMemo(() => staffHours(slots, history).filter(h => h.overMonth || h.overWeek || h.lackWeeklyRest), [slots, history]);
+  const dutyCrews = crewsOf(dutyStaff).K;
   const changed = useMemo(() => slots.filter(s => {
     const r = saved.get(slotKey(s.date, s.shift));
     return r ? !sameNames(s, r) : ROLES.some(role => normName(s[role]));
@@ -142,14 +173,19 @@ export default function ShiftRosterManager() {
       notify.warning('Giáp tháng', 'Ca cuối tháng trước không khớp kíp nào (lịch nhập tay) — đã chọn thứ tự kíp không trùng ca giáp tháng, nên xem lại vài ngày đầu.');
     if (duty.unused.length) notify.warning('Lẻ người', `${duty.unused.map(s => s.Name).join(', ')} không được xếp vào kíp (kíp cần đủ 2 người).`);
     if (!power.period) notify.warning('Điều độ điện lực', 'Chưa đủ lịch trước đó để dò chu kỳ điều độ — vui lòng chọn điều độ từng ca.');
+    if (K < MIN_CREWS_LEGAL) notify.warning('Thiếu kíp', `Chỉ ${K} kíp: mỗi người trực 8 giờ mỗi ngày (~${Math.round(24 / K * 7)} giờ/tuần), vượt ${MAX_WEEK_HOURS} giờ/tuần và ${MAX_MONTH_HOURS} giờ/tháng. Cần ít nhất ${MIN_CREWS_LEGAL} kíp (${MIN_CREWS_LEGAL * 2} người).`);
   };
 
   const handleSave = async () => {
     if (isSaving || changed.length === 0) return;
-    if (conflictCount > 0) {
+    if (conflictCount > 0 || overHours.length > 0) {
+      const parts = [
+        conflictCount ? `${conflictCount} ô vi phạm (trực 2 ca liên tiếp, nghỉ dưới 12 giờ hoặc trùng người trong ca)` : '',
+        overHours.length ? `${overHours.length} người vượt giờ làm/thiếu nghỉ hằng tuần (${overHours.slice(0, 3).map(h => h.name).join(', ')}${overHours.length > 3 ? '…' : ''})` : '',
+      ].filter(Boolean);
       const ok = await confirm({
         title: 'Lịch còn lỗi',
-        message: `Còn ${conflictCount} ô vi phạm (trực 2 ca liên tiếp hoặc trùng người trong ca). Vẫn lưu?`,
+        message: `Còn ${parts.join('; ')}. Vẫn lưu?`,
         confirmLabel: 'Vẫn lưu', variant: 'danger',
       });
       if (!ok) return;
@@ -271,11 +307,23 @@ export default function ShiftRosterManager() {
         <div className={`vl-alert ${conflictCount ? 'vl-alert-light-danger' : 'vl-alert-light-warning'} flex items-start gap-2`}>
           <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
           <div className="text-sm">
-            {conflictCount > 0 && <div><b>{conflictCount} ô vi phạm</b> — trực 2 ca liên tiếp hoặc trùng người trong ca (đánh dấu đỏ trong bảng).</div>}
+            {conflictCount > 0 && <div><b>{conflictCount} ô vi phạm</b> — trực 2 ca liên tiếp, nghỉ dưới 12 giờ giữa 2 ca hoặc trùng người trong ca (đánh dấu đỏ trong bảng).</div>}
             {hasAny && emptyCount > 0 && <div>{emptyCount} ô chưa có người trực.</div>}
           </div>
         </div>
       )}
+
+      {!isLoading && dutyStaff.length >= MIN_DUTY_STAFF && dutyCrews < MIN_CREWS_LEGAL && (
+        <div className="vl-alert vl-alert-light-warning flex items-start gap-2">
+          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+          <div className="text-sm">
+            <b>Khu vực chỉ có {dutyCrews} kíp trực đội ({dutyStaff.length} người).</b> Với ca 8 giờ, {dutyCrews} kíp nghĩa là mỗi người trực mỗi ngày,
+            vượt {MAX_WEEK_HOURS} giờ/tuần (BLLĐ 2019) và {MAX_MONTH_HOURS} giờ/tháng (TT 75/2026/TT-BCT). Cần ít nhất {MIN_CREWS_LEGAL} kíp ({MIN_CREWS_LEGAL * 2} người).
+          </div>
+        </div>
+      )}
+
+      {!isLoading && overHours.length > 0 && <HoursAlert rows={overHours} />}
 
       <div className="vl-card overflow-hidden">
         <div className="overflow-x-auto">

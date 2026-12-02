@@ -273,6 +273,21 @@ export default function HandoverManager() {
       notify.warning('Chưa có lịch trực tháng', 'Ca này chưa có trong lịch trực tháng — tạo ở tab "Tạo ca trực tháng" trước.');
       return;
     }
+    // Độ dài ca: giờ ca + làm thêm ≤ 12 giờ/ngày (BLLĐ 2019 Điều 107; TT 75/2026/TT-BCT Điều 4.1, 5.2)
+    const hours = (Date.parse(`${formData.endDate}T${formData.endTime}:00Z`) - Date.parse(`${formData.startDate}T${formData.startTime}:00Z`)) / 36e5;
+    if (!(hours > 0)) {
+      notify.warning('Thời gian ca không hợp lệ', 'Thời điểm kết thúc phải sau thời điểm bắt đầu.');
+      return;
+    }
+    if (hours > 12) {
+      const h = Math.round(hours * 10) / 10;
+      const ok = await confirm({
+        title: `Ca kéo dài ${h} giờ`,
+        message: `Thời gian ca (kể cả làm thêm) vượt 12 giờ/ngày theo Bộ luật Lao động 2019 Điều 107 và TT 75/2026/TT-BCT. Kiểm tra lại giờ bắt đầu/kết thúc, hoặc lưu nếu đúng là trường hợp đặc biệt (sự cố, Điều 108 BLLĐ).`,
+        confirmLabel: 'Vẫn lưu', variant: 'danger',
+      });
+      if (!ok) return;
+    }
     setIsSaving(true);
     try {
       // Save as "wall clock" time strings to avoid timezone shifts in filtering

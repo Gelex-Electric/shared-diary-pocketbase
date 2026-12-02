@@ -5,7 +5,7 @@
  *  - phân ca điều độ: nối tiếp đúng chu kỳ, chịu được ca ghi nhầm và lịch sử đứt quãng;
  *  - validateRoster bắt được lỗi cố ý cài.
  */
-import { buildMonthDuty, validateRoster, crewsOf, crewFor, addDays, SHIFTS } from '../src/lib/dutyRotation';
+import { buildMonthDuty, validateRoster, crewsOf, crewFor, addDays, SHIFTS, staffHours } from '../src/lib/dutyRotation';
 import { buildMonthPower, detectPowerPeriod } from '../src/lib/powerRotation';
 import type { RosterSlot } from '../src/types';
 
@@ -29,8 +29,11 @@ for (const N of [6, 7, 8, 10]) {
   let prev: RosterSlot[] = [];
   for (const m of months('2026-01', 24)) {
     const r = buildMonthDuty(staff, m, prev)!;
-    const bad = dutyIssues(r.slots, prev);
+    const all = dutyIssues(r.slots, prev);
+    // 3 kíp: đổi cặp đầu tháng buộc 1 trực phụ nghỉ 8 giờ (dịch ±1 kíp đều thế) — app báo đỏ, test ghi nhận
+    const bad = K < 4 ? all.filter(i => i.kind !== 'short_rest') : all;
     check(bad.length === 0, `N=${N} ${m}: ${bad.slice(0, 3).map(b => `${b.date} ${b.shift} ${b.message}`).join('; ')}`);
+    if (K < 4 && prev.length) check(all.some(i => i.kind === 'short_rest' && i.date.endsWith('-01')), `N=${N} ${m}: 3 kíp phải báo nghỉ 8 giờ đầu tháng`);
     if (prev.length) {
       check(r.continued, `N=${N} ${m}: không nối tiếp được kíp tháng trước`);
       // Kíp Ca 1 mùng 1 = kíp sau kíp Ca 3 đêm cuối tháng trước
@@ -120,6 +123,36 @@ check(kinds.includes('2026-10-02|Ca 1|same_in_shift'), 'không bắt được tr
 check(kinds.includes('2026-10-02|Ca 2|empty'), 'không bắt được ô trống');
 const tail: RosterSlot = { ...base[base.length - 1], date: '2026-09-30', main_duty: base[0].main_duty };
 check(validateRoster(base, [tail]).some(i => i.date === '2026-10-01' && i.kind === 'consecutive'), 'không bắt lỗi giáp tháng');
+
+// 5. Nghỉ < 12 giờ giữa 2 ca không liền nhau (Ca 1 → Ca 3 cùng ngày; Ca 2 → Ca 1 hôm sau)
+{
+  const s = buildMonthDuty(staffOf(8), '2026-10')!.slots.map(withPower);
+  const a = s.map(x => ({ ...x }));
+  a[2].sub_duty = a[0].main_duty;                // 01/10 Ca 3 = người Ca 1 cùng ngày → nghỉ 8 giờ
+  a[6].main_duty = a[4].sub_duty;                // 03/10 Ca 1 = người Ca 2 ngày 02/10 → nghỉ 8 giờ
+  const k = validateRoster(a).map(i => `${i.date}|${i.shift}|${i.kind}`);
+  check(k.includes('2026-10-01|Ca 3|short_rest'), 'không bắt được Ca 1 → Ca 3 cùng ngày');
+  check(k.includes('2026-10-03|Ca 1|short_rest'), 'không bắt được Ca 2 → Ca 1 hôm sau');
+  check(!validateRoster(s).some(i => i.kind === 'short_rest'), '4 kíp: báo nhầm nghỉ < 12 giờ');
+}
+
+// 6. Giờ làm: 4 kíp đạt (≤ 48 giờ/7 ngày, ≤ 208 giờ/tháng, nghỉ 24 giờ liền); 3 kíp vượt cả ba
+for (const [N, legal] of [[8, true], [10, true], [6, false], [7, false]] as const) {
+  const staff = staffOf(N);
+  let prev: RosterSlot[] = [];
+  for (const m of months('2026-12', 3)) {
+    const r = buildMonthDuty(staff, m, prev)!;
+    const h = staffHours(r.slots, prev).filter(x => x.group === 'duty');
+    const bad = h.filter(x => x.overMonth || x.overWeek || x.lackWeeklyRest);
+    if (legal) check(bad.length === 0, `N=${N} ${m}: báo vượt giờ nhầm ${bad.map(b => `${b.name} ${b.monthHours}h/${b.maxWeekHours}h/${b.minWeeklyRest}h`).join(', ')}`);
+    else check(h.length > 0 && h.every(x => x.overMonth && x.overWeek && x.lackWeeklyRest), `N=${N} ${m}: 3 kíp phải vượt giờ`);
+    prev = r.slots;
+  }
+}
+{
+  const h = staffHours(buildMonthDuty(staffOf(8), '2027-01')!.slots).filter(x => x.group === 'duty');
+  check(h.every(x => x.monthHours >= 176 && x.monthHours <= 192 && x.minWeeklyRest === 24), `4 kíp tháng 1: giờ ${h.map(x => x.monthHours).join(',')}`);
+}
 
 console.log(`${pass} đạt, ${fail} lỗi`);
 process.exit(fail ? 1 : 0);
