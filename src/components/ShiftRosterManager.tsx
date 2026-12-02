@@ -185,6 +185,11 @@ export default function ShiftRosterManager() {
 
   const handleSave = async () => {
     if (isSaving || changed.length === 0) return;
+    // Chặn cứng (user chốt 02/12/2026): từ 01/2027 thiếu kíp thì không lưu được lịch, kể cả nhập tay
+    if (crewBlocked) {
+      notify.error('Chưa đủ kíp trực', `Từ ${CREW_RULE_FROM_LABEL} không lưu được lịch tháng khi dưới ${MIN_CREWS_LEGAL} kíp (${MIN_CREWS_LEGAL * 2} người). Khu vực có ${dutyStaff.length} người — bổ sung ở tab "Quản lý nhân sự trực".`);
+      return;
+    }
     if (conflictCount > 0 || overHours.length > 0) {
       const parts = [
         conflictCount ? `${conflictCount} ô vi phạm (trực 2 ca liên tiếp, nghỉ dưới 12 giờ hoặc trùng người trong ca)` : '',
@@ -328,7 +333,7 @@ export default function ShiftRosterManager() {
             vượt {MAX_WEEK_HOURS} giờ/tuần (BLLĐ 2019) và {MAX_MONTH_HOURS} giờ/tháng (TT 75/2026/TT-BCT). Cần ít nhất {MIN_CREWS_LEGAL} kíp ({MIN_CREWS_LEGAL * 2} người).
             <div className="mt-1 font-semibold">
               {crewBlocked
-                ? `Đã áp dụng từ ${CREW_RULE_FROM_LABEL}: không phân ca tự động được cho tháng này cho tới khi đủ ${MIN_CREWS_LEGAL} kíp.`
+                ? `Đã áp dụng từ ${CREW_RULE_FROM_LABEL}: không phân ca và không lưu được lịch tháng này cho tới khi đủ ${MIN_CREWS_LEGAL} kíp — tab "Tạo lịch trực" cũng chưa nhập được ca.`
                 : `Từ ${CREW_RULE_FROM_LABEL} sẽ áp dụng bắt buộc tối thiểu ${MIN_CREWS_LEGAL} kíp — bổ sung ${Math.max(0, MIN_CREWS_LEGAL * 2 - dutyStaff.length)} người trước mốc này.`}
             </div>
           </div>
