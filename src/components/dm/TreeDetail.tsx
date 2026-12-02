@@ -21,7 +21,7 @@ import { invoicesOfSerial } from '../../lib/dm/invoiceRepo';
 import { dmyRange, segmentOf, segmentsOf, ymd } from '../../lib/dm/lifecycle';
 import type { Segment } from '../../lib/dm/lifecycle';
 import { kcnColorOf } from '../../lib/kcnColors';
-import { InfoTag, PointBadgeChip, StatusTag } from './pointIcons';
+import { InfoTag, NoLoadTag, PointBadgeChip, StatusTag } from './pointIcons';
 import { SegmentBar, Warn } from './lifecycleUi';
 import { pointSupply } from '../../lib/dm/supply';
 import { needText } from './SupplyAllocate';
@@ -272,6 +272,7 @@ function StationDetail({ station, d }: { station: Station; d: CatalogData }) {
                 <PointBadgeChip point={p} />
                 <InfoTag title="Hệ số nhân">HSN {p.hsn ?? '—'}</InfoTag>
                 <StatusTag status={p.status} />
+                <NoLoadTag point={p} assets={d.assets} />
                 <InfoTag title={c?.name}>{c?.mkh ?? '—'}</InfoTag>
               </div>
             );
@@ -356,6 +357,7 @@ function PointDetail({ point, d }: { point: Point; d: CatalogData }) {
         <Row label="Loại điểm đo">
           {ROLE_LABEL[point.role]}
           {point.status && <> · {STATUS_LABEL[point.status]}</>}
+          {' '}<NoLoadTag point={point} assets={d.assets} />
         </Row>
         <Row label="Khách hàng">
           {customer

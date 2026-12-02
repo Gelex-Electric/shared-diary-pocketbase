@@ -10,7 +10,7 @@ import { points } from '../../../lib/dm/repo';
 import {
   TH_CLS,
 } from '../entryUi';
-import { PointBadgeChip, PointBadgeIcon, StatusTag } from '../pointIcons';
+import { NoLoadTag, PointBadgeChip, PointBadgeIcon, StatusTag } from '../pointIcons';
 import { ZoneTables } from '../ZoneTables';
 import { RowActions } from './RowActions';
 import type { CatalogState } from './useCatalog';
@@ -32,11 +32,12 @@ export function PointTable(props: CatalogState) {
             empty={emptyText('điểm đo', 'Chưa có điểm đo nào được khai.')}
             rowKey={r => r.point.id}
             columns={<>
-              <th className={`${TH_CLS} w-[28%] pl-10`}>Mã điểm đo</th>
+              <th className={`${TH_CLS} w-[26%] pl-10`}>Mã điểm đo</th>
               <th className={`${TH_CLS} w-[22%]`}>Trạm</th>
               <th className={`${TH_CLS} w-[13%]`}>Khách hàng</th>
               <th className={`${TH_CLS} w-[10%]`}>Loại</th>
-              <th className={`${TH_CLS} w-[13%]`}>Trạng thái</th>
+              {/* 15%: đủ chỗ cho tag "Vận hành không tải" (nowrap trong bảng) dưới tag trạng thái. */}
+              <th className={`${TH_CLS} w-[15%]`}>Trạng thái</th>
               <th className={`${TH_CLS} w-[6%]`}>HSN</th>
               <th className={`${TH_CLS} w-[8%] pr-10 text-right`}>Thao tác</th>
             </>}
@@ -55,7 +56,12 @@ export function PointTable(props: CatalogState) {
                 <td className="truncate px-6 py-4 font-mono text-xs text-soft" title={placeOf(p)}>{placeOf(p)}</td>
                 <td className="px-6 py-4 font-mono text-xs font-bold text-soft">{customerMkh(p.customer)}</td>
                 <td className="px-6 py-4"><PointBadgeChip point={p} /></td>
-                <td className="px-6 py-4"><StatusTag status={p.status} /></td>
+                <td className="px-6 py-4">
+                  <span className="flex flex-wrap items-center gap-1">
+                    <StatusTag status={p.status} />
+                    <NoLoadTag point={p} assets={d?.assets ?? []} />
+                  </span>
+                </td>
                 <td className="px-6 py-4 text-sm font-bold text-dim">{p.hsn ?? '—'}</td>
                 <td className="px-6 py-4 pr-10 text-right">
                   <RowActions onEdit={() => editPoint(p)}
