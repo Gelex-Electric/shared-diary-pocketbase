@@ -5,6 +5,7 @@ import HandoverManager from './HandoverManager';
 import ShiftRosterManager from './ShiftRosterManager';
 import ElectricShiftManager, { type StaffKind } from './ElectricShiftManager';
 import { Tabs, type TabItem } from './ui/Tabs';
+import CrewRuleAlert from './CrewRuleAlert';
 
 type JournalTab = 'roster' | 'schedule' | 'staff';
 
@@ -33,6 +34,9 @@ export default function JournalManager() {
       </div>
 
       <Tabs tabs={TABS} value={tab} onChange={t => setTab(t)} />
+
+      {/* Cảnh báo tối thiểu 4 kíp — hiện ở mọi tab (user chốt 02/12/2026) */}
+      <CrewRuleAlert />
 
       <AnimatePresence mode="wait">
         <motion.div

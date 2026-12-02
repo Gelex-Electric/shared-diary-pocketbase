@@ -325,20 +325,7 @@ export default function ShiftRosterManager() {
         </div>
       )}
 
-      {!isLoading && dutyCrews < MIN_CREWS_LEGAL && (
-        <div className={`vl-alert ${crewBlocked ? 'vl-alert-light-danger' : 'vl-alert-light-warning'} flex items-start gap-2`}>
-          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
-          <div className="text-sm">
-            <b>Khu vực chỉ có {dutyCrews} kíp trực đội ({dutyStaff.length} người).</b> Với ca 8 giờ, {dutyCrews} kíp nghĩa là mỗi người trực mỗi ngày,
-            vượt {MAX_WEEK_HOURS} giờ/tuần (BLLĐ 2019) và {MAX_MONTH_HOURS} giờ/tháng (TT 75/2026/TT-BCT). Cần ít nhất {MIN_CREWS_LEGAL} kíp ({MIN_CREWS_LEGAL * 2} người).
-            <div className="mt-1 font-semibold">
-              {crewBlocked
-                ? `Đã áp dụng từ ${CREW_RULE_FROM_LABEL}: không phân ca và không lưu được lịch tháng này cho tới khi đủ ${MIN_CREWS_LEGAL} kíp — tab "Tạo lịch trực" cũng chưa nhập được ca.`
-                : `Từ ${CREW_RULE_FROM_LABEL} sẽ áp dụng bắt buộc tối thiểu ${MIN_CREWS_LEGAL} kíp — bổ sung ${Math.max(0, MIN_CREWS_LEGAL * 2 - dutyStaff.length)} người trước mốc này.`}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Cảnh báo thiếu kíp: khung chung `CrewRuleAlert` ở đầu trang Sổ nhật ký (mọi tab) */}
 
       {!isLoading && overHours.length > 0 && <HoursAlert rows={overHours} />}
 
