@@ -8,7 +8,7 @@
 import {
   addYears, buildSchedule, computeVat, durationMonths,
   isLocked, overdueDays, paymentStatus, remainingOf, scheduleWarning, summarize,
-  withVat, withoutVat, contractValidity, allocatePayment, vndToWords, dnttEntityOf, dnttContent, validityText, RENEW_DAYS, findSuperseded,
+  withVat, withoutVat, contractValidity, allocatePayment, vndToWords, dnttEntityOf, dnttContent, bbntPeriods, validityText, RENEW_DAYS, findSuperseded,
   type PaymentLike,
 } from '../src/lib/qlvhRules';
 
@@ -263,6 +263,20 @@ eq(vndToWords(0), 'Không đồng', 'chữ: 0');
 eq([dnttEntityOf('0101/2025/HĐ-QLVH/ABC-GETCHY'), dnttEntityOf('0202/2026/HĐ-QLVH/XYZ-GETC')], ['GETCHY', 'GETC'], 'ĐNTT: đơn vị theo đuôi số HĐ');
 eq([dnttContent(1, 1), dnttContent(2, 3), dnttContent(3, 3)],
    ['100% giá trị Hợp đồng', 'giá trị quản lý vận hành năm thứ hai', 'giá trị quản lý vận hành năm thứ ba'], 'ĐNTT: câu nội dung');
+
+/* ------------------------------------------------- BBNT: chia kỳ 12 tháng */
+/* Đối chiếu bộ BBNT mẫu (02/12/2026): HĐ 3 năm, HĐ 1 năm, HĐ 23 tháng, HĐ ghi hạn tới ngày kỷ niệm. */
+{
+  const p = bbntPeriods('2025-05-22', '2028-05-21');
+  eq(p.map(x => [x.k, x.from, x.to, x.months, x.cumulative, x.total]),
+     [[1, '2025-05-22', '2026-05-21', 12, 12, 36], [2, '2026-05-22', '2027-05-21', 12, 24, 36], [3, '2027-05-22', '2028-05-21', 12, 36, 36]],
+     'BBNT: HĐ 3 năm ⇒ 3 kỳ 12 tháng, lũy kế 12/24/36');
+  eq(bbntPeriods('2026-10-09', '2027-10-08').map(x => [x.n, x.to, x.months]), [[1, '2027-10-08', 12]], 'BBNT: HĐ 1 năm ⇒ 1 kỳ');
+  eq(bbntPeriods('2023-04-08', '2025-03-07').map(x => [x.to, x.months, x.cumulative]),
+     [['2024-04-07', 12, 12], ['2025-03-07', 11, 23]], 'BBNT: HĐ 23 tháng ⇒ kỳ cuối 11 tháng, dừng ở ngày hết hạn');
+  eq(bbntPeriods('2025-07-17', '2028-07-17').map(x => x.to), ['2026-07-16', '2027-07-16', '2028-07-16'], 'BBNT: hạn ghi tới ngày kỷ niệm ⇒ kỳ cuối lùi 1 ngày');
+  eq(bbntPeriods('', '2027-01-01'), [], 'BBNT: thiếu ngày hiệu lực ⇒ không có kỳ');
+}
 
 /* ------------------------------------------------------------------ báo */
 

@@ -132,14 +132,17 @@ export function dnttFields(row: ContractWithSchedule, form: DnttForm) {
   };
 }
 
-export async function generateDnttDocx(fields: Record<string, string>): Promise<Blob> {
-  const res = await fetch('/QLVH-template/DNTT.docx');
-  if (!res.ok) throw new Error('Không tìm thấy template DNTT.docx');
+export const generateDnttDocx = (fields: Record<string, string>) => renderQlvhTemplate('DNTT.docx', fields);
+
+/** Điền một template Word trong public/QLVH-template (dùng chung ĐNTT, BBNT…). */
+export async function renderQlvhTemplate(file: string, fields: Record<string, unknown>): Promise<Blob> {
+  const res = await fetch(`/QLVH-template/${file}`);
+  if (!res.ok) throw new Error(`Không tìm thấy template ${file}`);
   const buf = await res.arrayBuffer();
   const sig = new Uint8Array(buf.slice(0, 2));
-  if (sig[0] !== 0x50 || sig[1] !== 0x4b) throw new Error('Server không trả về file .docx hợp lệ cho template DNTT.docx');
+  if (sig[0] !== 0x50 || sig[1] !== 0x4b) throw new Error(`Server không trả về file .docx hợp lệ cho template ${file}`);
   const doc = new Docxtemplater(new PizZip(buf), {
-    paragraphLoop: true,
+    paragraphLoop: true,                     // BBNT: {#can_cu} lặp theo đoạn
     linebreaks: true,                        // tên đơn vị GETC 2 dòng
     delimiters: { start: '{', end: '}' },
   });

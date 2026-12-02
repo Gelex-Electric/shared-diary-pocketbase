@@ -27,6 +27,7 @@ import ContractDialog from './ContractDialog';
 import ContractSheet from './ContractSheet';
 import { SideSheet } from '../ui/SideSheet';
 import DnttSheet from './DnttSheet';
+import BbntSheet from './BbntSheet';
 import { ContractLifecycleBoard } from './ContractLifecycleBoard';
 import {
   CONTRACT_STATUS_BADGE, CONTRACT_STATUS_LABEL, CONTRACT_STATUS_OPTIONS, STATUS_BADGE, STATUS_LABEL,
@@ -98,6 +99,7 @@ export default function ContractListManager({ scope, onOpenContract }: {
   const [selRowId, setSelRowId] = useState<string | null>(null);
   /** Panel "Đề nghị thanh toán" đang mở: các HĐ của khách + HĐ chọn sẵn. */
   const [dntt, setDntt] = useState<{ rows: ContractWithSchedule[]; contractId?: string } | null>(null);
+  const [bbnt, setBbnt] = useState<{ rows: ContractWithSchedule[]; contractId?: string } | null>(null);
   const [reload, setReload] = useState(0);
   /** null = đóng; '' = thêm mới; id = sửa hợp đồng đó. */
   const [editing, setEditing] = useState<string | null>(null);
@@ -480,6 +482,13 @@ export default function ContractListManager({ scope, onOpenContract }: {
                 <FileText className="w-3.5 h-3.5" /> Đề nghị thanh toán
               </button>
             )}
+            {/* Văn bản đi kèm #2 — biên bản nghiệm thu theo kỳ. */}
+            {c.effective_from && c.effective_to && (
+              <button type="button" className="vl-btn vl-btn-outline-primary vl-btn-sm"
+                onClick={() => { setSelRowId(null); setBbnt({ rows: rows.filter(r => r.contract.customer === c.customer), contractId: c.id }); }}>
+                <FileText className="w-3.5 h-3.5" /> Biên bản nghiệm thu
+              </button>
+            )}
             <button onClick={() => { setSelRowId(null); setEditing(c.id); }} className="vl-btn vl-btn-secondary vl-btn-sm" type="button">
               <Pencil className="w-3.5 h-3.5" /> Sửa hợp đồng
             </button>
@@ -686,7 +695,7 @@ export default function ContractListManager({ scope, onOpenContract }: {
                     {/* Thu gọn kiểu kanban vòng đời; bấm thẻ ⇒ panel trượt chi tiết. */}
                     <ContractLifecycleBoard rows={g.rows} selectedId={selRowId}
                       onSelect={id => { setSelRowId(id); setEdits({}); setAlloc({}); }}
-                      onOpenDocument={kind => { if (kind === 'dntt') setDntt({ rows: g.rows }); }} />
+                      onOpenDocument={kind => (kind === 'dntt' ? setDntt : setBbnt)({ rows: g.rows })} />
                   </div>
                 )}
               </div>
@@ -708,6 +717,8 @@ export default function ContractListManager({ scope, onOpenContract }: {
       </SideSheet>
       <DnttSheet open={Boolean(dntt)} onClose={() => setDntt(null)}
         rows={dntt?.rows || []} initialContractId={dntt?.contractId} />
+      <BbntSheet open={Boolean(bbnt)} onClose={() => setBbnt(null)}
+        rows={bbnt?.rows || []} initialContractId={bbnt?.contractId} />
       <ContractSheet
         row={rows.find(r => r.contract.id === sheetId) || null}
         onClose={() => setSheetId(null)}

@@ -72,10 +72,14 @@ function ColumnHeader({ tone, label, right }: { tone: Tone; label: string; right
 }
 
 /** Loại văn bản đi kèm. Thêm loại mới: thêm vào đây + xử lý ở nơi gọi. */
-export type AttachedDocKind = 'dntt';
+export type AttachedDocKind = 'dntt' | 'bbnt';
 
-const DOCS: { kind: AttachedDocKind; label: string; hint: string }[] = [
-  { kind: 'dntt', label: 'Đề nghị thanh toán', hint: 'Tự điền theo đợt · tải Word (mẫu GETC/GETCHY)' },
+const DOCS: { kind: AttachedDocKind; label: string; hint: string; usable: (r: ContractWithSchedule) => boolean; why: string }[] = [
+  { kind: 'dntt', label: 'Đề nghị thanh toán', hint: 'Tự điền theo đợt · tải Word (mẫu GETC/GETCHY)',
+    usable: r => r.payments.length > 0, why: 'Khách chưa có hợp đồng nào có đợt thanh toán' },
+  /* #2 (02/12/2026): biên bản nghiệm thu theo kỳ 12 tháng — xem lib/qlvhBbnt. */
+  { kind: 'bbnt', label: 'Biên bản nghiệm thu', hint: 'Khối lượng hoàn thành theo kỳ 12 tháng · tải Word',
+    usable: r => Boolean(r.contract.effective_from && r.contract.effective_to), why: 'Khách chưa có hợp đồng nào ghi đủ ngày hiệu lực' },
 ];
 
 export function ContractLifecycleBoard({
@@ -93,16 +97,16 @@ export function ContractLifecycleBoard({
   return (
     <div className={`grid grid-cols-1 gap-3 p-4 bg-subtle/30 ${n >= 4 ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
       {/* Cột VĂN BẢN ĐI KÈM — thay cho cột Dự thảo (user 30/11/2026). Văn bản #1:
-          Đề nghị thanh toán (tự điền + tải Word). Thêm loại: bổ sung DOCS. */}
+          Đề nghị thanh toán, #2 Biên bản nghiệm thu (tự điền + tải Word). Thêm loại: bổ sung DOCS. */}
       <section className="rounded-lg border border-[var(--border)] bg-surface/60 flex flex-col min-w-0">
         <ColumnHeader tone="info" label="Văn bản đi kèm" right={`${DOCS.length}`} />
         <div className="p-2 space-y-2 flex-1">
           {DOCS.map(d => {
-            const can = Boolean(onOpenDocument) && rows.some(r => r.payments.length > 0);
+            const can = Boolean(onOpenDocument) && rows.some(d.usable);
             return (
               <button key={d.kind} type="button" disabled={!can} onClick={() => onOpenDocument?.(d.kind)}
                 style={{ borderLeft: `4px solid ${TONE.info.solid}` }}
-                title={can ? undefined : 'Khách chưa có hợp đồng nào có đợt thanh toán'}
+                title={can ? undefined : d.why}
                 className="w-full text-left rounded-md border border-[var(--border)] px-3 py-2.5 bg-surface hover:shadow-md transition-shadow disabled:opacity-50 disabled:hover:shadow-none">
                 <span className="flex items-start gap-2">
                   <FileText className="w-4 h-4 text-[var(--info)] shrink-0 mt-0.5" />

@@ -619,3 +619,46 @@ export function dnttContent(seq: number, totalInstallments: number): string {
   if (totalInstallments <= 1) return '100% giá trị Hợp đồng';
   return `giá trị quản lý vận hành năm thứ ${ORDINAL[seq - 1] || String(seq)}`;
 }
+
+/* ------------------------------------------- Biên bản nghiệm thu (BBNT) */
+
+export const ordinalVi = (k: number) => ORDINAL[k - 1] || String(k);
+
+export interface BbntPeriod {
+  /** Kỳ số (1…n). */
+  k: number;
+  /** Tổng số kỳ của hợp đồng. */
+  n: number;
+  from: string;
+  to: string;
+  /** Số tháng hoàn thành kỳ này / lũy kế đến hết kỳ / tổng theo HĐ. */
+  months: number;
+  cumulative: number;
+  total: number;
+}
+
+/**
+ * Chia hợp đồng thành các KỲ NGHIỆM THU 12 tháng tính từ ngày hiệu lực; kỳ cuối
+ * lấy số tháng còn lại (đúng cách bộ 144 BBNT + file theo dõi đã làm; user chốt
+ * 02/12/2026). Ngày cuối kỳ = ngày trước mốc kỷ niệm, kỳ cuối không vượt ngày
+ * hết hiệu lực (HĐ ghi hạn tới đúng ngày kỷ niệm thì lùi 1 ngày như kỳ thường).
+ * Tổng số tháng dùng `durationMonths` (đỡ cả 2 cách ghi ngày hết hạn).
+ */
+export function bbntPeriods(from: string, to: string): BbntPeriod[] {
+  const f = dayOf(from);
+  const total = durationMonths(from, to);
+  if (!f || total <= 0) return [];
+  const n = Math.ceil(total / 12);
+  const out: BbntPeriod[] = [];
+  for (let k = 1; k <= n; k++) {
+    const dayBeforeNext = addDays(addYears(f, k), -1);
+    const end = k < n ? dayBeforeNext : (dayOf(to) < dayBeforeNext ? dayOf(to) : dayBeforeNext);
+    out.push({
+      k, n, from: addYears(f, k - 1), to: end,
+      months: k < n ? 12 : total - 12 * (n - 1),
+      cumulative: Math.min(12 * k, total),
+      total,
+    });
+  }
+  return out;
+}
