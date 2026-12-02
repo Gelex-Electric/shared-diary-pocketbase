@@ -39,8 +39,28 @@ const ZONE_DOC: Record<string, ZoneDoc> = {
   KCNPĐ: { noiLap: 'Huế', diaDiem: 'KCN Phong Điền - Viglacera, thành phố Huế', to: 'Phong Điền', khu: 'Phong Điền' },
 };
 
-export function zoneDocOf(row: ContractWithSchedule): ZoneDoc {
+/**
+ * Tên tỉnh TRƯỚC sắp xếp đơn vị hành chính, theo ngày lập biên bản (user yêu cầu
+ * 02/12/2026 — điền đúng tên tại thời điểm lập):
+ *  - Tiền Hải: tỉnh Thái Bình → tỉnh Hưng Yên từ 01/07/2025 (NQ 202/2025/QH15,
+ *    chính quyền tỉnh mới hoạt động từ 01/07/2025).
+ *  - Phong Điền: tỉnh Thừa Thiên Huế → thành phố Huế từ 01/01/2025 (NQ 175/2024/QH15).
+ * Bộ BBNT mẫu khớp đúng hai mốc này (Tiền Hải 04/06/2025 còn "Thái Bình",
+ * 12/09/2025 đã "Hưng Yên"; Phong Điền 14/12/2024 "Thừa Thiên Huế", 2025 "Huế").
+ * Tên tổ vận hành không đổi theo mốc (mẫu vẫn ghi "Tổ vận hành Thái Bình").
+ */
+const ZONE_DOC_BEFORE: Record<string, { until: string; noiLap: string; diaDiem: string }> = {
+  KCNTH: { until: '2025-07-01', noiLap: 'Thái Bình', diaDiem: 'KCN Tiền Hải, tỉnh Thái Bình' },
+  KCNPĐ: { until: '2025-01-01', noiLap: 'Thừa Thiên Huế', diaDiem: 'KCN Phong Điền - Viglacera, tỉnh Thừa Thiên Huế' },
+};
+
+/** `onDate` = ngày lập biên bản ('YYYY-MM-DD'); bỏ trống ⇒ tên hiện tại. */
+export function zoneDocOf(row: ContractWithSchedule, onDate = ''): ZoneDoc {
   const code = (row.zoneCode || '').normalize('NFC');
+  const old = ZONE_DOC_BEFORE[code];
+  if (ZONE_DOC[code] && old && onDate && dayOf(onDate) < old.until) {
+    return { ...ZONE_DOC[code], noiLap: old.noiLap, diaDiem: old.diaDiem };
+  }
   return ZONE_DOC[code] || {
     noiLap: 'Hưng Yên',
     diaDiem: `${row.zoneName && row.zoneName !== '—' ? row.zoneName : 'KCN …'}, tỉnh Hưng Yên`,
@@ -99,7 +119,8 @@ export function bbntFields(row: ContractWithSchedule, form: BbntForm) {
   const p = bbntPeriods(c.effective_from, c.effective_to).find(x => x.k === form.k);
   if (!p) throw new Error('Chưa chọn kỳ nghiệm thu.');
   const dv = DNTT_ENTITY[dnttEntityOf(c.contract_no)].name;
-  const z = zoneDocOf(row);
+  /* Ngày lập: ngày chọn trên panel, bỏ trống thì ngày cuối kỳ (ngày biên bản dự kiến). */
+  const z = zoneDocOf(row, form.date || p.to);
   const kh = bbntCustomerName(row);
   const up = (s: string) => s.toLocaleUpperCase('vi');
   const [y, m, d] = form.date ? dayOf(form.date).split('-') : [p.to.slice(0, 4), '......', '......'];
