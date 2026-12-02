@@ -252,3 +252,12 @@ export function staffHours(slots: RosterSlot[], before: RosterSlot[] = []): Staf
 
 /** Số kíp tối thiểu để ca 8 giờ không vượt 48 giờ/tuần, 208 giờ/tháng (3 kíp = 56 giờ/tuần, ~240 giờ/tháng). */
 export const MIN_CREWS_LEGAL = 4;
+/**
+ * Tháng bắt đầu BẮT BUỘC tối thiểu `MIN_CREWS_LEGAL` kíp (user chốt 02/12/2026: TT 75/2026/TT-BCT
+ * hiệu lực 18/01/2027, công ty áp dụng sớm từ 01/01/2027). Trước mốc: chỉ cảnh báo + thông báo trước;
+ * từ mốc: không phân ca tự động khi dưới 4 kíp.
+ */
+export const CREW_RULE_FROM = '2027-01';
+export const CREW_RULE_FROM_LABEL = '01/01/2027';
+/** Tháng `YYYY-MM` đã thuộc diện bắt buộc tối thiểu 4 kíp chưa. */
+export const crewRuleActive = (month: string) => month >= CREW_RULE_FROM;

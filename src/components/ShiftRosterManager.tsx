@@ -17,6 +17,7 @@ import {
   SHIFTS, ROLES, DUTY_ROLES, ROLE_LABEL, addDays, daysOfMonth, emptySlot, normName,
   buildMonthDuty, validateRoster, MIN_DUTY_STAFF, crewsOf, crewLetter, type Role,
   staffHours, MIN_CREWS_LEGAL, MAX_WEEK_HOURS, MAX_MONTH_HOURS, MIN_WEEKLY_REST_HOURS, type StaffHours,
+  crewRuleActive, CREW_RULE_FROM_LABEL,
 } from '../lib/dutyRotation';
 import { buildMonthPower } from '../lib/powerRotation';
 import { Select } from './ui/Select';
@@ -129,6 +130,8 @@ export default function ShiftRosterManager() {
   // Giờ làm tuần/tháng + nghỉ hằng tuần (BLLĐ 2019, TT 75/2026/TT-BCT)
   const overHours = useMemo(() => staffHours(slots, history).filter(h => h.overMonth || h.overWeek || h.lackWeeklyRest), [slots, history]);
   const dutyCrews = crewsOf(dutyStaff).K;
+  /** Từ 01/2027 bắt buộc ≥ 4 kíp: thiếu kíp thì không phân ca tự động. */
+  const crewBlocked = crewRuleActive(month) && dutyCrews < MIN_CREWS_LEGAL;
   const changed = useMemo(() => slots.filter(s => {
     const r = saved.get(slotKey(s.date, s.shift));
     return r ? !sameNames(s, r) : ROLES.some(role => normName(s[role]));
@@ -152,6 +155,10 @@ export default function ShiftRosterManager() {
     const duty = buildMonthDuty(dutyStaff, month);
     if (!duty) {
       notify.warning('Lưu ý', `Cần ít nhất ${MIN_DUTY_STAFF} nhân sự trực đội để phân ca (khu vực này có ${dutyStaff.length}).`);
+      return;
+    }
+    if (crewBlocked) {
+      notify.error('Chưa đủ kíp trực', `Từ ${CREW_RULE_FROM_LABEL} áp dụng tối thiểu ${MIN_CREWS_LEGAL} kíp (${MIN_CREWS_LEGAL * 2} người). Khu vực có ${dutyStaff.length} người (${dutyCrews} kíp) — bổ sung ở tab "Quản lý nhân sự trực".`);
       return;
     }
     if (slots.some(s => ROLES.some(r => normName(s[r])))) {
@@ -313,12 +320,17 @@ export default function ShiftRosterManager() {
         </div>
       )}
 
-      {!isLoading && dutyStaff.length >= MIN_DUTY_STAFF && dutyCrews < MIN_CREWS_LEGAL && (
-        <div className="vl-alert vl-alert-light-warning flex items-start gap-2">
+      {!isLoading && dutyCrews < MIN_CREWS_LEGAL && (
+        <div className={`vl-alert ${crewBlocked ? 'vl-alert-light-danger' : 'vl-alert-light-warning'} flex items-start gap-2`}>
           <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
           <div className="text-sm">
             <b>Khu vực chỉ có {dutyCrews} kíp trực đội ({dutyStaff.length} người).</b> Với ca 8 giờ, {dutyCrews} kíp nghĩa là mỗi người trực mỗi ngày,
             vượt {MAX_WEEK_HOURS} giờ/tuần (BLLĐ 2019) và {MAX_MONTH_HOURS} giờ/tháng (TT 75/2026/TT-BCT). Cần ít nhất {MIN_CREWS_LEGAL} kíp ({MIN_CREWS_LEGAL * 2} người).
+            <div className="mt-1 font-semibold">
+              {crewBlocked
+                ? `Đã áp dụng từ ${CREW_RULE_FROM_LABEL}: không phân ca tự động được cho tháng này cho tới khi đủ ${MIN_CREWS_LEGAL} kíp.`
+                : `Từ ${CREW_RULE_FROM_LABEL} sẽ áp dụng bắt buộc tối thiểu ${MIN_CREWS_LEGAL} kíp — bổ sung ${Math.max(0, MIN_CREWS_LEGAL * 2 - dutyStaff.length)} người trước mốc này.`}
+            </div>
           </div>
         </div>
       )}

@@ -5,7 +5,7 @@
  *  - phân ca điều độ: nối tiếp đúng chu kỳ, chịu được ca ghi nhầm và lịch sử đứt quãng;
  *  - validateRoster bắt được lỗi cố ý cài.
  */
-import { buildMonthDuty, validateRoster, crewsOf, crewFor, addDays, SHIFTS, staffHours } from '../src/lib/dutyRotation';
+import { buildMonthDuty, validateRoster, crewsOf, crewFor, addDays, SHIFTS, staffHours, crewRuleActive } from '../src/lib/dutyRotation';
 import { buildMonthPower, detectPowerPeriod } from '../src/lib/powerRotation';
 import type { RosterSlot } from '../src/types';
 
@@ -153,6 +153,9 @@ for (const [N, legal] of [[8, true], [10, true], [6, false], [7, false]] as cons
   const h = staffHours(buildMonthDuty(staffOf(8), '2027-01')!.slots).filter(x => x.group === 'duty');
   check(h.every(x => x.monthHours >= 176 && x.monthHours <= 192 && x.minWeeklyRest === 24), `4 kíp tháng 1: giờ ${h.map(x => x.monthHours).join(',')}`);
 }
+
+// 7. Mốc bắt buộc tối thiểu 4 kíp (user chốt 02/12/2026: từ 01/01/2027)
+check(!crewRuleActive('2026-12') && crewRuleActive('2027-01') && crewRuleActive('2028-03'), 'mốc 4 kíp phải bắt đầu từ 2027-01');
 
 console.log(`${pass} đạt, ${fail} lỗi`);
 process.exit(fail ? 1 : 0);

@@ -23,6 +23,7 @@ import BillConfirmManager from './business/BillConfirmManager';
 import CustomerDebtManager, { type DebtFocus } from './business/CustomerDebtManager';
 import QlvhSummary from './qlvh/QlvhSummary';
 import NotificationBell from './ui/NotificationBell';
+import { useCrewRuleNotice } from './useCrewRuleNotice';
 import AlertCenter from './alerts/AlertCenter';
 import { useUnresolvedAlerts } from './alerts/useUnresolvedAlerts';
 import { ALERT_KINDS } from '../lib/alerts';
@@ -85,6 +86,8 @@ export default function Dashboard() {
   const [debtFocus, setDebtFocus] = useState<DebtFocus | null>(null);
   const openDebt = (f: Omit<DebtFocus, 'nonce'>) => { setDebtFocus({ ...f, nonce: Date.now() }); setTopTab('debt'); };
   useEffect(() => { if (topTab !== 'debt') setDebtFocus(null); }, [topTab]);
+  /** Chuông: quy định tối thiểu 4 kíp trực từ 01/01/2027 (thông báo cục bộ). */
+  useCrewRuleNotice();
   /** Việc của Vận Hành = điểm đo chờ treo ở KCN mình — hiện ở mục "Biên bản treo tháo". */
   const supply = useSupplyTasks('van_hanh');
   const taskBadge = supply.count;

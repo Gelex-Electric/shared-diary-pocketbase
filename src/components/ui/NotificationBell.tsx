@@ -33,13 +33,14 @@ let localNotifs: NotificationRecord[] = [];
 const localListeners = new Set<() => void>();
 const emitLocal = () => localListeners.forEach(fn => fn());
 
-export function setLocalNotification(n: { id: string; title: string; message: string; type?: string }) {
+/** `created` (tuỳ chọn, 'YYYY-MM-DD HH:mm:ss'): mốc cố định để thông báo đã đọc không hiện lại "chưa đọc" mỗi lần tải trang. */
+export function setLocalNotification(n: { id: string; title: string; message: string; type?: string; created?: string }) {
   const idx = localNotifs.findIndex(x => x.id === n.id);
   if (idx >= 0) {
     // Cập nhật nội dung nhưng GIỮ thời điểm tạo cũ (không re-alert liên tục)
     localNotifs[idx] = { ...localNotifs[idx], title: n.title, message: n.message, type: n.type };
   } else {
-    localNotifs = [{ ...n, area: '', created: new Date().toISOString().replace('T', ' ') }, ...localNotifs];
+    localNotifs = [{ ...n, area: '', created: n.created || new Date().toISOString().replace('T', ' ') }, ...localNotifs];
   }
   emitLocal();
 }
