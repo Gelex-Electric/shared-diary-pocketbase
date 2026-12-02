@@ -33,10 +33,10 @@ interface ZoneDoc { noiLap: string; diaDiem: string; to: string; nguoi?: string;
  */
 const ZONE_DOC: Record<string, ZoneDoc> = {
   KCNTH: { noiLap: 'Hưng Yên', diaDiem: 'KCN Tiền Hải, tỉnh Hưng Yên', to: 'Tiền Hải', nguoi: 'Lê Đức Tuân', khu: 'Tiền Hải' },
-  KCNYM: { noiLap: 'Hưng Yên', diaDiem: 'KCN Yên Mỹ, tỉnh Hưng Yên', to: 'Hưng Yên', khu: 'Yên Mỹ' },
-  KCN03: { noiLap: 'Hưng Yên', diaDiem: 'KCN số 3, tỉnh Hưng Yên', to: 'KCN số 3', khu: 'KCN số 3' },
-  KCNTTI: { noiLap: 'Bắc Ninh', diaDiem: 'KCN Thuận Thành I, tỉnh Bắc Ninh', to: 'Bắc Ninh', khu: 'Thuận Thành I' },
-  KCNPĐ: { noiLap: 'Huế', diaDiem: 'KCN Phong Điền - Viglacera, thành phố Huế', to: 'Phong Điền', khu: 'Phong Điền' },
+  KCNYM: { noiLap: 'Hưng Yên', diaDiem: 'KCN Yên Mỹ, tỉnh Hưng Yên', to: 'Hưng Yên', nguoi: 'Đinh Mạnh Đàn', khu: 'Yên Mỹ' },
+  KCN03: { noiLap: 'Hưng Yên', diaDiem: 'KCN số 3, tỉnh Hưng Yên', to: 'KCN số 3', nguoi: 'Đinh Mạnh Đàn', khu: 'KCN số 3' },
+  KCNTTI: { noiLap: 'Bắc Ninh', diaDiem: 'KCN Thuận Thành I, tỉnh Bắc Ninh', to: 'Bắc Ninh', nguoi: 'Lê Văn Đức Nhật', khu: 'Thuận Thành I' },
+  KCNPĐ: { noiLap: 'Huế', diaDiem: 'KCN Phong Điền - Viglacera, thành phố Huế', to: 'Phong Điền', nguoi: 'Nguyễn Ngọc Chánh', khu: 'Phong Điền' },
 };
 
 /**
