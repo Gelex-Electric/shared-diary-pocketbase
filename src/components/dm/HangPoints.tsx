@@ -235,7 +235,11 @@ export default function HangPoints({ scope = 'doi', onChanged }: {
       const mine = allocatedAssets(fresh2.assets, p.id);
       const status = derivePointStatus({
         ...countAssets(mine.map(a => ({ ...a, active: a.active !== false && !ymd(a.date_off) }))),
-        hasRecentInvoice: false,
+        // Màn này không tra hóa đơn. Trước 02/12/2026 truyền `false` cứng ⇒ treo bổ sung
+        // vật tư ở điểm ĐANG vận hành là hạ nó xuống "Chưa vận hành" tới khi cron đêm chạy
+        // (FANTASY.T2, HONGXI.T1/T2, HUMC.T1, VMP.T1 sáng 02/12). Treo thêm không đổi việc
+        // đã có hóa đơn hay chưa ⇒ giữ bằng chứng đang lưu; cron `dm_sync_point_status` tính lại.
+        hasRecentInvoice: p.status === 'active',
         isHead: isHeadPoint(p),
       });
       await pointRepo.update(p.id, { status });

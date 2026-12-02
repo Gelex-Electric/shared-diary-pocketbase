@@ -16,7 +16,8 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { purposeLabelOf } from '../../lib/dm/naming';
 import { STATUS_LABEL } from '../../lib/dm/types';
-import type { Point, PointStatus } from '../../lib/dm/types';
+import type { Asset, Point, PointStatus } from '../../lib/dm/types';
+import { noLoadOfPoint, useNoLoadSerials } from '../../lib/dm/noLoad';
 
 interface PointBadge {
   icon: LucideIcon;
@@ -115,6 +116,22 @@ export function StatusTag({ status }: { status?: PointStatus }) {
   return (
     <span className={`vl-badge ${STATUS_STYLE[status]}`}>
       {STATUS_LABEL[status]}
+    </span>
+  );
+}
+
+/**
+ * Tag "Vận hành không tải" — đi KÈM `StatusTag`, không thay nó (user chốt
+ * 02/12/2026). Gắn khi bản ghi thông số 30 phút gần nhất của công tơ đang treo
+ * có U>0 và I=0 — luật ở `lib/dm/noLoad.ts`. Dùng `vl-badge-info` sẵn có.
+ */
+export function NoLoadTag({ point, assets }: { point: Pick<Point, 'id'>; assets: Asset[] }) {
+  const hit = noLoadOfPoint(point, assets, useNoLoadSerials());
+  if (!hit) return null;
+  return (
+    <span className="vl-badge vl-badge-info"
+      title={`Công tơ ${hit.serial}: bản ghi gần nhất ${hit.at} có U = ${hit.u} V, I = 0`}>
+      Vận hành không tải
     </span>
   );
 }

@@ -10,7 +10,7 @@ import { points } from '../../../lib/dm/repo';
 import {
   TH_CLS,
 } from '../entryUi';
-import { PointBadgeChip, PointBadgeIcon, StatusTag } from '../pointIcons';
+import { NoLoadTag, PointBadgeChip, PointBadgeIcon, StatusTag } from '../pointIcons';
 import { ZoneTables } from '../ZoneTables';
 import { RowActions } from './RowActions';
 import type { CatalogState } from './useCatalog';
@@ -55,7 +55,12 @@ export function PointTable(props: CatalogState) {
                 <td className="truncate px-6 py-4 font-mono text-xs text-soft" title={placeOf(p)}>{placeOf(p)}</td>
                 <td className="px-6 py-4 font-mono text-xs font-bold text-soft">{customerMkh(p.customer)}</td>
                 <td className="px-6 py-4"><PointBadgeChip point={p} /></td>
-                <td className="px-6 py-4"><StatusTag status={p.status} /></td>
+                <td className="px-6 py-4">
+                  <span className="flex flex-wrap items-center gap-1">
+                    <StatusTag status={p.status} />
+                    <NoLoadTag point={p} assets={d?.assets ?? []} />
+                  </span>
+                </td>
                 <td className="px-6 py-4 text-sm font-bold text-dim">{p.hsn ?? '—'}</td>
                 <td className="px-6 py-4 pr-10 text-right">
                   <RowActions onEdit={() => editPoint(p)}
