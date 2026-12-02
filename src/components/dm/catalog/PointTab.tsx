@@ -32,11 +32,12 @@ export function PointTable(props: CatalogState) {
             empty={emptyText('điểm đo', 'Chưa có điểm đo nào được khai.')}
             rowKey={r => r.point.id}
             columns={<>
-              <th className={`${TH_CLS} w-[28%] pl-10`}>Mã điểm đo</th>
+              <th className={`${TH_CLS} w-[26%] pl-10`}>Mã điểm đo</th>
               <th className={`${TH_CLS} w-[22%]`}>Trạm</th>
               <th className={`${TH_CLS} w-[13%]`}>Khách hàng</th>
               <th className={`${TH_CLS} w-[10%]`}>Loại</th>
-              <th className={`${TH_CLS} w-[13%]`}>Trạng thái</th>
+              {/* 15%: đủ chỗ cho tag "Vận hành không tải" (nowrap trong bảng) dưới tag trạng thái. */}
+              <th className={`${TH_CLS} w-[15%]`}>Trạng thái</th>
               <th className={`${TH_CLS} w-[6%]`}>HSN</th>
               <th className={`${TH_CLS} w-[8%] pr-10 text-right`}>Thao tác</th>
             </>}
