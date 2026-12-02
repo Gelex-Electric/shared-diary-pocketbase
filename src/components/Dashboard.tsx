@@ -21,7 +21,7 @@ import NewUpdateTour from './NewUpdateTour';
 import SldPage from './sld/SldPage';
 import BillConfirmManager from './business/BillConfirmManager';
 import CustomerDebtManager, { type DebtFocus } from './business/CustomerDebtManager';
-import QlvhSummary from './qlvh/QlvhSummary';
+import QlvhPage from './qlvh/QlvhPage';
 import NotificationBell from './ui/NotificationBell';
 import { useCrewRuleNotice } from './useCrewRuleNotice';
 import AlertCenter from './alerts/AlertCenter';
@@ -294,8 +294,10 @@ export default function Dashboard() {
             </AnimatePresence>
           </li>
 
-          {/* Quản lý Hợp đồng — khối Vận hành CHỈ XEM trang Tổng hợp theo KCN của mình
-              (user chốt 04/11/2026); tab Danh sách hợp đồng chỉ có ở khối Kinh doanh. */}
+          {/* Quản lý Hợp đồng — khối Vận hành CHỈ XEM đủ 3 tab (Tổng hợp, Danh sách hợp đồng,
+              Lịch) theo KCN của mình, mở được văn bản đi kèm, KHÔNG sửa (user 02/12/2026;
+              trước đó 04/11/2026 chỉ có Tổng hợp). Khoá sửa: canEdit = isOffice trong
+              ContractListManager + rule PB qlvh_* chỉ cho ghi khi area trống. */}
           <li className="relative mt-1">
             <button
               id="nav-qlvh"
@@ -663,7 +665,7 @@ export default function Dashboard() {
             ) : topTab === 'debt' ? (
               <CustomerDebtManager readOnly focus={debtFocus} />
             ) : topTab === 'qlvh' ? (
-              <QlvhSummary scope="doi" />
+              <QlvhPage scope="doi" />
             ) : topTab === 'handover-record' ? (
               // Biên bản treo tháo = phần TREO THÁO của điểm đo (user chốt 27/10/2026):
               // điểm đo Vật Tư đã gắn vật tư dự kiến, Vận Hành ghi treo thực tế.

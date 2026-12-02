@@ -466,9 +466,11 @@ export default function ContractListManager({ scope, onOpenContract }: {
           </p>
         )}
 
-        {canEdit && (
+        {/* Văn bản đi kèm mở được cho MỌI khối (chỉ sinh file Word, không ghi CSDL);
+            Lưu / Sửa / Xoá chỉ khối Văn phòng (user 02/12/2026). */}
+        {(canEdit || row.payments.length > 0 || (c.effective_from && c.effective_to)) && (
           <div className="flex justify-end gap-2 px-5 py-3 border-t border-[var(--border)]">
-            {editsOf(row).length > 0 && (
+            {canEdit && editsOf(row).length > 0 && (
               <button onClick={() => saveEdits(row)} disabled={savingEdits}
                 className="vl-btn vl-btn-primary vl-btn-sm mr-auto" type="button">
                 {savingEdits ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
@@ -489,12 +491,14 @@ export default function ContractListManager({ scope, onOpenContract }: {
                 <FileText className="w-3.5 h-3.5" /> Biên bản nghiệm thu
               </button>
             )}
-            <button onClick={() => { setSelRowId(null); setEditing(c.id); }} className="vl-btn vl-btn-secondary vl-btn-sm" type="button">
-              <Pencil className="w-3.5 h-3.5" /> Sửa hợp đồng
-            </button>
-            <button onClick={() => askDelete(row)} className="vl-btn vl-btn-danger vl-btn-sm" type="button">
-              <Trash2 className="w-3.5 h-3.5" /> Xoá
-            </button>
+            {canEdit && (<>
+              <button onClick={() => { setSelRowId(null); setEditing(c.id); }} className="vl-btn vl-btn-secondary vl-btn-sm" type="button">
+                <Pencil className="w-3.5 h-3.5" /> Sửa hợp đồng
+              </button>
+              <button onClick={() => askDelete(row)} className="vl-btn vl-btn-danger vl-btn-sm" type="button">
+                <Trash2 className="w-3.5 h-3.5" /> Xoá
+              </button>
+            </>)}
           </div>
         )}
       </div>
