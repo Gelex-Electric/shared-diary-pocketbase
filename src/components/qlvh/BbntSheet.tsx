@@ -21,7 +21,7 @@ import {
 } from '../../lib/qlvh';
 import { DNTT_ENTITY } from '../../lib/qlvhDntt';
 import {
-  BBNT_REP_B, bbntDefaultVeViec, bbntFields, bbntFileName, bbntTba, defaultPeriod, generateBbntDocx, zoneDocOf,
+  BBNT_REP_B, bbntB2CvOn, bbntDefaultVeViec, bbntFields, bbntFileName, bbntTba, defaultPeriod, generateBbntDocx, zoneDocOf,
 } from '../../lib/qlvhBbnt';
 
 const INPUT = 'w-full px-3 py-2 bg-surface border border-[var(--border)] rounded text-sm focus:ring-2 focus:ring-accent outline-none';
@@ -95,6 +95,13 @@ export default function BbntSheet({
   }, [row, k, date, tba, veViec, phuLuc, b1Ten, b1Cv, b2Ten, b2Cv, b3Ten]);
 
   const period = periods.find(p => p.k === k);
+
+  /* Chức vụ đại diện thứ hai theo ngày lập (trống ⇒ ngày cuối kỳ): trước 2025 "Kỹ thuật – Vận hành",
+     từ 2025 "Kỹ thuật – Kinh doanh". Chỉ tự đổi khi ô đang là một trong hai giá trị mặc định. */
+  const ngayLap = date || period?.to || '';
+  useEffect(() => {
+    setB2Cv(cv => (cv === BBNT_REP_B.b2_cv || cv === bbntB2CvOn('2000-01-01') ? bbntB2CvOn(ngayLap) : cv));
+  }, [ngayLap, open]);
 
   const download = async () => {
     if (!row || !fields || !period) return;
