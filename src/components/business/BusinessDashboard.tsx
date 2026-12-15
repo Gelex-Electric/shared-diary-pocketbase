@@ -24,13 +24,16 @@ import CatalogEntry, { type CatTab } from '../dm/CatalogEntry';
 import QlvhPage from '../qlvh/QlvhPage';
 import NotificationBell from '../ui/NotificationBell';
 import AlertCenter from '../alerts/AlertCenter';
+import TouCheck from '../alerts/TouCheck';
+import { TouNavItem } from '../alerts/TouNavItem';
+import { useTouCheck, countOldStrict } from '../alerts/useTouCheck';
 import { useUnresolvedAlerts } from '../alerts/useUnresolvedAlerts';
 import { ALERT_KINDS } from '../../lib/alerts';
 import ThemeToggle from '../ui/ThemeToggle';
 import { GROUP_LABEL } from '../../lib/userGroup';
 
 type Tab =
-  | 'summary' | 'work' | 'tasks' | 'alerts' | 'bill-confirm' | 'quick-import' | 'customer-debt' | 'customers' | 'invoice-export'
+  | 'summary' | 'work' | 'tasks' | 'alerts' | 'tou' | 'bill-confirm' | 'quick-import' | 'customer-debt' | 'customers' | 'invoice-export'
   | 'operating' | 'hes' | 'opchart' | 'loss' | 'sld'
   | 'dm-general' | 'dm-catalog'
   | 'qlvh';
@@ -40,6 +43,7 @@ const TAB_LABEL: Record<Tab, string> = {
   work:            'Giao việc',
   tasks:           'Treo tháo',
   alerts:          'Cảnh báo',
+  tou:             'Cài đặt khung giờ công tơ',
   'bill-confirm':  'Biên bản xác nhận chỉ số',
   'quick-import':  'Nạp dữ liệu',
   'customer-debt': 'Công nợ khách hàng',
@@ -85,6 +89,8 @@ export default function BusinessDashboard() {
   useEffect(() => { void supply.reload(); }, [topTab]);
   /** Cảnh báo CHƯA XỬ LÝ — badge sidebar và số trên từng sub-side. */
   const { total: openAlerts, byKind: alertCounts } = useUnresolvedAlerts();
+  /** Công tơ còn khung giờ cũ (ngày gần nhất) — dùng chung cho sidebar và màn hình. */
+  const tou = useTouCheck();
   /** Nhóm cảnh báo đang xem; các nhóm là sub-side nên nằm ở state chứ không ở Tab. */
   const [alertKind, setAlertKind] = useState<string>(ALERT_KINDS[0].kind);
   const [isAlertsExpanded, setIsAlertsExpanded] = useState(false);
@@ -463,7 +469,7 @@ export default function BusinessDashboard() {
               id="nav-alerts"
               onClick={() => setIsAlertsExpanded(v => !v)}
               className={`vl-sidebar-link relative w-full flex items-center gap-4 px-6 py-[.7rem] text-[.875rem] font-semibold transition-all ${
-                topTab === 'alerts' ? 'vl-sidebar-active text-accent' : 'text-dim hover:bg-subtle'
+                (topTab === 'alerts' || topTab === 'tou') ? 'vl-sidebar-active text-accent' : 'text-dim hover:bg-subtle'
               }`}
             >
               <Bell className="w-5 h-5 shrink-0" />
@@ -504,6 +510,11 @@ export default function BusinessDashboard() {
                       </button>
                     </li>
                   ))}
+                  <TouNavItem
+                    active={topTab === 'tou'}
+                    count={countOldStrict(tou.data)}
+                    onClick={() => { setTopTab('tou'); onNavigate?.(); }}
+                  />
                 </motion.ul>
               )}
             </AnimatePresence>
@@ -629,6 +640,8 @@ export default function BusinessDashboard() {
             ) : topTab === 'tasks' ? (
               <SupplyTasks group="kinh_doanh" tasks={supply.tasks} data={supply.data}
                 onNavigate={tab => { setTopTab(tab as Tab); if (tab === 'dm-catalog' && !isAssetExpanded) toggleSection('asset'); }} />
+            ) : topTab === 'tou' ? (
+              <TouCheck tou={tou} />
             ) : topTab === 'alerts' ? (
               <AlertCenter kind={alertKind} />
             ) : topTab === 'quick-import' ? (

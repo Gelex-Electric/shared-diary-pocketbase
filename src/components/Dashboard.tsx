@@ -25,15 +25,19 @@ import QlvhPage from './qlvh/QlvhPage';
 import NotificationBell from './ui/NotificationBell';
 import { useCrewRuleNotice } from './useCrewRuleNotice';
 import AlertCenter from './alerts/AlertCenter';
+import TouCheck from './alerts/TouCheck';
+import { TouNavItem } from './alerts/TouNavItem';
+import { useTouCheck, countOldStrict } from './alerts/useTouCheck';
 import { useUnresolvedAlerts } from './alerts/useUnresolvedAlerts';
 import { ALERT_KINDS } from '../lib/alerts';
 import ThemeToggle from './ui/ThemeToggle';
 
-type Tab = 'summary' | 'alerts' | 'journal' | 'outage' | 'handover-record' | 'billconfirm' | 'debt' | 'qlvh' | 'operating' | 'hes' | 'opchart' | 'loss' | 'sld' | 'work' | 'later';
+type Tab = 'summary' | 'alerts' | 'tou' | 'journal' | 'outage' | 'handover-record' | 'billconfirm' | 'debt' | 'qlvh' | 'operating' | 'hes' | 'opchart' | 'loss' | 'sld' | 'work' | 'later';
 
 const TAB_LABEL: Record<Tab, string> = {
   summary:   'Dashboard',
   alerts: 'Cảnh báo',
+  tou: 'Cài đặt khung giờ công tơ',
   journal:   'Hồ sơ vận hành',
   outage:            'Thông báo ngừng cấp điện',
   'handover-record': 'Biên bản treo tháo',
@@ -93,6 +97,8 @@ export default function Dashboard() {
   const taskBadge = supply.count;
   /** Cảnh báo CHƯA XỬ LÝ — badge sidebar và số trên từng sub-side. */
   const { total: openAlerts, byKind: alertCounts } = useUnresolvedAlerts();
+  /** Công tơ còn khung giờ cũ (ngày gần nhất) — dùng chung cho sidebar và màn hình. */
+  const tou = useTouCheck();
   /** Nhóm cảnh báo đang xem; các nhóm là sub-side nên nằm ở state chứ không ở Tab. */
   const [alertKind, setAlertKind] = useState<string>(ALERT_KINDS[0].kind);
   const [isAlertsExpanded, setIsAlertsExpanded] = useState(false);
@@ -428,7 +434,7 @@ export default function Dashboard() {
               id="nav-alerts"
               onClick={() => setIsAlertsExpanded(v => !v)}
               className={`vl-sidebar-link relative w-full flex items-center gap-4 px-6 py-[.7rem] text-[.875rem] font-semibold transition-all ${
-                topTab === 'alerts' ? 'vl-sidebar-active text-accent' : 'text-dim hover:bg-subtle'
+                (topTab === 'alerts' || topTab === 'tou') ? 'vl-sidebar-active text-accent' : 'text-dim hover:bg-subtle'
               }`}
             >
               <Bell className="w-5 h-5 shrink-0" />
@@ -466,6 +472,12 @@ export default function Dashboard() {
                       </button>
                     </motion.li>
                   ))}
+                  <TouNavItem
+                    active={topTab === 'tou'}
+                    count={countOldStrict(tou.data)}
+                    onClick={() => { setTopTab('tou'); onNavigate?.(); }}
+                    variants={subItemV}
+                  />
                 </motion.ul>
               )}
             </AnimatePresence>
@@ -654,6 +666,8 @@ export default function Dashboard() {
               </div>
             ) : topTab === 'work' ? (
               <WorkTasks />
+            ) : topTab === 'tou' ? (
+              <TouCheck tou={tou} />
             ) : topTab === 'alerts' ? (
               <AlertCenter kind={alertKind} />
             ) : topTab === 'journal' ? (
