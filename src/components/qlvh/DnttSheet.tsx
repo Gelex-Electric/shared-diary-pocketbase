@@ -92,7 +92,10 @@ export default function DnttSheet({
        thì mới tự chuyển từ tên viết hoa. */
     setKinhGui(row.contract.expand?.customer?.low_name?.trim()
       || defaultKinhGui(row.customerName, row.contract.expand?.customer?.short_name || ''));
-    setVeViec(store.get(`qlvh.dntt.veViec.${row.contract.id}`) || defaultVeViec(row, stations));
+    /* Bản đã nhớ còn đuôi ", tỉnh Hưng Yên." gắn cứng cũ mà KCN không ở Hưng Yên ⇒ bỏ, dùng mặc định mới. */
+    const saved = store.get(`qlvh.dntt.veViec.${row.contract.id}`);
+    const def = defaultVeViec(row, stations);
+    setVeViec(saved && !(/tỉnh Hưng Yên\.?$/.test(saved) && !/Hưng Yên/.test(def)) ? saved : def);
   }, [row?.contract.id, stations]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const fields = useMemo(() => {

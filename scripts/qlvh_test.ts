@@ -5,6 +5,7 @@
  * Chạy trước mỗi lần commit: sửa giao diện mà ca đỏ nghĩa là đã lỡ đụng nghiệp vụ.
  */
 
+import { defaultVeViec } from '../src/lib/qlvhDntt';
 import {
   addYears, buildSchedule, computeVat, durationMonths,
   isLocked, overdueDays, paymentStatus, remainingOf, scheduleWarning, summarize,
@@ -286,6 +287,20 @@ eq([dnttContent(1, 1), dnttContent(2, 3), dnttContent(3, 3)],
   eq(d({ due_date: '2026-12-07' }, true), ['Chờ thanh toán · quá hạn 10 ngày', true], 'Đã gửi, quá hạn ⇒ Chờ thanh toán · quá hạn');
   eq(d({ due_date: '2026-12-07', paid_date: '2026-12-10' }, true), ['Đã thu', false], 'Đã gửi và đã thu ⇒ Đã thu');
   eq(d({ due_date: '2026-12-07' }, false), ['Quá hạn 10 ngày', false], 'Chưa gửi ⇒ giữ trạng thái cũ');
+}
+
+/* ------------------------------------------------- địa điểm theo KCN (ĐNTT về việc) */
+{
+  const mk = (zoneCode: string, zoneName: string) => ({
+    contract: { stations: [], expand: { customer: { short_name: 'ABC' } } }, payments: [],
+    zoneCode, zoneName, customerCode: 'X-001', customerName: 'ABC',
+  }) as any;
+  const tail = (zc: string, zn: string, d = '') => defaultVeViec(mk(zc, zn), [], d).replace(/^.* ABC /, '');
+  eq(tail('KCNPĐ', 'KCN Phong Điền'), 'tại KCN Phong Điền - Viglacera, thành phố Huế.', 'ĐNTT Phong Điền ⇒ thành phố Huế (không phải Hưng Yên)');
+  eq(tail('KCNTTI', 'KCN Thuận Thành I'), 'tại KCN Thuận Thành I, tỉnh Bắc Ninh.', 'ĐNTT Thuận Thành I ⇒ tỉnh Bắc Ninh');
+  eq(tail('KCNYM', 'KCN Yên Mỹ'), 'tại KCN Yên Mỹ, tỉnh Hưng Yên.', 'ĐNTT Yên Mỹ ⇒ tỉnh Hưng Yên');
+  eq(tail('KCNTH', 'KCN Tiền Hải', '2025-03-01'), 'tại KCN Tiền Hải, tỉnh Thái Bình.', 'ĐNTT Tiền Hải trước 01/07/2025 ⇒ Thái Bình');
+  eq(tail('KCNXX', 'KCN Mới'), 'tại KCN Mới.', 'KCN lạ ⇒ không đoán tỉnh');
 }
 
 /* ------------------------------------------------------------------ báo */

@@ -12,6 +12,7 @@
  */
 
 import PizZip from 'pizzip';
+import { zoneDocOf } from './qlvhBbnt';
 import Docxtemplater from 'docxtemplater';
 import {
   dayOf, dnttContent, dnttEntityOf, vndToWords, withVat,
@@ -83,7 +84,7 @@ export function defaultKinhGui(name: string, shortName = ''): string {
  * Công suất lấy từ trạm gắn với hợp đồng (dm_station.sdm_kva); nhiều trạm thì
  * liệt kê. Đây chỉ là gợi ý — phạm vi thật ghi trong hợp đồng, người dùng sửa.
  */
-export function defaultVeViec(row: ContractWithSchedule, stations: DmStation[]): string {
+export function defaultVeViec(row: ContractWithSchedule, stations: DmStation[], onDate = ''): string {
   const mine = stations.filter(s => (row.contract.stations || []).includes(s.id));
   const kvas = mine.map(s => s.sdm_kva).filter((v): v is number => Boolean(v));
   /* Tên ngắn: tên viết tắt của khách trong danh mục; không có thì đoạn thứ 2
@@ -93,8 +94,11 @@ export function defaultVeViec(row: ContractWithSchedule, stations: DmStation[]):
   const tba = kvas.length === 0 ? 'Trạm biến áp'
     : kvas.length === 1 ? `Trạm biến áp ${kvas[0]}kVA - 22/0,4kV`
       : `${kvas.length} Trạm biến áp ${kvas.map(k => `${k}kVA`).join(', ')} - 22/0,4kV`;
-  const zone = row.zoneName && row.zoneName !== '—' ? ` tại ${row.zoneName}` : '';
-  return `Quản lý vận hành tuyến cáp ngầm trung thế và ${tba}${short ? ` ${short}` : ''}${zone}, tỉnh Hưng Yên.`;
+  /* Địa điểm theo MÃ KCN (bảng chung với BBNT — zoneDocOf): Phong Điền ⇒ "thành phố Huế",
+     Thuận Thành I ⇒ "tỉnh Bắc Ninh"… Trước đây gắn cứng ", tỉnh Hưng Yên" (sai với Phong
+     Điền, Thuận Thành — user báo 17/12/2026). */
+  const place = zoneDocOf(row, onDate).diaDiem;
+  return `Quản lý vận hành tuyến cáp ngầm trung thế và ${tba}${short ? ` ${short}` : ''}${place ? ` tại ${place}` : ''}.`;
 }
 
 /** Đợt mặc định: đợt CHƯA THU đến hạn sớm nhất; thu hết rồi thì đợt cuối. */

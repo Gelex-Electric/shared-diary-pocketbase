@@ -75,7 +75,8 @@ export function zoneDocOf(row: ContractWithSchedule, onDate = ''): ZoneDoc {
   }
   return ZONE_DOC[code] || {
     noiLap: 'Hưng Yên',
-    diaDiem: `${row.zoneName && row.zoneName !== '—' ? row.zoneName : 'KCN …'}, tỉnh Hưng Yên`,
+    /* KCN chưa có trong bảng: chỉ ghi tên KCN, KHÔNG đoán tỉnh (người dùng bổ sung). */
+    diaDiem: row.zoneName && row.zoneName !== '—' ? row.zoneName : 'KCN …',
     to: 'Hưng Yên', khu: row.zoneName || '',
   };
 }
