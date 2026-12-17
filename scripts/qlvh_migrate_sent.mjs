@@ -3,7 +3,8 @@
  * Tạo collection `qlvh_sent` — đánh dấu văn bản đi kèm ĐÃ GỬI khách
  * (user chốt 17/12/2026, plan plans/2026-12-17-qlvh-danh-dau-da-gui.md):
  *   kind = 'dntt' + payment  → đề nghị thanh toán của đợt đã gửi (đợt chưa thu ⇒ "Chờ thanh toán")
- *   kind = 'bbnt' + period   → biên bản nghiệm thu kỳ thứ `period` đã gửi
+ *   kind = 'bbnt' + payment  → biên bản nghiệm thu của đợt đã gửi (mỗi đợt 1 ĐNTT + 1 BBNT —
+ *                              user 17/12/2026; field `period` của bản đầu để lại, không dùng)
  * Có bản ghi = đã gửi; xoá bản ghi = bỏ đánh dấu (chỉ có/không, không lưu ngày).
  *
  * Tách bảng riêng thay vì thêm trường vào qlvh_payment: khối Vận hành được TỰ BẤM

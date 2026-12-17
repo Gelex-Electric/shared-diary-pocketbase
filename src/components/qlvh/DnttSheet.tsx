@@ -52,7 +52,7 @@ export default function DnttSheet({
   /** Các hợp đồng của khách (chọn được hợp đồng nào có đợt). */
   rows: ContractWithSchedule[];
   initialContractId?: string;
-  /** Đánh dấu / bỏ đánh dấu đợt đã gửi đề nghị thanh toán (cả hai khối — user 17/12/2026). */
+  /** Bật/tắt "đã gửi" văn bản của một đợt — công tắc đặt cạnh nút Tải Word (user 17/12/2026). */
   onToggleSent?: (row: ContractWithSchedule, paymentId: string, on: boolean) => void;
 }) {
   const usable = useMemo(() => rows.filter(r => r.payments.length > 0), [rows]);
@@ -125,6 +125,10 @@ export default function DnttSheet({
       subtitle={row ? `${row.customerCode ? `${row.customerCode} · ` : ''}${row.customerName}` : ''}
       footer={<>
         <button type="button" className="vl-btn vl-btn-secondary vl-btn-sm" onClick={onClose}>Đóng</button>
+        {row && paymentId && onToggleSent && (
+          <Switch checked={dnttSent(row, paymentId)} label="Đã gửi" title="Đánh dấu đã gửi đề nghị thanh toán đợt này (đợt chưa thu ⇒ Chờ thanh toán)"
+            onChange={v => onToggleSent(row, paymentId, v)} />
+        )}
         <button type="button" className="vl-btn vl-btn-primary vl-btn-sm" onClick={download} disabled={!fields || busy}>
           {busy ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />} Tải Word
         </button>
@@ -147,11 +151,6 @@ export default function DnttSheet({
                   label: `Đợt ${p.seq} · hạn ${vnDate(p.due_date)} · ${paymentDisplay(p, dnttSent(row, p.id)).label}`,
                 }))} />
             </Field>
-          )}
-          {row && paymentId && (
-            <Switch checked={dnttSent(row, paymentId)} disabled={!onToggleSent}
-              label="Đã gửi đề nghị thanh toán cho khách (đợt chưa thu ⇒ Chờ thanh toán)"
-              onChange={v => onToggleSent?.(row, paymentId, v)} />
           )}
           <Field label="Ngày lập văn bản">
             <DatePicker value={date} onChange={setDate} usePortal />

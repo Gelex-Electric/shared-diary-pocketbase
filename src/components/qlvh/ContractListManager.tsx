@@ -177,15 +177,17 @@ export default function ContractListManager({ scope, onOpenContract }: {
     }
   };
 
-  /** Đánh dấu / bỏ đánh dấu văn bản ĐÃ GỬI — ghi ngay vào qlvh_sent, mọi khối đều bấm được
-   *  (Vận hành chỉ hợp đồng thuộc KCN mình — rule PB chặn). Cập nhật tại chỗ, không nạp lại cả danh sách. */
+  /** Đánh dấu / bỏ đánh dấu văn bản ĐÃ GỬI của một đợt (mỗi đợt 1 ĐNTT + 1 BBNT) — ghi ngay vào
+   *  qlvh_sent, mọi khối đều bấm được (Vận hành chỉ HĐ thuộc KCN mình — rule PB chặn). Công tắc CHỈ cạnh
+   *  nút Tải Word trong panel ĐNTT/BBNT (user 17/12/2026); nơi khác chỉ hiện cờ. Cập nhật tại chỗ, không nạp lại. */
   const toggleSent = async (
-    row: ContractWithSchedule, mark: { kind: 'dntt'; payment: string } | { kind: 'bbnt'; period: number }, on: boolean,
+    row: ContractWithSchedule, mark: { kind: 'dntt' | 'bbnt'; payment: string }, on: boolean,
   ) => {
     try {
       const sent = await setSent(row, mark, on);
       setRows(rs => rs.map(r => (r.contract.id === row.contract.id ? { ...r, sent } : r)));
-      const what = mark.kind === 'dntt' ? 'Đề nghị thanh toán' : `Biên bản nghiệm thu kỳ ${mark.period}`;
+      const seq = row.payments.find(p => p.id === mark.payment)?.seq;
+      const what = `${mark.kind === 'dntt' ? 'Đề nghị thanh toán' : 'Biên bản nghiệm thu'} đợt ${seq ?? '?'}`;
       notify.success(`${row.contract.contract_no}: ${on ? `đã đánh dấu gửi ${what}` : `bỏ đánh dấu ${what}`}.`);
     } catch (err: any) {
       notify.error(err?.message || 'Không ghi được đánh dấu đã gửi.');
@@ -477,8 +479,7 @@ export default function ContractListManager({ scope, onOpenContract }: {
           editable={canEdit}
           edits={edits}
           onEdit={editRow}
-          sentIds={new Set((row.sent || []).filter(m => m.kind === 'dntt' && m.payment).map(m => m.payment!))}
-          onToggleSent={(pid, on) => toggleSent(row, { kind: 'dntt', payment: pid }, on)}
+          sentOf={row}
         />
 
         {c.payment_terms && (
@@ -746,7 +747,7 @@ export default function ContractListManager({ scope, onOpenContract }: {
         onToggleSent={(r, payment, on) => toggleSent(r, { kind: 'dntt', payment }, on)} />
       <BbntSheet open={Boolean(bbnt)} onClose={() => setBbnt(null)}
         rows={bbntRows} initialContractId={bbnt?.contractId}
-        onToggleSent={(r, period, on) => toggleSent(r, { kind: 'bbnt', period }, on)} />
+        onToggleSent={(r, payment, on) => toggleSent(r, { kind: 'bbnt', payment }, on)} />
       <ContractSheet
         row={rows.find(r => r.contract.id === sheetId) || null}
         onClose={() => setSheetId(null)}

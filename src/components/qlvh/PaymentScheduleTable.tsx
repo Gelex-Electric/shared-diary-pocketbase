@@ -13,11 +13,11 @@
 
 import { CheckCircle2, Clock } from 'lucide-react';
 import { DatePicker } from '../ui/DateTimePickers';
-import { Switch } from '../ui/Switch';
+import { SentFlags } from './SentFlags';
 import {
-  paymentDisplay, remainingOf,
+  dnttSent, paymentDisplay, remainingOf,
   withVat, withoutVat,
-  type Payment,
+  type ContractWithSchedule, type Payment,
 } from '../../lib/qlvh';
 import { money } from '../../lib/format';
 
@@ -52,8 +52,7 @@ export default function PaymentScheduleTable({
   editable = false,
   edits = {},
   onEdit,
-  sentIds,
-  onToggleSent,
+  sentOf,
 }: {
   payments: Payment[];
   /**
@@ -68,11 +67,9 @@ export default function PaymentScheduleTable({
   /** Bản nháp theo id đợt — nơi gọi giữ, để còn biết có gì chưa lưu. */
   edits?: Record<string, PaymentEdit>;
   onEdit?: (id: string, patch: PaymentEdit) => void;
-  /** id các đợt ĐÃ GỬI đề nghị thanh toán (qlvh_sent). Không truyền ⇒ ẩn cột. */
-  sentIds?: Set<string>;
-  /** Bấm đánh dấu / bỏ đánh dấu đã gửi — cả khối Vận hành lẫn Kinh doanh (user 17/12/2026).
-   *  Ghi NGAY (không theo nút Lưu của thẻ), vì là bản ghi riêng ở qlvh_sent. */
-  onToggleSent?: (paymentId: string, on: boolean) => void;
+  /** Hợp đồng chứa đánh dấu đã gửi (qlvh_sent) — có thì hiện cột cờ ĐNTT/BBNT (CHỈ XEM;
+   *  bật/tắt ở cột Văn bản đi kèm — user 17/12/2026). Không truyền ⇒ ẩn cột. */
+  sentOf?: Pick<ContractWithSchedule, 'sent'>;
 }) {
   if (payments.length === 0) {
     return (
@@ -101,7 +98,7 @@ export default function PaymentScheduleTable({
             <th className="py-3 px-4 w-[64px] text-center">Đợt</th>
             <th className="py-3 px-4 w-[150px] text-center">Hạn thanh toán</th>
             <th className="py-3 px-4 w-[160px] text-right">Công nợ</th>
-            {sentIds && <th className="py-3 px-4 w-[120px] text-center">Đã gửi ĐNTT</th>}
+            {sentOf && <th className="py-3 px-4 w-[150px] text-center">Đã gửi</th>}
             <th className="py-3 px-4 w-[190px] text-center">Trạng thái</th>
             <th className="py-3 px-4 w-[180px] text-right">Đã thanh toán</th>
             <th className="py-3 px-4 w-[160px] text-right">Còn lại</th>
@@ -111,7 +108,7 @@ export default function PaymentScheduleTable({
         <tbody>
           {payments.map(orig => {
             const p = view(orig);
-            const sent = Boolean(sentIds?.has(orig.id));
+            const sent = Boolean(sentOf && dnttSent(sentOf, orig.id));
             const disp = paymentDisplay(p, sent);
             const left = remainingOf(p);
             const touched = Boolean(edits[orig.id]);
@@ -122,14 +119,8 @@ export default function PaymentScheduleTable({
                 <td className="py-3 px-4 text-center tabular-nums text-soft">{dateVN(p.due_date)}</td>
                 <td className="py-3 px-4 text-right tabular-nums font-semibold text-ink">{money(gross(p.amount_due))}</td>
 
-                {sentIds && (
-                  <td className="py-3 px-4">
-                    <div className="flex justify-center">
-                      <Switch checked={sent} disabled={!onToggleSent || !orig.id}
-                        title={sent ? 'Đã gửi đề nghị thanh toán — bấm để bỏ đánh dấu' : 'Đánh dấu đã gửi đề nghị thanh toán'}
-                        onChange={v => onToggleSent?.(orig.id, v)} />
-                    </div>
-                  </td>
+                {sentOf && (
+                  <td className="py-3 px-4 text-center"><SentFlags row={sentOf} paymentId={orig.id} /></td>
                 )}
 
                 <td className="py-3 px-4 text-center">

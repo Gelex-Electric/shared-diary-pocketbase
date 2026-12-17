@@ -217,18 +217,18 @@ export interface SentMark {
   id: string;
   contract: string;
   kind: 'dntt' | 'bbnt';
-  /** id qlvh_payment — chỉ với dntt */
+  /** id qlvh_payment — MỖI ĐỢT một ĐNTT + một BBNT (user chốt 17/12/2026). */
   payment?: string;
-  /** kỳ BBNT (1, 2, 3…) — chỉ với bbnt */
+  /** Không dùng nữa (bản đầu đánh dấu BBNT theo kỳ 12 tháng) — giữ field trong PB, bỏ qua khi đọc. */
   period?: number;
 }
 
 /** Đợt này đã gửi đề nghị thanh toán chưa. */
 export const dnttSent = (r: Pick<ContractWithSchedule, 'sent'>, paymentId: string) =>
   Boolean(r.sent?.some(m => m.kind === 'dntt' && m.payment === paymentId));
-/** Kỳ BBNT thứ k đã gửi chưa. */
-export const bbntSent = (r: Pick<ContractWithSchedule, 'sent'>, k: number) =>
-  Boolean(r.sent?.some(m => m.kind === 'bbnt' && m.period === k));
+/** Đợt này đã gửi biên bản nghiệm thu chưa. */
+export const bbntSent = (r: Pick<ContractWithSchedule, 'sent'>, paymentId: string) =>
+  Boolean(r.sent?.some(m => m.kind === 'bbnt' && m.payment === paymentId));
 
 /** Nạp đánh dấu đã gửi, gom theo hợp đồng. Lỗi (chưa có collection, mất mạng) ⇒ rỗng — không chặn màn hình. */
 async function fetchSentMap(filter?: string): Promise<Map<string, SentMark[]>> {
@@ -242,11 +242,10 @@ async function fetchSentMap(filter?: string): Promise<Map<string, SentMark[]>> {
 
 /** Đánh dấu / bỏ đánh dấu đã gửi. Trả về danh sách đánh dấu mới của hợp đồng. */
 export async function setSent(
-  r: ContractWithSchedule, mark: { kind: 'dntt'; payment: string } | { kind: 'bbnt'; period: number }, on: boolean,
+  r: ContractWithSchedule, mark: { kind: 'dntt' | 'bbnt'; payment: string }, on: boolean,
 ): Promise<SentMark[]> {
   const cur = r.sent || [];
-  const same = (x: SentMark) => x.kind === mark.kind
-    && (mark.kind === 'dntt' ? x.payment === mark.payment : x.period === mark.period);
+  const same = (x: SentMark) => x.kind === mark.kind && x.payment === mark.payment;
   if (on) {
     if (cur.some(same)) return cur;
     const rec = await pb.collection(C_SENT).create<SentMark>({ contract: r.contract.id, ...mark });

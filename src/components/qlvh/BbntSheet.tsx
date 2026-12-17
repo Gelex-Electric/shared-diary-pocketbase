@@ -45,8 +45,8 @@ export default function BbntSheet({
   onClose: () => void;
   rows: ContractWithSchedule[];
   initialContractId?: string;
-  /** Đánh dấu / bỏ đánh dấu kỳ BBNT đã gửi khách (cả hai khối — user 17/12/2026). */
-  onToggleSent?: (row: ContractWithSchedule, period: number, on: boolean) => void;
+  /** Bật/tắt "đã gửi" BBNT của một ĐỢT (mỗi đợt 1 BBNT) — công tắc cạnh nút Tải Word (user 17/12/2026). */
+  onToggleSent?: (row: ContractWithSchedule, paymentId: string, on: boolean) => void;
 }) {
   const usable = useMemo(() => rows.filter(r => r.contract.effective_from && r.contract.effective_to), [rows]);
   const [stations, setStations] = useState<DmStation[]>([]);
@@ -100,6 +100,15 @@ export default function BbntSheet({
 
   const period = periods.find(p => p.k === k);
 
+  /* Đợt ứng với kỳ đang chọn (để đánh dấu đã gửi): số đợt = số kỳ ⇒ đợt thứ k; không thì đợt có
+     hạn thanh toán nằm trong kỳ. Không khớp ⇒ ẩn công tắc. */
+  const payOfPeriod = (() => {
+    if (!row || !period) return undefined;
+    const pays = [...row.payments].sort((a, b) => a.seq - b.seq);
+    if (pays.length === periods.length) return pays[k - 1];
+    return pays.find(p => { const d = dayOf(p.due_date); return d >= period.from && d <= period.to; });
+  })();
+
   /* Chức vụ đại diện thứ hai theo ngày lập (trống ⇒ ngày cuối kỳ): trước 2025 "Kỹ thuật – Vận hành",
      từ 2025 "Kỹ thuật – Kinh doanh". Chỉ tự đổi khi ô đang là một trong hai giá trị mặc định. */
   const ngayLap = date || period?.to || '';
@@ -136,6 +145,11 @@ export default function BbntSheet({
       subtitle={row ? `${row.customerCode ? `${row.customerCode} · ` : ''}${row.customerName}` : ''}
       footer={<>
         <button type="button" className="vl-btn vl-btn-secondary vl-btn-sm" onClick={onClose}>Đóng</button>
+        {row && payOfPeriod && onToggleSent && (
+          <Switch checked={bbntSent(row, payOfPeriod.id)} label={`Đã gửi (đợt ${payOfPeriod.seq})`}
+            title="Đánh dấu đã gửi biên bản nghiệm thu của đợt này"
+            onChange={v => onToggleSent(row, payOfPeriod.id, v)} />
+        )}
         <button type="button" className="vl-btn vl-btn-primary vl-btn-sm" onClick={download} disabled={!fields || busy}>
           {busy ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />} Tải Word
         </button>
@@ -156,14 +170,9 @@ export default function BbntSheet({
                 options={periods.map(p => ({
                   value: String(p.k),
                   label: `${p.n > 1 ? `Năm thứ ${p.k}/${p.n}` : 'Toàn hợp đồng'} · ${vnDate(p.from)} → ${vnDate(p.to)} · ${p.months} tháng${
-                    p.to < today ? ' · đã đến hạn' : p.from <= today ? ' · đang chạy' : ''}${bbntSent(row, p.k) ? ' · đã gửi' : ''}`,
+                    p.to < today ? ' · đã đến hạn' : p.from <= today ? ' · đang chạy' : ''}`,
                 }))} />
             </Field>
-          )}
-          {row && period && (
-            <Switch checked={bbntSent(row, k)} disabled={!onToggleSent}
-              label="Đã gửi biên bản nghiệm thu kỳ này cho khách"
-              onChange={v => onToggleSent?.(row, k, v)} />
           )}
           <Field label="Ngày lập biên bản" hint="Để trống ⇒ giữ chấm “......” như mẫu để ghi tay khi ký.">
             <div className="flex items-center gap-2">

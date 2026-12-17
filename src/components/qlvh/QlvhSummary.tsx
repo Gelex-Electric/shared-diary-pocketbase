@@ -16,13 +16,13 @@ import { StatTile, EmptyState, Panel } from '../ui/dashboard';
 import { VatSub } from './VatSub';
 import ContractSheet from './ContractSheet';
 import { StationTags } from './StationTags';
-import { Switch } from '../ui/Switch';
+import { SentFlags } from './SentFlags';
 import { toast as notify } from '../../lib/toast';
 import { useScopeAreas, type Scope } from '../../lib/scope';
 import { zoneHexOf } from '../../lib/kcnColors';
 import {
   AGING_BUCKETS, agingBuckets, RENEW_DAYS, STATUS_LABEL, VALIDITY_BADGE, byZoneThenCustomer, contractValidity,
-  daysBetween, dayOf, dnttSent, fetchContracts, isDraft, paymentDisplay, paymentStatus, setSent,
+  daysBetween, dayOf, dnttSent, fetchContracts, isDraft, paymentDisplay, paymentStatus,
   remainingOf, summarize, todayStr, validityText, withVat,
   type ContractWithSchedule, type Payment,
 } from '../../lib/qlvh';
@@ -223,20 +223,9 @@ export default function QlvhSummary({ scope, onOpenContract }: {
     [areas, allLabel],
   );
 
-  /** Đánh dấu / bỏ đánh dấu đợt đã gửi ĐNTT ngay trên bảng đòi nợ (cả hai khối — user 17/12/2026). */
-  const toggleSent = async (d: DueRow, on: boolean) => {
-    try {
-      const sent = await setSent(d.row, { kind: 'dntt', payment: d.payment.id }, on);
-      setRows(rs => rs.map(r => (r.contract.id === d.row.contract.id ? { ...r, sent } : r)));
-      notify.success(`${d.contractNo} đợt ${d.payment.seq}: ${on ? 'đã gửi đề nghị thanh toán — chờ thanh toán' : 'bỏ đánh dấu đã gửi'}.`);
-    } catch (err: any) {
-      notify.error(err?.message || 'Không ghi được đánh dấu đã gửi.');
-    }
-  };
-
   const renderDueTable = (list: DueRow[], showLate: boolean) => (
     <div className="overflow-x-auto">
-      <table className="vl-table w-full text-left border-collapse min-w-[840px]">
+      <table className="vl-table w-full text-left border-collapse min-w-[880px]">
         <thead>
           <tr className="border-b border-[var(--border)] text-[11px] font-bold text-faint uppercase tracking-wider bg-subtle/50">
             <th className="py-3 px-4 w-[150px]">Số hợp đồng</th>
@@ -244,7 +233,7 @@ export default function QlvhSummary({ scope, onOpenContract }: {
             <th className="py-3 px-4 w-[110px] text-center">Đợt</th>
             <th className="py-3 px-4 w-[120px] text-center">Đến hạn</th>
             <th className="py-3 px-4 w-[150px] text-right">Còn phải thu</th>
-            <th className="py-3 px-4 w-[110px] text-center">Đã gửi ĐNTT</th>
+            <th className="py-3 px-4 w-[150px] text-center">Đã gửi</th>
             <th className="py-3 px-4 w-[190px] text-center">Trạng thái</th>
           </tr>
         </thead>
@@ -272,12 +261,7 @@ export default function QlvhSummary({ scope, onOpenContract }: {
                 <td className="py-3 px-4 text-right tabular-nums font-bold text-ink">
                   {money(withVat(remainingOf(d.payment), d.vatRate))}đ
                 </td>
-                <td className="py-3 px-4">
-                  <div className="flex justify-center">
-                    <Switch checked={sent} onChange={v => toggleSent(d, v)}
-                      title={sent ? 'Đã gửi đề nghị thanh toán — bấm để bỏ đánh dấu' : 'Đánh dấu đã gửi đề nghị thanh toán'} />
-                  </div>
-                </td>
+                <td className="py-3 px-4 text-center"><SentFlags row={d.row} paymentId={d.payment.id} /></td>
                 <td className="py-3 px-4 text-center">
                   {/* Nhãn THANH TOÁN: biểu tượng ví — khác nhãn hiệu lực (lịch).
                       Đã gửi ĐNTT ⇒ "Chờ thanh toán" (paymentDisplay đã gồm số ngày quá hạn). */}
