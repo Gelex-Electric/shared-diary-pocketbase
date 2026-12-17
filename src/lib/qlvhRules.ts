@@ -662,3 +662,22 @@ export function bbntPeriods(from: string, to: string): BbntPeriod[] {
   }
   return out;
 }
+
+/**
+ * Trạng thái HIỂN THỊ của đợt, có tính đánh dấu "đã gửi đề nghị thanh toán"
+ * (user chốt 17/12/2026): đã gửi mà chưa có ngày thu ⇒ "Chờ thanh toán"
+ * (quá hạn thì nối thêm " · quá hạn N ngày", giữ màu đỏ); đã thu thì vẫn "Đã thu".
+ */
+export function paymentDisplay(p: PaymentLike, dnttSent: boolean, today: string = todayStr()) {
+  const status = paymentStatus(p, today);
+  const late = overdueDays(p, today);
+  const tail = late > 0 ? ` ${late} ngày` : '';
+  if (status !== 'da_thu' && dnttSent) {
+    return {
+      status, waiting: true,
+      label: `Chờ thanh toán${late > 0 ? ` · quá hạn${tail}` : ''}`,
+      badge: late > 0 ? STATUS_BADGE.qua_han : `${BADGE_BASE} vl-badge-primary`,
+    };
+  }
+  return { status, waiting: false, label: `${STATUS_LABEL[status]}${tail}`, badge: STATUS_BADGE[status] };
+}

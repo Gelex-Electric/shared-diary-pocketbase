@@ -8,7 +8,7 @@
 import {
   addYears, buildSchedule, computeVat, durationMonths,
   isLocked, overdueDays, paymentStatus, remainingOf, scheduleWarning, summarize,
-  withVat, withoutVat, contractValidity, allocatePayment, vndToWords, dnttEntityOf, dnttContent, bbntPeriods, validityText, RENEW_DAYS, findSuperseded,
+  withVat, withoutVat, contractValidity, allocatePayment, vndToWords, dnttEntityOf, dnttContent, bbntPeriods, paymentDisplay, validityText, RENEW_DAYS, findSuperseded,
   type PaymentLike,
 } from '../src/lib/qlvhRules';
 
@@ -276,6 +276,16 @@ eq([dnttContent(1, 1), dnttContent(2, 3), dnttContent(3, 3)],
      [['2024-04-07', 12, 12], ['2025-03-07', 11, 23]], 'BBNT: HĐ 23 tháng ⇒ kỳ cuối 11 tháng, dừng ở ngày hết hạn');
   eq(bbntPeriods('2025-07-17', '2028-07-17').map(x => x.to), ['2026-07-16', '2027-07-16', '2028-07-16'], 'BBNT: hạn ghi tới ngày kỷ niệm ⇒ kỳ cuối lùi 1 ngày');
   eq(bbntPeriods('', '2027-01-01'), [], 'BBNT: thiếu ngày hiệu lực ⇒ không có kỳ');
+}
+
+/* -------------------------------------------- đã gửi ĐNTT ⇒ chờ thanh toán */
+{
+  const T = '2026-12-17';
+  const d = (p: object, sent: boolean) => { const r = paymentDisplay({ seq: 1, amount_due: 100, due_date: '', ...p }, sent, T); return [r.label, r.waiting]; };
+  eq(d({ due_date: '2027-03-01' }, true), ['Chờ thanh toán', true], 'Đã gửi, chưa đến hạn ⇒ Chờ thanh toán');
+  eq(d({ due_date: '2026-12-07' }, true), ['Chờ thanh toán · quá hạn 10 ngày', true], 'Đã gửi, quá hạn ⇒ Chờ thanh toán · quá hạn');
+  eq(d({ due_date: '2026-12-07', paid_date: '2026-12-10' }, true), ['Đã thu', false], 'Đã gửi và đã thu ⇒ Đã thu');
+  eq(d({ due_date: '2026-12-07' }, false), ['Quá hạn 10 ngày', false], 'Chưa gửi ⇒ giữ trạng thái cũ');
 }
 
 /* ------------------------------------------------------------------ báo */

@@ -32,7 +32,7 @@ import { ContractLifecycleBoard } from './ContractLifecycleBoard';
 import {
   CONTRACT_STATUS_BADGE, CONTRACT_STATUS_LABEL, CONTRACT_STATUS_OPTIONS, STATUS_BADGE, STATUS_LABEL,
   allocatePayment, remainingOf, todayStr,
-  deleteContract, fetchContracts, isDraft, paymentStatus, savePaymentEdits, summarize,
+  deleteContract, fetchContracts, isDraft, setSent, paymentStatus, savePaymentEdits, summarize,
   updateContractStatus, withVat, byZoneThenCustomer, contractValidity, validityText, VALIDITY_BADGE,
   type ContractStatus, type ContractWithSchedule, type PaymentStatus,
 } from '../../lib/qlvh';
@@ -176,6 +176,26 @@ export default function ContractListManager({ scope, onOpenContract }: {
       notify.error(err?.message || 'Đổi trạng thái thất bại.');
     }
   };
+
+  /** Đánh dấu / bỏ đánh dấu văn bản ĐÃ GỬI — ghi ngay vào qlvh_sent, mọi khối đều bấm được
+   *  (Vận hành chỉ hợp đồng thuộc KCN mình — rule PB chặn). Cập nhật tại chỗ, không nạp lại cả danh sách. */
+  const toggleSent = async (
+    row: ContractWithSchedule, mark: { kind: 'dntt'; payment: string } | { kind: 'bbnt'; period: number }, on: boolean,
+  ) => {
+    try {
+      const sent = await setSent(row, mark, on);
+      setRows(rs => rs.map(r => (r.contract.id === row.contract.id ? { ...r, sent } : r)));
+      const what = mark.kind === 'dntt' ? 'Đề nghị thanh toán' : `Biên bản nghiệm thu kỳ ${mark.period}`;
+      notify.success(`${row.contract.contract_no}: ${on ? `đã đánh dấu gửi ${what}` : `bỏ đánh dấu ${what}`}.`);
+    } catch (err: any) {
+      notify.error(err?.message || 'Không ghi được đánh dấu đã gửi.');
+    }
+  };
+  /** Panel văn bản giữ danh sách lúc mở — tra lại bản mới nhất để thấy đánh dấu vừa bấm.
+   *  useMemo: panel reset form theo danh sách, mảng mới mỗi lần render là reset liên tục. */
+  const live = (list: ContractWithSchedule[]) => list.map(r => rows.find(x => x.contract.id === r.contract.id) || r);
+  const dnttRows = useMemo(() => live(dntt?.rows || []), [dntt, rows]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const bbntRows = useMemo(() => live(bbnt?.rows || []), [bbnt, rows]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const saveEdits = async (row: ContractWithSchedule) => {
     const list = editsOf(row);
@@ -457,6 +477,8 @@ export default function ContractListManager({ scope, onOpenContract }: {
           editable={canEdit}
           edits={edits}
           onEdit={editRow}
+          sentIds={new Set((row.sent || []).filter(m => m.kind === 'dntt' && m.payment).map(m => m.payment!))}
+          onToggleSent={(pid, on) => toggleSent(row, { kind: 'dntt', payment: pid }, on)}
         />
 
         {c.payment_terms && (
@@ -466,7 +488,7 @@ export default function ContractListManager({ scope, onOpenContract }: {
           </p>
         )}
 
-        {/* Văn bản đi kèm mở được cho MỌI khối (chỉ sinh file Word, không ghi CSDL);
+        {/* Văn bản đi kèm mở được cho MỌI khối (sinh Word + đánh dấu đã gửi ở qlvh_sent — user 17/12/2026);
             Lưu / Sửa / Xoá chỉ khối Văn phòng (user 02/12/2026). */}
         {(canEdit || row.payments.length > 0 || (c.effective_from && c.effective_to)) && (
           <div className="flex justify-end gap-2 px-5 py-3 border-t border-[var(--border)]">
@@ -720,9 +742,11 @@ export default function ContractListManager({ scope, onOpenContract }: {
         {selRow && renderContractDetail(selRow)}
       </SideSheet>
       <DnttSheet open={Boolean(dntt)} onClose={() => setDntt(null)}
-        rows={dntt?.rows || []} initialContractId={dntt?.contractId} />
+        rows={dnttRows} initialContractId={dntt?.contractId}
+        onToggleSent={(r, payment, on) => toggleSent(r, { kind: 'dntt', payment }, on)} />
       <BbntSheet open={Boolean(bbnt)} onClose={() => setBbnt(null)}
-        rows={bbnt?.rows || []} initialContractId={bbnt?.contractId} />
+        rows={bbntRows} initialContractId={bbnt?.contractId}
+        onToggleSent={(r, period, on) => toggleSent(r, { kind: 'bbnt', period }, on)} />
       <ContractSheet
         row={rows.find(r => r.contract.id === sheetId) || null}
         onClose={() => setSheetId(null)}

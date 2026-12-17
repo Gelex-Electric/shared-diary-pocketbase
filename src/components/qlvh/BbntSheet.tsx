@@ -14,9 +14,10 @@ import { ClipboardCheck, Download, RefreshCw } from 'lucide-react';
 import { SideSheet } from '../ui/SideSheet';
 import { Select } from '../ui/Select';
 import { DatePicker } from '../ui/DateTimePickers';
+import { Switch } from '../ui/Switch';
 import { toast as notify } from '../../lib/toast';
 import {
-  bbntPeriods, dayOf, dnttEntityOf, fetchStations, todayStr,
+  bbntPeriods, bbntSent, dayOf, dnttEntityOf, fetchStations, todayStr,
   type ContractWithSchedule, type DmStation,
 } from '../../lib/qlvh';
 import { DNTT_ENTITY } from '../../lib/qlvhDntt';
@@ -38,12 +39,14 @@ function Field({ label, children, hint }: { label: string; children: React.React
 }
 
 export default function BbntSheet({
-  open, onClose, rows, initialContractId,
+  open, onClose, rows, initialContractId, onToggleSent,
 }: {
   open: boolean;
   onClose: () => void;
   rows: ContractWithSchedule[];
   initialContractId?: string;
+  /** Đánh dấu / bỏ đánh dấu kỳ BBNT đã gửi khách (cả hai khối — user 17/12/2026). */
+  onToggleSent?: (row: ContractWithSchedule, period: number, on: boolean) => void;
 }) {
   const usable = useMemo(() => rows.filter(r => r.contract.effective_from && r.contract.effective_to), [rows]);
   const [stations, setStations] = useState<DmStation[]>([]);
@@ -70,7 +73,8 @@ export default function BbntSheet({
     setDate('');
     setB1Ten(BBNT_REP_B.b1_ten); setB1Cv(BBNT_REP_B.b1_cv);
     setB2Ten(BBNT_REP_B.b2_ten); setB2Cv(BBNT_REP_B.b2_cv);
-  }, [open, initialContractId, usable]);
+    /* Chỉ chạy khi MỞ panel: danh sách đổi do vừa bấm "đã gửi" thì giữ nguyên lựa chọn đang điền. */
+  }, [open, initialContractId]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const row = usable.find(r => r.contract.id === contractId);
   const periods = useMemo(
@@ -152,9 +156,14 @@ export default function BbntSheet({
                 options={periods.map(p => ({
                   value: String(p.k),
                   label: `${p.n > 1 ? `Năm thứ ${p.k}/${p.n}` : 'Toàn hợp đồng'} · ${vnDate(p.from)} → ${vnDate(p.to)} · ${p.months} tháng${
-                    p.to < today ? ' · đã đến hạn' : p.from <= today ? ' · đang chạy' : ''}`,
+                    p.to < today ? ' · đã đến hạn' : p.from <= today ? ' · đang chạy' : ''}${bbntSent(row, p.k) ? ' · đã gửi' : ''}`,
                 }))} />
             </Field>
+          )}
+          {row && period && (
+            <Switch checked={bbntSent(row, k)} disabled={!onToggleSent}
+              label="Đã gửi biên bản nghiệm thu kỳ này cho khách"
+              onChange={v => onToggleSent?.(row, k, v)} />
           )}
           <Field label="Ngày lập biên bản" hint="Để trống ⇒ giữ chấm “......” như mẫu để ghi tay khi ký.">
             <div className="flex items-center gap-2">

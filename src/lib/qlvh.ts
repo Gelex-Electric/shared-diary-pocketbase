@@ -41,6 +41,8 @@ export function byZoneThenCustomer(
 
 export const C_CONTRACT = 'qlvh_contract';
 export const C_PAYMENT = 'qlvh_payment';
+/** Đánh dấu văn bản đi kèm ĐÃ GỬI (user chốt 17/12/2026): có bản ghi = đã gửi. */
+export const C_SENT = 'qlvh_sent';
 export const C_ITEM = 'qlvh_item';
 
 /* ------------------------------------------------------------------ Kiểu */
@@ -207,6 +209,51 @@ export interface ContractWithSchedule {
    * danh mục trạm. Dùng `contract.stations.length` để phân biệt khi cần.
    */
   stationCodes: string[];
+  /** Văn bản đi kèm đã gửi (ĐNTT theo đợt, BBNT theo kỳ). Rỗng nếu chưa nạp/chưa gửi. */
+  sent?: SentMark[];
+}
+
+export interface SentMark {
+  id: string;
+  contract: string;
+  kind: 'dntt' | 'bbnt';
+  /** id qlvh_payment — chỉ với dntt */
+  payment?: string;
+  /** kỳ BBNT (1, 2, 3…) — chỉ với bbnt */
+  period?: number;
+}
+
+/** Đợt này đã gửi đề nghị thanh toán chưa. */
+export const dnttSent = (r: Pick<ContractWithSchedule, 'sent'>, paymentId: string) =>
+  Boolean(r.sent?.some(m => m.kind === 'dntt' && m.payment === paymentId));
+/** Kỳ BBNT thứ k đã gửi chưa. */
+export const bbntSent = (r: Pick<ContractWithSchedule, 'sent'>, k: number) =>
+  Boolean(r.sent?.some(m => m.kind === 'bbnt' && m.period === k));
+
+/** Nạp đánh dấu đã gửi, gom theo hợp đồng. Lỗi (chưa có collection, mất mạng) ⇒ rỗng — không chặn màn hình. */
+async function fetchSentMap(filter?: string): Promise<Map<string, SentMark[]>> {
+  const m = new Map<string, SentMark[]>();
+  try {
+    const all = await pb.collection(C_SENT).getFullList<SentMark>(filter ? { filter } : {});
+    for (const x of all) (m.get(x.contract) || m.set(x.contract, []).get(x.contract)!).push(x);
+  } catch { /* để trống */ }
+  return m;
+}
+
+/** Đánh dấu / bỏ đánh dấu đã gửi. Trả về danh sách đánh dấu mới của hợp đồng. */
+export async function setSent(
+  r: ContractWithSchedule, mark: { kind: 'dntt'; payment: string } | { kind: 'bbnt'; period: number }, on: boolean,
+): Promise<SentMark[]> {
+  const cur = r.sent || [];
+  const same = (x: SentMark) => x.kind === mark.kind
+    && (mark.kind === 'dntt' ? x.payment === mark.payment : x.period === mark.period);
+  if (on) {
+    if (cur.some(same)) return cur;
+    const rec = await pb.collection(C_SENT).create<SentMark>({ contract: r.contract.id, ...mark });
+    return [...cur, rec];
+  }
+  for (const x of cur.filter(same)) await pb.collection(C_SENT).delete(x.id);
+  return cur.filter(x => !same(x));
 }
 
 /* ------------------------------------------------------------------- Đọc */
@@ -291,7 +338,10 @@ export async function fetchContracts(zoneName?: string): Promise<ContractWithSch
   if (filtered.length === 0) return [];
 
   const ids = new Set(filtered.map(c => c.id));
-  const allPayments = await pb.collection(C_PAYMENT).getFullList<Payment>({ sort: 'seq' });
+  const [allPayments, sentBy] = await Promise.all([
+    pb.collection(C_PAYMENT).getFullList<Payment>({ sort: 'seq' }),
+    fetchSentMap(),
+  ]);
 
   const byContract = new Map<string, Payment[]>();
   for (const p of allPayments) {
@@ -315,6 +365,7 @@ export async function fetchContracts(zoneName?: string): Promise<ContractWithSch
       stationCodes: contract.stations
         .map(id => stationCodeById.get(id) || '')
         .filter(Boolean),
+      sent: sentBy.get(contract.id) || [],
     };
   });
 }
@@ -374,8 +425,10 @@ export async function fetchContract(id: string): Promise<ContractWithSchedule> {
     sort: 'seq',
   });
   const stationCodeById = await stationCodeMap();
+  const sentBy = await fetchSentMap(`contract = "${id}"`);
   return {
     contract,
+    sent: sentBy.get(id) || [],
     payments,
     totals: summarize(payments),
     customerName: contract.expand?.customer?.name || contract.customer_name || '—',

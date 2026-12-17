@@ -15,10 +15,11 @@ import { Download, FileText, RefreshCw } from 'lucide-react';
 import { SideSheet } from '../ui/SideSheet';
 import { Select } from '../ui/Select';
 import { DatePicker } from '../ui/DateTimePickers';
+import { Switch } from '../ui/Switch';
 import { toast as notify } from '../../lib/toast';
 import { money } from '../../lib/format';
 import {
-  dayOf, dnttEntityOf, fetchStations, todayStr, STATUS_LABEL, paymentStatus,
+  dayOf, dnttEntityOf, dnttSent, fetchStations, todayStr, paymentDisplay,
   type ContractWithSchedule, type DmStation,
 } from '../../lib/qlvh';
 import {
@@ -44,13 +45,15 @@ function Field({ label, children, hint }: { label: string; children: React.React
 }
 
 export default function DnttSheet({
-  open, onClose, rows, initialContractId,
+  open, onClose, rows, initialContractId, onToggleSent,
 }: {
   open: boolean;
   onClose: () => void;
   /** Các hợp đồng của khách (chọn được hợp đồng nào có đợt). */
   rows: ContractWithSchedule[];
   initialContractId?: string;
+  /** Đánh dấu / bỏ đánh dấu đợt đã gửi đề nghị thanh toán (cả hai khối — user 17/12/2026). */
+  onToggleSent?: (row: ContractWithSchedule, paymentId: string, on: boolean) => void;
 }) {
   const usable = useMemo(() => rows.filter(r => r.payments.length > 0), [rows]);
   const [stations, setStations] = useState<DmStation[]>([]);
@@ -70,7 +73,8 @@ export default function DnttSheet({
       || usable.find(r => r.contract.status_manual === 'dang_hieu_luc') || usable[0];
     setContractId(first?.contract.id || '');
     setDate(todayStr());
-  }, [open, initialContractId, usable]);
+    /* Chỉ chạy khi MỞ panel: danh sách đổi do vừa bấm "đã gửi" thì giữ nguyên hợp đồng đang chọn. */
+  }, [open, initialContractId]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const row = usable.find(r => r.contract.id === contractId);
 
@@ -140,9 +144,14 @@ export default function DnttSheet({
               <Select value={paymentId} onChange={setPaymentId}
                 options={row.payments.map(p => ({
                   value: p.id,
-                  label: `Đợt ${p.seq} · hạn ${vnDate(p.due_date)} · ${STATUS_LABEL[paymentStatus(p)]}`,
+                  label: `Đợt ${p.seq} · hạn ${vnDate(p.due_date)} · ${paymentDisplay(p, dnttSent(row, p.id)).label}`,
                 }))} />
             </Field>
+          )}
+          {row && paymentId && (
+            <Switch checked={dnttSent(row, paymentId)} disabled={!onToggleSent}
+              label="Đã gửi đề nghị thanh toán cho khách (đợt chưa thu ⇒ Chờ thanh toán)"
+              onChange={v => onToggleSent?.(row, paymentId, v)} />
           )}
           <Field label="Ngày lập văn bản">
             <DatePicker value={date} onChange={setDate} usePortal />

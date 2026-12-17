@@ -13,8 +13,9 @@
 
 import { CheckCircle2, Clock } from 'lucide-react';
 import { DatePicker } from '../ui/DateTimePickers';
+import { Switch } from '../ui/Switch';
 import {
-  STATUS_BADGE, STATUS_LABEL, overdueDays, paymentStatus, remainingOf,
+  paymentDisplay, remainingOf,
   withVat, withoutVat,
   type Payment,
 } from '../../lib/qlvh';
@@ -51,6 +52,8 @@ export default function PaymentScheduleTable({
   editable = false,
   edits = {},
   onEdit,
+  sentIds,
+  onToggleSent,
 }: {
   payments: Payment[];
   /**
@@ -65,6 +68,11 @@ export default function PaymentScheduleTable({
   /** Bản nháp theo id đợt — nơi gọi giữ, để còn biết có gì chưa lưu. */
   edits?: Record<string, PaymentEdit>;
   onEdit?: (id: string, patch: PaymentEdit) => void;
+  /** id các đợt ĐÃ GỬI đề nghị thanh toán (qlvh_sent). Không truyền ⇒ ẩn cột. */
+  sentIds?: Set<string>;
+  /** Bấm đánh dấu / bỏ đánh dấu đã gửi — cả khối Vận hành lẫn Kinh doanh (user 17/12/2026).
+   *  Ghi NGAY (không theo nút Lưu của thẻ), vì là bản ghi riêng ở qlvh_sent. */
+  onToggleSent?: (paymentId: string, on: boolean) => void;
 }) {
   if (payments.length === 0) {
     return (
@@ -87,7 +95,7 @@ export default function PaymentScheduleTable({
         đồng nghĩa là nhiều bảng xếp chồng nhau. Để cột tự co theo nội dung thì
         mỗi bảng rộng một kiểu và các cột không thẳng hàng giữa các hợp đồng.
       */}
-      <table className="vl-table w-full text-left border-collapse table-fixed min-w-[900px]">
+      <table className="vl-table w-full text-left border-collapse table-fixed min-w-[1020px]">
         <thead>
           <tr className="border-b border-[var(--border)] text-[11px] font-bold text-faint uppercase tracking-wider bg-subtle/50">
             <th className="py-3 px-4 w-[64px] text-center">Đợt</th>
@@ -96,14 +104,15 @@ export default function PaymentScheduleTable({
             <th className="py-3 px-4 w-[180px] text-right">Đã thanh toán</th>
             <th className="py-3 px-4 w-[160px] text-right">Còn lại</th>
             <th className="py-3 px-4 w-[180px] text-center">Ngày thanh toán</th>
-            <th className="py-3 px-4 w-[150px] text-center">Trạng thái</th>
+            {sentIds && <th className="py-3 px-4 w-[120px] text-center">Đã gửi ĐNTT</th>}
+            <th className="py-3 px-4 w-[190px] text-center">Trạng thái</th>
           </tr>
         </thead>
         <tbody>
           {payments.map(orig => {
             const p = view(orig);
-            const st = paymentStatus(p);
-            const late = overdueDays(p);
+            const sent = Boolean(sentIds?.has(orig.id));
+            const disp = paymentDisplay(p, sent);
             const left = remainingOf(p);
             const touched = Boolean(edits[orig.id]);
             return (
@@ -149,11 +158,20 @@ export default function PaymentScheduleTable({
                   )}
                 </td>
 
+                {sentIds && (
+                  <td className="py-3 px-4">
+                    <div className="flex justify-center">
+                      <Switch checked={sent} disabled={!onToggleSent || !orig.id}
+                        title={sent ? 'Đã gửi đề nghị thanh toán — bấm để bỏ đánh dấu' : 'Đánh dấu đã gửi đề nghị thanh toán'}
+                        onChange={v => onToggleSent?.(orig.id, v)} />
+                    </div>
+                  </td>
+                )}
+
                 <td className="py-3 px-4 text-center">
-                  <span className={STATUS_BADGE[st]}>
-                    {st === 'da_thu' && <CheckCircle2 className="w-3 h-3 inline mr-1 -mt-0.5" />}
-                    {STATUS_LABEL[st]}
-                    {late > 0 && ` ${late} ngày`}
+                  <span className={disp.badge}>
+                    {disp.status === 'da_thu' && <CheckCircle2 className="w-3 h-3 inline mr-1 -mt-0.5" />}
+                    {disp.label}
                   </span>
                 </td>
               </tr>
