@@ -172,3 +172,23 @@ export const generateBbntDocx = (fields: ReturnType<typeof bbntFields>) =>
 /** Tên file như bộ mẫu: "BBNT_<số HĐ>_Nam<k>.docx" (HĐ 1 kỳ bỏ đuôi Nam). */
 export const bbntFileName = (contractNo: string, p: { k: number; n: number }) =>
   `BBNT_${contractNo.replace(/[\\/:*?"<>|]+/g, '-')}${p.n > 1 ? `_Nam${p.k}` : ''}.docx`;
+
+/**
+ * Ghép ĐỢT thanh toán ↔ KỲ nghiệm thu (mỗi đợt một BBNT — user chốt 17/12/2026):
+ * số đợt = số kỳ ⇒ đợt thứ k ứng kỳ k; không thì kỳ chứa hạn thanh toán của đợt.
+ * Không ghép được ⇒ undefined (đợt đó không soạn được BBNT tự động).
+ */
+export function bbntPeriodOfPayment(row: ContractWithSchedule, paymentId: string): number | undefined {
+  const periods = bbntPeriods(row.contract.effective_from, row.contract.effective_to);
+  const pays = [...row.payments].sort((a, b) => a.seq - b.seq);
+  const i = pays.findIndex(p => p.id === paymentId);
+  if (i < 0 || periods.length === 0) return undefined;
+  if (pays.length === periods.length) return periods[i].k;
+  const d = dayOf(pays[i].due_date);
+  return periods.find(p => d >= p.from && d <= p.to)?.k;
+}
+
+/** Ngược lại: đợt ứng với kỳ k (dùng cho công tắc "đã gửi" trong panel BBNT). */
+export function bbntPaymentOfPeriod(row: ContractWithSchedule, k: number) {
+  return row.payments.find(p => bbntPeriodOfPayment(row, p.id) === k);
+}

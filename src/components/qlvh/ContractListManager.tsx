@@ -28,6 +28,7 @@ import ContractSheet from './ContractSheet';
 import { SideSheet } from '../ui/SideSheet';
 import DnttSheet from './DnttSheet';
 import BbntSheet from './BbntSheet';
+import DocsByPaymentSheet from './DocsByPaymentSheet';
 import { ContractLifecycleBoard } from './ContractLifecycleBoard';
 import {
   CONTRACT_STATUS_BADGE, CONTRACT_STATUS_LABEL, CONTRACT_STATUS_OPTIONS, STATUS_BADGE, STATUS_LABEL,
@@ -98,8 +99,10 @@ export default function ContractListManager({ scope, onOpenContract }: {
   /** Hợp đồng đang mở chi tiết trong thẻ khách (bảng thu gọn, 30/11/2026). */
   const [selRowId, setSelRowId] = useState<string | null>(null);
   /** Panel "Đề nghị thanh toán" đang mở: các HĐ của khách + HĐ chọn sẵn. */
-  const [dntt, setDntt] = useState<{ rows: ContractWithSchedule[]; contractId?: string } | null>(null);
-  const [bbnt, setBbnt] = useState<{ rows: ContractWithSchedule[]; contractId?: string } | null>(null);
+  const [dntt, setDntt] = useState<{ rows: ContractWithSchedule[]; contractId?: string; paymentId?: string } | null>(null);
+  const [bbnt, setBbnt] = useState<{ rows: ContractWithSchedule[]; contractId?: string; period?: number } | null>(null);
+  /** Panel "Văn bản đi kèm theo đợt" (user 17/12/2026) — danh sách hợp đồng của khách. */
+  const [docs, setDocs] = useState<ContractWithSchedule[] | null>(null);
   const [reload, setReload] = useState(0);
   /** null = đóng; '' = thêm mới; id = sửa hợp đồng đó. */
   const [editing, setEditing] = useState<string | null>(null);
@@ -198,6 +201,7 @@ export default function ContractListManager({ scope, onOpenContract }: {
   const live = (list: ContractWithSchedule[]) => list.map(r => rows.find(x => x.contract.id === r.contract.id) || r);
   const dnttRows = useMemo(() => live(dntt?.rows || []), [dntt, rows]);   // eslint-disable-line react-hooks/exhaustive-deps
   const bbntRows = useMemo(() => live(bbnt?.rows || []), [bbnt, rows]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const docsRows = useMemo(() => live(docs || []), [docs, rows]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const saveEdits = async (row: ContractWithSchedule) => {
     const list = editsOf(row);
@@ -722,7 +726,7 @@ export default function ContractListManager({ scope, onOpenContract }: {
                     {/* Thu gọn kiểu kanban vòng đời; bấm thẻ ⇒ panel trượt chi tiết. */}
                     <ContractLifecycleBoard rows={g.rows} selectedId={selRowId}
                       onSelect={id => { setSelRowId(id); setEdits({}); setAlloc({}); }}
-                      onOpenDocument={kind => (kind === 'dntt' ? setDntt : setBbnt)({ rows: g.rows })}
+                      onOpenDocument={() => setDocs(g.rows)}
                       onToggleSent={(r, kind, payment, on) => toggleSent(r, { kind, payment }, on)} />
                   </div>
                 )}
@@ -743,11 +747,17 @@ export default function ContractListManager({ scope, onOpenContract }: {
         subtitle={selRow ? `${selRow.customerCode ? `${selRow.customerCode} · ` : ''}${selRow.customerName} · ${selRow.zoneName}` : ''}>
         {selRow && renderContractDetail(selRow)}
       </SideSheet>
+      {/* Panel theo đợt đặt TRƯỚC 2 panel soạn: mở panel soạn từ đây thì panel soạn nằm trên. */}
+      <DocsByPaymentSheet open={Boolean(docs)} onClose={() => setDocs(null)} rows={docsRows}
+        onToggleSent={(r, kind, payment, on) => toggleSent(r, { kind, payment }, on)}
+        onCompose={(r, kind, paymentId, period) => (kind === 'dntt'
+          ? setDntt({ rows: docs || [r], contractId: r.contract.id, paymentId })
+          : setBbnt({ rows: docs || [r], contractId: r.contract.id, period }))} />
       <DnttSheet open={Boolean(dntt)} onClose={() => setDntt(null)}
-        rows={dnttRows} initialContractId={dntt?.contractId}
+        rows={dnttRows} initialContractId={dntt?.contractId} initialPaymentId={dntt?.paymentId}
         onToggleSent={(r, payment, on) => toggleSent(r, { kind: 'dntt', payment }, on)} />
       <BbntSheet open={Boolean(bbnt)} onClose={() => setBbnt(null)}
-        rows={bbntRows} initialContractId={bbnt?.contractId}
+        rows={bbntRows} initialContractId={bbnt?.contractId} initialPeriod={bbnt?.period}
         onToggleSent={(r, payment, on) => toggleSent(r, { kind: 'bbnt', payment }, on)} />
       <ContractSheet
         row={rows.find(r => r.contract.id === sheetId) || null}

@@ -45,13 +45,15 @@ function Field({ label, children, hint }: { label: string; children: React.React
 }
 
 export default function DnttSheet({
-  open, onClose, rows, initialContractId, onToggleSent,
+  open, onClose, rows, initialContractId, initialPaymentId, onToggleSent,
 }: {
   open: boolean;
   onClose: () => void;
   /** Các hợp đồng của khách (chọn được hợp đồng nào có đợt). */
   rows: ContractWithSchedule[];
   initialContractId?: string;
+  /** Mở sẵn đúng đợt (từ panel Văn bản theo đợt). */
+  initialPaymentId?: string;
   /** Bật/tắt "đã gửi" văn bản của một đợt — công tắc đặt cạnh nút Tải Word (user 17/12/2026). */
   onToggleSent?: (row: ContractWithSchedule, paymentId: string, on: boolean) => void;
 }) {
@@ -73,15 +75,17 @@ export default function DnttSheet({
       || usable.find(r => r.contract.status_manual === 'dang_hieu_luc') || usable[0];
     setContractId(first?.contract.id || '');
     setDate(todayStr());
+    if (initialPaymentId) setPaymentId(initialPaymentId);
     /* Chỉ chạy khi MỞ panel: danh sách đổi do vừa bấm "đã gửi" thì giữ nguyên hợp đồng đang chọn. */
-  }, [open, initialContractId]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, initialContractId, initialPaymentId]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const row = usable.find(r => r.contract.id === contractId);
 
   /* Đổi hợp đồng: điền lại đợt mặc định + các câu chữ (ưu tiên bản đã nhớ). */
   useEffect(() => {
     if (!row) return;
-    setPaymentId(defaultPayment(row)?.id || '');
+    setPaymentId(initialPaymentId && row.payments.some(p => p.id === initialPaymentId)
+      ? initialPaymentId : defaultPayment(row)?.id || '');
     /* "Kính gửi" LUÔN lấy tên viết thường của danh mục (dm_customer.low_name,
        người dùng soạn tay — user chốt 30/11/2026), KHÔNG nhớ bản sửa ở trình
        duyệt: sửa danh mục là văn bản sau theo ngay. Danh mục chưa có low_name
