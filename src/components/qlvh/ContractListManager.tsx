@@ -722,7 +722,8 @@ export default function ContractListManager({ scope, onOpenContract }: {
                     {/* Thu gọn kiểu kanban vòng đời; bấm thẻ ⇒ panel trượt chi tiết. */}
                     <ContractLifecycleBoard rows={g.rows} selectedId={selRowId}
                       onSelect={id => { setSelRowId(id); setEdits({}); setAlloc({}); }}
-                      onOpenDocument={kind => (kind === 'dntt' ? setDntt : setBbnt)({ rows: g.rows })} />
+                      onOpenDocument={kind => (kind === 'dntt' ? setDntt : setBbnt)({ rows: g.rows })}
+                      onToggleSent={(r, kind, payment, on) => toggleSent(r, { kind, payment }, on)} />
                   </div>
                 )}
               </div>

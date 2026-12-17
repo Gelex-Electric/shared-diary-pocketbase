@@ -84,6 +84,23 @@ function sentInfo(r: ContractWithSchedule, today: string) {
 }
 
 
+/** Đợt mà ô tích trên thẻ Văn bản đi kèm áp vào (user 17/12/2026 — thẻ là của cả khách nên chọn
+ *  đợt "cần xử lý" tiếp theo, HĐ đang hiệu lực trước):
+ *   ĐNTT: đợt chưa thu sớm nhất; thu hết thì đợt có hạn gần nhất đã qua.
+ *   BBNT: đợt đã tới hạn GẦN NHẤT (đợt hiện hành) — cố định, tích xong không nhảy sang đợt khác;
+ *         đợt cũ chưa gửi thì đánh dấu trong panel BBNT. */
+const vnD = (d?: string) => { const x = dayOf(d); if (!x) return '—'; const [y, m, dd] = x.split('-'); return `${dd}/${m}/${y}`; };
+function docTarget(rows: ContractWithSchedule[], kind: AttachedDocKind, today: string) {
+  const all = rows.filter(r => !isDraft(r.contract))
+    .flatMap(r => r.payments.filter(p => dayOf(p.due_date)).map(p => ({ r, p, d: dayOf(p.due_date) })))
+    .sort((a, b) => Number(a.r.contract.status_manual === 'da_thanh_ly') - Number(b.r.contract.status_manual === 'da_thanh_ly')
+      || a.d.localeCompare(b.d));
+  const live = (x: { r: ContractWithSchedule }) => Number(x.r.contract.status_manual === 'da_thanh_ly');
+  const past = all.filter(x => x.d <= today).sort((a, b) => live(a) - live(b) || b.d.localeCompare(a.d));
+  if (kind === 'dntt') return all.find(x => paymentStatus(x.p, today) !== 'da_thu') || past[0];
+  return past[0];
+}
+
 const DOCS: { kind: AttachedDocKind; label: string; hint: string; usable: (r: ContractWithSchedule) => boolean; why: string }[] = [
   { kind: 'dntt', label: 'Đề nghị thanh toán', hint: 'Tự điền theo đợt · tải Word (mẫu GETC/GETCHY)',
     usable: r => r.payments.length > 0, why: 'Khách chưa có hợp đồng nào có đợt thanh toán' },
@@ -93,12 +110,14 @@ const DOCS: { kind: AttachedDocKind; label: string; hint: string; usable: (r: Co
 ];
 
 export function ContractLifecycleBoard({
-  rows, selectedId, onSelect, onOpenDocument,
+  rows, selectedId, onSelect, onOpenDocument, onToggleSent,
 }: {
   rows: ContractWithSchedule[];
   selectedId: string | null;
   onSelect: (contractId: string) => void;
   onOpenDocument?: (kind: AttachedDocKind) => void;
+  /** Ô tích "đã gửi" cạnh nút tải trên thẻ văn bản — áp cho đợt docTarget (user 17/12/2026). */
+  onToggleSent?: (row: ContractWithSchedule, kind: AttachedDocKind, paymentId: string, on: boolean) => void;
 }) {
   const today = todayStr();
   const cols = CONTRACT_COLUMNS.filter(col => col.always || rows.some(r => r.contract.status_manual === col.status));
@@ -120,21 +139,35 @@ export function ContractLifecycleBoard({
               ? (waiting > 0 ? { text: `${waiting} đợt đã gửi · chờ thanh toán`, cls: 'text-accent' } : null)
               : (todo > 0 ? { text: `${todo} đợt đã tới hạn chưa gửi biên bản`, cls: 'text-[var(--warning)]' }
                 : live.some(x => x.bbntDue > 0) ? { text: 'Các đợt tới hạn đã gửi biên bản', cls: 'text-[var(--success)]' } : null);
+            const tg = onToggleSent ? docTarget(rows, d.kind, today) : undefined;
+            const on = tg ? (d.kind === 'dntt' ? dnttSent(tg.r, tg.p.id) : bbntSent(tg.r, tg.p.id)) : false;
+            const tgText = tg ? `${rows.length > 1 ? `${tg.r.contract.contract_no} · ` : ''}Đợt ${tg.p.seq} (hạn ${vnD(tg.p.due_date)})` : '';
             return (
-              <button key={d.kind} type="button" disabled={!can} onClick={() => onOpenDocument?.(d.kind)}
-                style={{ borderLeft: `4px solid ${TONE.info.solid}` }}
-                title={can ? undefined : d.why}
-                className="w-full text-left rounded-md border border-[var(--border)] px-3 py-2.5 bg-surface hover:shadow-md transition-shadow disabled:opacity-50 disabled:hover:shadow-none">
-                <span className="flex items-start gap-2">
+              <div key={d.kind} style={{ borderLeft: `4px solid ${TONE.info.solid}` }}
+                className={`w-full rounded-md border border-[var(--border)] bg-surface hover:shadow-md transition-shadow flex items-start gap-2 pr-3 ${can ? '' : 'opacity-50'}`}>
+                <button type="button" disabled={!can} onClick={() => onOpenDocument?.(d.kind)}
+                  title={can ? undefined : d.why}
+                  className="flex-1 min-w-0 text-left flex items-start gap-2 pl-3 py-2.5 disabled:cursor-not-allowed">
                   <FileText className="w-4 h-4 text-[var(--info)] shrink-0 mt-0.5" />
                   <span className="flex-1 min-w-0">
                     <span className="block text-xs font-bold text-ink">{d.label}</span>
                     <span className="block text-[11px] text-faint mt-0.5">{d.hint}</span>
                     {note && <span className={`block text-[11px] font-semibold mt-1 ${note.cls}`}>{note.text}</span>}
                   </span>
-                  <Download className="w-4 h-4 text-faint shrink-0" />
-                </span>
-              </button>
+                </button>
+                {tg && (
+                  <label className="shrink-0 mt-2.5 inline-flex items-center gap-1 text-[11px] font-semibold text-soft cursor-pointer"
+                    title={`Đã gửi ${d.label.toLowerCase()} — ${tgText}`}>
+                    <input type="checkbox" checked={on} className="w-4 h-4 accent-[var(--accent)]"
+                      onChange={e => onToggleSent!(tg.r, d.kind, tg.p.id, e.target.checked)} />
+                    Đ{tg.p.seq}
+                  </label>
+                )}
+                <button type="button" disabled={!can} onClick={() => onOpenDocument?.(d.kind)} aria-label={`Tải ${d.label}`}
+                  className="shrink-0 mt-2.5 text-faint hover:text-accent disabled:cursor-not-allowed">
+                  <Download className="w-4 h-4" />
+                </button>
+              </div>
             );
           })}
 
