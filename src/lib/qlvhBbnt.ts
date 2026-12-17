@@ -22,8 +22,20 @@ const DOTS = '..............................';
 /** Đại diện bên B MẶC ĐỊNH (bộ BBNT mẫu, từ 01/01/2025) — sửa được trên panel (user 02/12/2026). */
 export const BBNT_REP_B = {
   b1_ten: 'Vũ Đức Tùng', b1_cv: 'Giám đốc',
-  b2_ten: 'Lê Trọng Hà', b2_cv: 'Trưởng phòng Kỹ thuật – Vận hành',
+  b2_ten: 'Lê Trọng Hà', b2_cv: 'Trưởng phòng Kỹ thuật – Kinh doanh',
 };
+
+/** Tên phòng của đại diện thứ hai theo NGÀY LẬP biên bản (user 03/12/2026):
+ *  từ 01/01/2025 là phòng Kỹ thuật – Kinh doanh (KT–KD), trước đó Kỹ thuật – Vận hành (KT–VH). */
+export const BBNT_PHONG_DOI = '2025-01-01';
+export const bbntB2CvOn = (onDate: string) =>
+  onDate && onDate < BBNT_PHONG_DOI ? 'Trưởng phòng Kỹ thuật – Vận hành' : BBNT_REP_B.b2_cv;
+/** Chữ ký tắt ở chân biên bản ("P. KT – KD"), theo chức vụ đang điền; chức vụ khác thì theo ngày lập. */
+export function bbntB2Ky(cv: string, onDate: string) {
+  if (/kinh doanh/i.test(cv)) return 'P. KT – KD';
+  if (/vận hành/i.test(cv)) return 'P. KT – VH';
+  return onDate && onDate < BBNT_PHONG_DOI ? 'P. KT – VH' : 'P. KT – KD';
+}
 
 interface ZoneDoc { noiLap: string; diaDiem: string; to: string; nguoi?: string; khu: string }
 
@@ -63,7 +75,8 @@ export function zoneDocOf(row: ContractWithSchedule, onDate = ''): ZoneDoc {
   }
   return ZONE_DOC[code] || {
     noiLap: 'Hưng Yên',
-    diaDiem: `${row.zoneName && row.zoneName !== '—' ? row.zoneName : 'KCN …'}, tỉnh Hưng Yên`,
+    /* KCN chưa có trong bảng: chỉ ghi tên KCN, KHÔNG đoán tỉnh (người dùng bổ sung). */
+    diaDiem: row.zoneName && row.zoneName !== '—' ? row.zoneName : 'KCN …',
     to: 'Hưng Yên', khu: row.zoneName || '',
   };
 }
@@ -144,6 +157,7 @@ export function bbntFields(row: ContractWithSchedule, form: BbntForm) {
     b1_ten: form.b1Ten.trim() || DOTS, b1_cv: form.b1Cv.trim() || DOTS,
     b2_ten: form.b2Ten.trim() || DOTS, b2_cv: form.b2Cv.trim() || DOTS,
     b1_cv_hoa: form.b1Cv.trim() ? up(form.b1Cv.trim()) : "",
+    b2_ky: bbntB2Ky(form.b2Cv.trim(), form.date || p.to),
     b3_ten: form.b3Ten.trim() || DOTS,
     b3_cv: `Tổ vận hành ${z.to}`,
     tvh: `TVH ${z.to}`,
@@ -159,3 +173,23 @@ export const generateBbntDocx = (fields: ReturnType<typeof bbntFields>) =>
 /** Tên file như bộ mẫu: "BBNT_<số HĐ>_Nam<k>.docx" (HĐ 1 kỳ bỏ đuôi Nam). */
 export const bbntFileName = (contractNo: string, p: { k: number; n: number }) =>
   `BBNT_${contractNo.replace(/[\\/:*?"<>|]+/g, '-')}${p.n > 1 ? `_Nam${p.k}` : ''}.docx`;
+
+/**
+ * Ghép ĐỢT thanh toán ↔ KỲ nghiệm thu (mỗi đợt một BBNT — user chốt 17/12/2026):
+ * số đợt = số kỳ ⇒ đợt thứ k ứng kỳ k; không thì kỳ chứa hạn thanh toán của đợt.
+ * Không ghép được ⇒ undefined (đợt đó không soạn được BBNT tự động).
+ */
+export function bbntPeriodOfPayment(row: ContractWithSchedule, paymentId: string): number | undefined {
+  const periods = bbntPeriods(row.contract.effective_from, row.contract.effective_to);
+  const pays = [...row.payments].sort((a, b) => a.seq - b.seq);
+  const i = pays.findIndex(p => p.id === paymentId);
+  if (i < 0 || periods.length === 0) return undefined;
+  if (pays.length === periods.length) return periods[i].k;
+  const d = dayOf(pays[i].due_date);
+  return periods.find(p => d >= p.from && d <= p.to)?.k;
+}
+
+/** Ngược lại: đợt ứng với kỳ k (dùng cho công tắc "đã gửi" trong panel BBNT). */
+export function bbntPaymentOfPeriod(row: ContractWithSchedule, k: number) {
+  return row.payments.find(p => bbntPeriodOfPayment(row, p.id) === k);
+}

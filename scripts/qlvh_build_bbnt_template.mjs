@@ -71,6 +71,7 @@ editPara(41, '', { 0: '{ky_nay}' });
 editPara(42, '', { 0: '{luy_ke}' });
 editPara(52, 'GIÁM ĐỐC', { 0: '{b1_cv_hoa}' });
 editPara(58, '', { 0: '{b1_ten}' });
+editPara(59, 'P. KT', { 0: '{b2_ky}: .............................................' });
 editPara(60, 'TVH', { 0: '{tvh}: ........................................' });
 
 /* Mục căn cứ: đoạn 27 → 3 đoạn {#can_cu} / {.} / {/can_cu} (paragraphLoop). */

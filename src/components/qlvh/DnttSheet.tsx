@@ -15,10 +15,11 @@ import { Download, FileText, RefreshCw } from 'lucide-react';
 import { SideSheet } from '../ui/SideSheet';
 import { Select } from '../ui/Select';
 import { DatePicker } from '../ui/DateTimePickers';
+import { Switch } from '../ui/Switch';
 import { toast as notify } from '../../lib/toast';
 import { money } from '../../lib/format';
 import {
-  dayOf, dnttEntityOf, fetchStations, todayStr, STATUS_LABEL, paymentStatus,
+  dayOf, dnttEntityOf, dnttSent, fetchStations, todayStr, paymentDisplay,
   type ContractWithSchedule, type DmStation,
 } from '../../lib/qlvh';
 import {
@@ -44,13 +45,17 @@ function Field({ label, children, hint }: { label: string; children: React.React
 }
 
 export default function DnttSheet({
-  open, onClose, rows, initialContractId,
+  open, onClose, rows, initialContractId, initialPaymentId, onToggleSent,
 }: {
   open: boolean;
   onClose: () => void;
   /** Các hợp đồng của khách (chọn được hợp đồng nào có đợt). */
   rows: ContractWithSchedule[];
   initialContractId?: string;
+  /** Mở sẵn đúng đợt (từ panel Văn bản theo đợt). */
+  initialPaymentId?: string;
+  /** Bật/tắt "đã gửi" văn bản của một đợt — công tắc đặt cạnh nút Tải Word (user 17/12/2026). */
+  onToggleSent?: (row: ContractWithSchedule, paymentId: string, on: boolean) => void;
 }) {
   const usable = useMemo(() => rows.filter(r => r.payments.length > 0), [rows]);
   const [stations, setStations] = useState<DmStation[]>([]);
@@ -70,21 +75,27 @@ export default function DnttSheet({
       || usable.find(r => r.contract.status_manual === 'dang_hieu_luc') || usable[0];
     setContractId(first?.contract.id || '');
     setDate(todayStr());
-  }, [open, initialContractId, usable]);
+    if (initialPaymentId) setPaymentId(initialPaymentId);
+    /* Chỉ chạy khi MỞ panel: danh sách đổi do vừa bấm "đã gửi" thì giữ nguyên hợp đồng đang chọn. */
+  }, [open, initialContractId, initialPaymentId]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const row = usable.find(r => r.contract.id === contractId);
 
   /* Đổi hợp đồng: điền lại đợt mặc định + các câu chữ (ưu tiên bản đã nhớ). */
   useEffect(() => {
     if (!row) return;
-    setPaymentId(defaultPayment(row)?.id || '');
+    setPaymentId(initialPaymentId && row.payments.some(p => p.id === initialPaymentId)
+      ? initialPaymentId : defaultPayment(row)?.id || '');
     /* "Kính gửi" LUÔN lấy tên viết thường của danh mục (dm_customer.low_name,
        người dùng soạn tay — user chốt 30/11/2026), KHÔNG nhớ bản sửa ở trình
        duyệt: sửa danh mục là văn bản sau theo ngay. Danh mục chưa có low_name
        thì mới tự chuyển từ tên viết hoa. */
     setKinhGui(row.contract.expand?.customer?.low_name?.trim()
       || defaultKinhGui(row.customerName, row.contract.expand?.customer?.short_name || ''));
-    setVeViec(store.get(`qlvh.dntt.veViec.${row.contract.id}`) || defaultVeViec(row, stations));
+    /* Bản đã nhớ còn đuôi ", tỉnh Hưng Yên." gắn cứng cũ mà KCN không ở Hưng Yên ⇒ bỏ, dùng mặc định mới. */
+    const saved = store.get(`qlvh.dntt.veViec.${row.contract.id}`);
+    const def = defaultVeViec(row, stations);
+    setVeViec(saved && !(/tỉnh Hưng Yên\.?$/.test(saved) && !/Hưng Yên/.test(def)) ? saved : def);
   }, [row?.contract.id, stations]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const fields = useMemo(() => {
@@ -121,6 +132,10 @@ export default function DnttSheet({
       subtitle={row ? `${row.customerCode ? `${row.customerCode} · ` : ''}${row.customerName}` : ''}
       footer={<>
         <button type="button" className="vl-btn vl-btn-secondary vl-btn-sm" onClick={onClose}>Đóng</button>
+        {row && paymentId && onToggleSent && (
+          <Switch checked={dnttSent(row, paymentId)} label="Đã gửi" title="Đánh dấu đã gửi đề nghị thanh toán đợt này (đợt chưa thu ⇒ Chờ thanh toán)"
+            onChange={v => onToggleSent(row, paymentId, v)} />
+        )}
         <button type="button" className="vl-btn vl-btn-primary vl-btn-sm" onClick={download} disabled={!fields || busy}>
           {busy ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />} Tải Word
         </button>
@@ -140,7 +155,7 @@ export default function DnttSheet({
               <Select value={paymentId} onChange={setPaymentId}
                 options={row.payments.map(p => ({
                   value: p.id,
-                  label: `Đợt ${p.seq} · hạn ${vnDate(p.due_date)} · ${STATUS_LABEL[paymentStatus(p)]}`,
+                  label: `Đợt ${p.seq} · hạn ${vnDate(p.due_date)} · ${paymentDisplay(p, dnttSent(row, p.id)).label}`,
                 }))} />
             </Field>
           )}

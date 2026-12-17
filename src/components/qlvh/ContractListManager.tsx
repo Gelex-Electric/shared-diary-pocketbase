@@ -28,11 +28,12 @@ import ContractSheet from './ContractSheet';
 import { SideSheet } from '../ui/SideSheet';
 import DnttSheet from './DnttSheet';
 import BbntSheet from './BbntSheet';
+import DocsByPaymentSheet from './DocsByPaymentSheet';
 import { ContractLifecycleBoard } from './ContractLifecycleBoard';
 import {
   CONTRACT_STATUS_BADGE, CONTRACT_STATUS_LABEL, CONTRACT_STATUS_OPTIONS, STATUS_BADGE, STATUS_LABEL,
   allocatePayment, remainingOf, todayStr,
-  deleteContract, fetchContracts, isDraft, paymentStatus, savePaymentEdits, summarize,
+  deleteContract, fetchContracts, isDraft, setSent, paymentStatus, savePaymentEdits, summarize,
   updateContractStatus, withVat, byZoneThenCustomer, contractValidity, validityText, VALIDITY_BADGE,
   type ContractStatus, type ContractWithSchedule, type PaymentStatus,
 } from '../../lib/qlvh';
@@ -98,8 +99,10 @@ export default function ContractListManager({ scope, onOpenContract }: {
   /** Hợp đồng đang mở chi tiết trong thẻ khách (bảng thu gọn, 30/11/2026). */
   const [selRowId, setSelRowId] = useState<string | null>(null);
   /** Panel "Đề nghị thanh toán" đang mở: các HĐ của khách + HĐ chọn sẵn. */
-  const [dntt, setDntt] = useState<{ rows: ContractWithSchedule[]; contractId?: string } | null>(null);
-  const [bbnt, setBbnt] = useState<{ rows: ContractWithSchedule[]; contractId?: string } | null>(null);
+  const [dntt, setDntt] = useState<{ rows: ContractWithSchedule[]; contractId?: string; paymentId?: string } | null>(null);
+  const [bbnt, setBbnt] = useState<{ rows: ContractWithSchedule[]; contractId?: string; period?: number } | null>(null);
+  /** Panel "Văn bản đi kèm theo đợt" (user 17/12/2026) — danh sách hợp đồng của khách. */
+  const [docs, setDocs] = useState<ContractWithSchedule[] | null>(null);
   const [reload, setReload] = useState(0);
   /** null = đóng; '' = thêm mới; id = sửa hợp đồng đó. */
   const [editing, setEditing] = useState<string | null>(null);
@@ -176,6 +179,29 @@ export default function ContractListManager({ scope, onOpenContract }: {
       notify.error(err?.message || 'Đổi trạng thái thất bại.');
     }
   };
+
+  /** Đánh dấu / bỏ đánh dấu văn bản ĐÃ GỬI của một đợt (mỗi đợt 1 ĐNTT + 1 BBNT) — ghi ngay vào
+   *  qlvh_sent, mọi khối đều bấm được (Vận hành chỉ HĐ thuộc KCN mình — rule PB chặn). Công tắc CHỈ cạnh
+   *  nút Tải Word trong panel ĐNTT/BBNT (user 17/12/2026); nơi khác chỉ hiện cờ. Cập nhật tại chỗ, không nạp lại. */
+  const toggleSent = async (
+    row: ContractWithSchedule, mark: { kind: 'dntt' | 'bbnt'; payment: string }, on: boolean,
+  ) => {
+    try {
+      const sent = await setSent(row, mark, on);
+      setRows(rs => rs.map(r => (r.contract.id === row.contract.id ? { ...r, sent } : r)));
+      const seq = row.payments.find(p => p.id === mark.payment)?.seq;
+      const what = `${mark.kind === 'dntt' ? 'Đề nghị thanh toán' : 'Biên bản nghiệm thu'} đợt ${seq ?? '?'}`;
+      notify.success(`${row.contract.contract_no}: ${on ? `đã đánh dấu gửi ${what}` : `bỏ đánh dấu ${what}`}.`);
+    } catch (err: any) {
+      notify.error(err?.message || 'Không ghi được đánh dấu đã gửi.');
+    }
+  };
+  /** Panel văn bản giữ danh sách lúc mở — tra lại bản mới nhất để thấy đánh dấu vừa bấm.
+   *  useMemo: panel reset form theo danh sách, mảng mới mỗi lần render là reset liên tục. */
+  const live = (list: ContractWithSchedule[]) => list.map(r => rows.find(x => x.contract.id === r.contract.id) || r);
+  const dnttRows = useMemo(() => live(dntt?.rows || []), [dntt, rows]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const bbntRows = useMemo(() => live(bbnt?.rows || []), [bbnt, rows]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const docsRows = useMemo(() => live(docs || []), [docs, rows]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const saveEdits = async (row: ContractWithSchedule) => {
     const list = editsOf(row);
@@ -457,6 +483,7 @@ export default function ContractListManager({ scope, onOpenContract }: {
           editable={canEdit}
           edits={edits}
           onEdit={editRow}
+          sentOf={row}
         />
 
         {c.payment_terms && (
@@ -466,7 +493,7 @@ export default function ContractListManager({ scope, onOpenContract }: {
           </p>
         )}
 
-        {/* Văn bản đi kèm mở được cho MỌI khối (chỉ sinh file Word, không ghi CSDL);
+        {/* Văn bản đi kèm mở được cho MỌI khối (sinh Word + đánh dấu đã gửi ở qlvh_sent — user 17/12/2026);
             Lưu / Sửa / Xoá chỉ khối Văn phòng (user 02/12/2026). */}
         {(canEdit || row.payments.length > 0 || (c.effective_from && c.effective_to)) && (
           <div className="flex justify-end gap-2 px-5 py-3 border-t border-[var(--border)]">
@@ -699,7 +726,8 @@ export default function ContractListManager({ scope, onOpenContract }: {
                     {/* Thu gọn kiểu kanban vòng đời; bấm thẻ ⇒ panel trượt chi tiết. */}
                     <ContractLifecycleBoard rows={g.rows} selectedId={selRowId}
                       onSelect={id => { setSelRowId(id); setEdits({}); setAlloc({}); }}
-                      onOpenDocument={kind => (kind === 'dntt' ? setDntt : setBbnt)({ rows: g.rows })} />
+                      onOpenDocument={() => setDocs(g.rows)}
+                      onToggleSent={(r, kind, payment, on) => toggleSent(r, { kind, payment }, on)} />
                   </div>
                 )}
               </div>
@@ -719,10 +747,18 @@ export default function ContractListManager({ scope, onOpenContract }: {
         subtitle={selRow ? `${selRow.customerCode ? `${selRow.customerCode} · ` : ''}${selRow.customerName} · ${selRow.zoneName}` : ''}>
         {selRow && renderContractDetail(selRow)}
       </SideSheet>
+      {/* Panel theo đợt đặt TRƯỚC 2 panel soạn: mở panel soạn từ đây thì panel soạn nằm trên. */}
+      <DocsByPaymentSheet open={Boolean(docs)} onClose={() => setDocs(null)} rows={docsRows}
+        onToggleSent={(r, kind, payment, on) => toggleSent(r, { kind, payment }, on)}
+        onCompose={(r, kind, paymentId, period) => (kind === 'dntt'
+          ? setDntt({ rows: docs || [r], contractId: r.contract.id, paymentId })
+          : setBbnt({ rows: docs || [r], contractId: r.contract.id, period }))} />
       <DnttSheet open={Boolean(dntt)} onClose={() => setDntt(null)}
-        rows={dntt?.rows || []} initialContractId={dntt?.contractId} />
+        rows={dnttRows} initialContractId={dntt?.contractId} initialPaymentId={dntt?.paymentId}
+        onToggleSent={(r, payment, on) => toggleSent(r, { kind: 'dntt', payment }, on)} />
       <BbntSheet open={Boolean(bbnt)} onClose={() => setBbnt(null)}
-        rows={bbnt?.rows || []} initialContractId={bbnt?.contractId} />
+        rows={bbntRows} initialContractId={bbnt?.contractId} initialPeriod={bbnt?.period}
+        onToggleSent={(r, payment, on) => toggleSent(r, { kind: 'bbnt', payment }, on)} />
       <ContractSheet
         row={rows.find(r => r.contract.id === sheetId) || null}
         onClose={() => setSheetId(null)}

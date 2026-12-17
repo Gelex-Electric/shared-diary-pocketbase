@@ -14,14 +14,15 @@ import { ClipboardCheck, Download, RefreshCw } from 'lucide-react';
 import { SideSheet } from '../ui/SideSheet';
 import { Select } from '../ui/Select';
 import { DatePicker } from '../ui/DateTimePickers';
+import { Switch } from '../ui/Switch';
 import { toast as notify } from '../../lib/toast';
 import {
-  bbntPeriods, dayOf, dnttEntityOf, fetchStations, todayStr,
+  bbntPeriods, bbntSent, dayOf, dnttEntityOf, fetchStations, todayStr,
   type ContractWithSchedule, type DmStation,
 } from '../../lib/qlvh';
 import { DNTT_ENTITY } from '../../lib/qlvhDntt';
 import {
-  BBNT_REP_B, bbntDefaultVeViec, bbntFields, bbntFileName, bbntTba, defaultPeriod, generateBbntDocx, zoneDocOf,
+  BBNT_REP_B, bbntB2CvOn, bbntPaymentOfPeriod, bbntDefaultVeViec, bbntFields, bbntFileName, bbntTba, defaultPeriod, generateBbntDocx, zoneDocOf,
 } from '../../lib/qlvhBbnt';
 
 const INPUT = 'w-full px-3 py-2 bg-surface border border-[var(--border)] rounded text-sm focus:ring-2 focus:ring-accent outline-none';
@@ -38,12 +39,16 @@ function Field({ label, children, hint }: { label: string; children: React.React
 }
 
 export default function BbntSheet({
-  open, onClose, rows, initialContractId,
+  open, onClose, rows, initialContractId, initialPeriod, onToggleSent,
 }: {
   open: boolean;
   onClose: () => void;
   rows: ContractWithSchedule[];
   initialContractId?: string;
+  /** Mở sẵn đúng kỳ (từ panel Văn bản theo đợt — kỳ ứng với đợt). */
+  initialPeriod?: number;
+  /** Bật/tắt "đã gửi" BBNT của một ĐỢT (mỗi đợt 1 BBNT) — công tắc cạnh nút Tải Word (user 17/12/2026). */
+  onToggleSent?: (row: ContractWithSchedule, paymentId: string, on: boolean) => void;
 }) {
   const usable = useMemo(() => rows.filter(r => r.contract.effective_from && r.contract.effective_to), [rows]);
   const [stations, setStations] = useState<DmStation[]>([]);
@@ -70,7 +75,9 @@ export default function BbntSheet({
     setDate('');
     setB1Ten(BBNT_REP_B.b1_ten); setB1Cv(BBNT_REP_B.b1_cv);
     setB2Ten(BBNT_REP_B.b2_ten); setB2Cv(BBNT_REP_B.b2_cv);
-  }, [open, initialContractId, usable]);
+    if (initialPeriod) setK(initialPeriod);
+    /* Chỉ chạy khi MỞ panel: danh sách đổi do vừa bấm "đã gửi" thì giữ nguyên lựa chọn đang điền. */
+  }, [open, initialContractId, initialPeriod]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const row = usable.find(r => r.contract.id === contractId);
   const periods = useMemo(
@@ -81,7 +88,7 @@ export default function BbntSheet({
   /* Đổi hợp đồng: điền lại kỳ đang chạy + câu chữ mặc định. */
   useEffect(() => {
     if (!row) return;
-    setK(defaultPeriod(periods, todayStr())?.k || 1);
+    setK(initialPeriod && periods.some(p => p.k === initialPeriod) ? initialPeriod : defaultPeriod(periods, todayStr())?.k || 1);
     const t = bbntTba(row, stations);
     setTba(t);
     setVeViec(bbntDefaultVeViec(row, t));
@@ -95,6 +102,17 @@ export default function BbntSheet({
   }, [row, k, date, tba, veViec, phuLuc, b1Ten, b1Cv, b2Ten, b2Cv, b3Ten]);
 
   const period = periods.find(p => p.k === k);
+
+  /* Đợt ứng với kỳ đang chọn (để đánh dấu đã gửi): số đợt = số kỳ ⇒ đợt thứ k; không thì đợt có
+     hạn thanh toán nằm trong kỳ. Không khớp ⇒ ẩn công tắc. */
+  const payOfPeriod = row && period ? bbntPaymentOfPeriod(row, k) : undefined;
+
+  /* Chức vụ đại diện thứ hai theo ngày lập (trống ⇒ ngày cuối kỳ): trước 2025 "Kỹ thuật – Vận hành",
+     từ 2025 "Kỹ thuật – Kinh doanh". Chỉ tự đổi khi ô đang là một trong hai giá trị mặc định. */
+  const ngayLap = date || period?.to || '';
+  useEffect(() => {
+    setB2Cv(cv => (cv === BBNT_REP_B.b2_cv || cv === bbntB2CvOn('2000-01-01') ? bbntB2CvOn(ngayLap) : cv));
+  }, [ngayLap, open]);
 
   const download = async () => {
     if (!row || !fields || !period) return;
@@ -125,6 +143,11 @@ export default function BbntSheet({
       subtitle={row ? `${row.customerCode ? `${row.customerCode} · ` : ''}${row.customerName}` : ''}
       footer={<>
         <button type="button" className="vl-btn vl-btn-secondary vl-btn-sm" onClick={onClose}>Đóng</button>
+        {row && payOfPeriod && onToggleSent && (
+          <Switch checked={bbntSent(row, payOfPeriod.id)} label={`Đã gửi (đợt ${payOfPeriod.seq})`}
+            title="Đánh dấu đã gửi biên bản nghiệm thu của đợt này"
+            onChange={v => onToggleSent(row, payOfPeriod.id, v)} />
+        )}
         <button type="button" className="vl-btn vl-btn-primary vl-btn-sm" onClick={download} disabled={!fields || busy}>
           {busy ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />} Tải Word
         </button>

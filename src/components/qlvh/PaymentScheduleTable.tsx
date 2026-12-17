@@ -13,10 +13,11 @@
 
 import { CheckCircle2, Clock } from 'lucide-react';
 import { DatePicker } from '../ui/DateTimePickers';
+import { SentFlags } from './SentFlags';
 import {
-  STATUS_BADGE, STATUS_LABEL, overdueDays, paymentStatus, remainingOf,
+  dnttSent, paymentDisplay, remainingOf,
   withVat, withoutVat,
-  type Payment,
+  type ContractWithSchedule, type Payment,
 } from '../../lib/qlvh';
 import { money } from '../../lib/format';
 
@@ -51,6 +52,7 @@ export default function PaymentScheduleTable({
   editable = false,
   edits = {},
   onEdit,
+  sentOf,
 }: {
   payments: Payment[];
   /**
@@ -65,6 +67,9 @@ export default function PaymentScheduleTable({
   /** Bản nháp theo id đợt — nơi gọi giữ, để còn biết có gì chưa lưu. */
   edits?: Record<string, PaymentEdit>;
   onEdit?: (id: string, patch: PaymentEdit) => void;
+  /** Hợp đồng chứa đánh dấu đã gửi (qlvh_sent) — có thì hiện cột cờ ĐNTT/BBNT (CHỈ XEM;
+   *  bật/tắt ở cột Văn bản đi kèm — user 17/12/2026). Không truyền ⇒ ẩn cột. */
+  sentOf?: Pick<ContractWithSchedule, 'sent'>;
 }) {
   if (payments.length === 0) {
     return (
@@ -87,23 +92,24 @@ export default function PaymentScheduleTable({
         đồng nghĩa là nhiều bảng xếp chồng nhau. Để cột tự co theo nội dung thì
         mỗi bảng rộng một kiểu và các cột không thẳng hàng giữa các hợp đồng.
       */}
-      <table className="vl-table w-full text-left border-collapse table-fixed min-w-[900px]">
+      <table className="vl-table w-full text-left border-collapse table-fixed min-w-[1020px]">
         <thead>
           <tr className="border-b border-[var(--border)] text-[11px] font-bold text-faint uppercase tracking-wider bg-subtle/50">
             <th className="py-3 px-4 w-[64px] text-center">Đợt</th>
             <th className="py-3 px-4 w-[150px] text-center">Hạn thanh toán</th>
             <th className="py-3 px-4 w-[160px] text-right">Công nợ</th>
+            {sentOf && <th className="py-3 px-4 w-[150px] text-center">Đã gửi</th>}
+            <th className="py-3 px-4 w-[190px] text-center">Trạng thái</th>
             <th className="py-3 px-4 w-[180px] text-right">Đã thanh toán</th>
             <th className="py-3 px-4 w-[160px] text-right">Còn lại</th>
             <th className="py-3 px-4 w-[180px] text-center">Ngày thanh toán</th>
-            <th className="py-3 px-4 w-[150px] text-center">Trạng thái</th>
           </tr>
         </thead>
         <tbody>
           {payments.map(orig => {
             const p = view(orig);
-            const st = paymentStatus(p);
-            const late = overdueDays(p);
+            const sent = Boolean(sentOf && dnttSent(sentOf, orig.id));
+            const disp = paymentDisplay(p, sent);
             const left = remainingOf(p);
             const touched = Boolean(edits[orig.id]);
             return (
@@ -112,6 +118,17 @@ export default function PaymentScheduleTable({
                 <td className="py-3 px-4 text-center font-bold text-ink tabular-nums">{p.seq}</td>
                 <td className="py-3 px-4 text-center tabular-nums text-soft">{dateVN(p.due_date)}</td>
                 <td className="py-3 px-4 text-right tabular-nums font-semibold text-ink">{money(gross(p.amount_due))}</td>
+
+                {sentOf && (
+                  <td className="py-3 px-4 text-center"><SentFlags row={sentOf} paymentId={orig.id} /></td>
+                )}
+
+                <td className="py-3 px-4 text-center">
+                  <span className={disp.badge}>
+                    {disp.status === 'da_thu' && <CheckCircle2 className="w-3 h-3 inline mr-1 -mt-0.5" />}
+                    {disp.label}
+                  </span>
+                </td>
 
                 <td className="py-2 px-4 text-right">
                   {editable && onEdit ? (
@@ -149,13 +166,6 @@ export default function PaymentScheduleTable({
                   )}
                 </td>
 
-                <td className="py-3 px-4 text-center">
-                  <span className={STATUS_BADGE[st]}>
-                    {st === 'da_thu' && <CheckCircle2 className="w-3 h-3 inline mr-1 -mt-0.5" />}
-                    {STATUS_LABEL[st]}
-                    {late > 0 && ` ${late} ngày`}
-                  </span>
-                </td>
               </tr>
             );
           })}

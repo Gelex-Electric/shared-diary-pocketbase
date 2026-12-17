@@ -16,12 +16,13 @@ import { StatTile, EmptyState, Panel } from '../ui/dashboard';
 import { VatSub } from './VatSub';
 import ContractSheet from './ContractSheet';
 import { StationTags } from './StationTags';
+import { SentFlags } from './SentFlags';
 import { toast as notify } from '../../lib/toast';
 import { useScopeAreas, type Scope } from '../../lib/scope';
 import { zoneHexOf } from '../../lib/kcnColors';
 import {
-  AGING_BUCKETS, agingBuckets, RENEW_DAYS, STATUS_BADGE, STATUS_LABEL, VALIDITY_BADGE, byZoneThenCustomer, contractValidity,
-  daysBetween, dayOf, fetchContracts, overdueDays, isDraft, paymentStatus,
+  AGING_BUCKETS, agingBuckets, RENEW_DAYS, STATUS_LABEL, VALIDITY_BADGE, byZoneThenCustomer, contractValidity,
+  daysBetween, dayOf, dnttSent, fetchContracts, isDraft, paymentDisplay, paymentStatus,
   remainingOf, summarize, todayStr, validityText, withVat,
   type ContractWithSchedule, type Payment,
 } from '../../lib/qlvh';
@@ -50,6 +51,8 @@ interface DueRow {
   zoneCode: string;
   /** Mã trạm hợp đồng nhận vận hành — hiện cùng nhãn KCN cho dễ đối chiếu. */
   stationCodes: string[];
+  /** Hợp đồng gốc — tra/ghi đánh dấu đã gửi ĐNTT. */
+  row: ContractWithSchedule;
 }
 
 /** Nhãn KCN mang màu riêng — cùng bộ màu với màn "Biên bản xác nhận chỉ số". */
@@ -140,6 +143,7 @@ export default function QlvhSummary({ scope, onOpenContract }: {
         zoneName: r.zoneName,
         zoneCode: r.zoneCode,
         stationCodes: r.stationCodes,
+        row: r,
       }))),
     [active],
   );
@@ -221,7 +225,7 @@ export default function QlvhSummary({ scope, onOpenContract }: {
 
   const renderDueTable = (list: DueRow[], showLate: boolean) => (
     <div className="overflow-x-auto">
-      <table className="vl-table w-full text-left border-collapse min-w-[720px]">
+      <table className="vl-table w-full text-left border-collapse min-w-[880px]">
         <thead>
           <tr className="border-b border-[var(--border)] text-[11px] font-bold text-faint uppercase tracking-wider bg-subtle/50">
             <th className="py-3 px-4 w-[150px]">Số hợp đồng</th>
@@ -229,13 +233,14 @@ export default function QlvhSummary({ scope, onOpenContract }: {
             <th className="py-3 px-4 w-[110px] text-center">Đợt</th>
             <th className="py-3 px-4 w-[120px] text-center">Đến hạn</th>
             <th className="py-3 px-4 w-[150px] text-right">Còn phải thu</th>
-            <th className="py-3 px-4 w-[150px] text-center">Trạng thái</th>
+            <th className="py-3 px-4 w-[150px] text-center">Đã gửi</th>
+            <th className="py-3 px-4 w-[190px] text-center">Trạng thái</th>
           </tr>
         </thead>
         <tbody>
           {list.map(d => {
-            const st = paymentStatus(d.payment, today);
-            const late = overdueDays(d.payment, today);
+            const sent = dnttSent(d.row, d.payment.id);
+            const disp = paymentDisplay(d.payment, sent, today);
             const left = daysBetween(today, dayOf(d.payment.due_date));
             return (
               <tr key={d.payment.id} className="border-b border-[var(--border)] last:border-0">
@@ -256,12 +261,13 @@ export default function QlvhSummary({ scope, onOpenContract }: {
                 <td className="py-3 px-4 text-right tabular-nums font-bold text-ink">
                   {money(withVat(remainingOf(d.payment), d.vatRate))}đ
                 </td>
+                <td className="py-3 px-4 text-center"><SentFlags row={d.row} paymentId={d.payment.id} /></td>
                 <td className="py-3 px-4 text-center">
-                  {/* Nhãn THANH TOÁN: biểu tượng ví — khác nhãn hiệu lực (lịch). */}
-                  <span className={STATUS_BADGE[st]}>
+                  {/* Nhãn THANH TOÁN: biểu tượng ví — khác nhãn hiệu lực (lịch).
+                      Đã gửi ĐNTT ⇒ "Chờ thanh toán" (paymentDisplay đã gồm số ngày quá hạn). */}
+                  <span className={disp.badge}>
                     <Wallet className="w-3 h-3" />
-                    {STATUS_LABEL[st]}
-                    {showLate && late > 0 && ` ${late} ngày`}
+                    {showLate || disp.waiting ? disp.label : STATUS_LABEL[disp.status]}
                     {!showLate && left >= 0 && ` · còn ${left} ngày`}
                   </span>
                 </td>

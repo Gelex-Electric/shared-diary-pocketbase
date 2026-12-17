@@ -23,13 +23,14 @@ import { Select } from '../ui/Select';
 import { EmptyState, StatTile } from '../ui/dashboard';
 import { MonthCalendar, type CalendarEvent, type CalendarTone } from '../ui/MonthCalendar';
 import { SideSheet } from '../ui/SideSheet';
+import { SentFlags } from './SentFlags';
 import { ContractBadges, ContractDetailBody } from './ContractSheet';
 import { toast as notify } from '../../lib/toast';
 import { useScopeAreas, type Scope } from '../../lib/scope';
 import { money } from '../../lib/format';
 import {
   STATUS_BADGE, STATUS_LABEL, VALIDITY_BADGE, contractValidity, dayOf, fetchContracts, isDraft,
-  overdueDays, paymentStatus, remainingOf, todayStr, validityText, withVat,
+  bbntSent, dnttSent, paymentDisplay, paymentStatus, remainingOf, todayStr, validityText, withVat,
   type ContractWithSchedule, type PaymentStatus,
 } from '../../lib/qlvh';
 
@@ -97,10 +98,13 @@ function EventCard({ e, onOpen }: { e: Ev; onOpen: () => void }) {
           {e.kind === 'pay' && e.status ? (
             <>
               <span className="text-xs font-semibold text-ink">Đợt {e.seq} · {money(e.amount)}đ</span>
-              <span className={STATUS_BADGE[e.status]}>
-                {STATUS_LABEL[e.status]}{e.status === 'qua_han' && e.paymentId
-                  && ` ${overdueDays(e.row.payments.find(p => p.id === e.paymentId)!)} ngày`}
-              </span>
+              {(() => {
+                const p = e.row.payments.find(x => x.id === e.paymentId);
+                const d = p ? paymentDisplay(p, dnttSent(e.row, p.id)) : null;
+                return d ? <span className={d.badge}>{d.label}</span>
+                  : <span className={STATUS_BADGE[e.status]}>{STATUS_LABEL[e.status]}</span>;
+              })()}
+              {e.paymentId && <SentFlags row={e.row} paymentId={e.paymentId} hideEmpty />}
             </>
           ) : (
             <span className={VALIDITY_BADGE[contractValidity(c.effective_to)]}>
@@ -166,12 +170,15 @@ export default function QlvhCalendar({ scope, focus }: { scope: Scope; focus?: C
         if (!d) continue;
         const st = paymentStatus(p, today);
         const amount = withVat(p.amount_due, rate);
+        /* Cờ đã gửi (chỉ hiện — user 17/12/2026): ĐNTT đã gửi mà chưa thu ⇒ "Chờ thanh toán". */
+        const dn = dnttSent(r, p.id), bb = bbntSent(r, p.id);
+        const flags = [dn && 'ĐNTT', bb && 'BBNT'].filter(Boolean).join(' + ');
         out.push({
-          id: `p-${p.id}`, kind: 'pay', row: r, paymentId: p.id, date: d, tone: TONE[st], icon: Wallet,
+          id: `p-${p.id}`, kind: 'pay', row: r, paymentId: p.id, date: d, tone: dn && st !== 'da_thu' && st !== 'qua_han' ? 'primary' : TONE[st], icon: Wallet,
           amount, status: st, seq: p.seq,
           /* Ô lịch hẹp: nhãn ngắn "MKH Đ1", đầy đủ ở chú thích + cột chi tiết. */
-          label: `${who} Đ${p.seq}`,
-          title: `${r.customerCode ? `${r.customerCode} · ` : ''}${r.customerName} — ${r.contract.contract_no}\nĐợt ${p.seq}: ${money(amount)}đ · ${STATUS_LABEL[st]}`,
+          label: `${who} Đ${p.seq}${dn ? ' ✉' : ''}${bb ? ' ✓' : ''}`,
+          title: `${r.customerCode ? `${r.customerCode} · ` : ''}${r.customerName} — ${r.contract.contract_no}\nĐợt ${p.seq}: ${money(amount)}đ · ${paymentDisplay(p, dn, today).label}${flags ? `\nĐã gửi: ${flags}` : ''}`,
         });
       }
       const to = dayOf(r.contract.effective_to);
