@@ -101,11 +101,11 @@ export default function PaymentScheduleTable({
             <th className="py-3 px-4 w-[64px] text-center">Đợt</th>
             <th className="py-3 px-4 w-[150px] text-center">Hạn thanh toán</th>
             <th className="py-3 px-4 w-[160px] text-right">Công nợ</th>
+            {sentIds && <th className="py-3 px-4 w-[120px] text-center">Đã gửi ĐNTT</th>}
+            <th className="py-3 px-4 w-[190px] text-center">Trạng thái</th>
             <th className="py-3 px-4 w-[180px] text-right">Đã thanh toán</th>
             <th className="py-3 px-4 w-[160px] text-right">Còn lại</th>
             <th className="py-3 px-4 w-[180px] text-center">Ngày thanh toán</th>
-            {sentIds && <th className="py-3 px-4 w-[120px] text-center">Đã gửi ĐNTT</th>}
-            <th className="py-3 px-4 w-[190px] text-center">Trạng thái</th>
           </tr>
         </thead>
         <tbody>
@@ -121,6 +121,23 @@ export default function PaymentScheduleTable({
                 <td className="py-3 px-4 text-center font-bold text-ink tabular-nums">{p.seq}</td>
                 <td className="py-3 px-4 text-center tabular-nums text-soft">{dateVN(p.due_date)}</td>
                 <td className="py-3 px-4 text-right tabular-nums font-semibold text-ink">{money(gross(p.amount_due))}</td>
+
+                {sentIds && (
+                  <td className="py-3 px-4">
+                    <div className="flex justify-center">
+                      <Switch checked={sent} disabled={!onToggleSent || !orig.id}
+                        title={sent ? 'Đã gửi đề nghị thanh toán — bấm để bỏ đánh dấu' : 'Đánh dấu đã gửi đề nghị thanh toán'}
+                        onChange={v => onToggleSent?.(orig.id, v)} />
+                    </div>
+                  </td>
+                )}
+
+                <td className="py-3 px-4 text-center">
+                  <span className={disp.badge}>
+                    {disp.status === 'da_thu' && <CheckCircle2 className="w-3 h-3 inline mr-1 -mt-0.5" />}
+                    {disp.label}
+                  </span>
+                </td>
 
                 <td className="py-2 px-4 text-right">
                   {editable && onEdit ? (
@@ -158,22 +175,6 @@ export default function PaymentScheduleTable({
                   )}
                 </td>
 
-                {sentIds && (
-                  <td className="py-3 px-4">
-                    <div className="flex justify-center">
-                      <Switch checked={sent} disabled={!onToggleSent || !orig.id}
-                        title={sent ? 'Đã gửi đề nghị thanh toán — bấm để bỏ đánh dấu' : 'Đánh dấu đã gửi đề nghị thanh toán'}
-                        onChange={v => onToggleSent?.(orig.id, v)} />
-                    </div>
-                  </td>
-                )}
-
-                <td className="py-3 px-4 text-center">
-                  <span className={disp.badge}>
-                    {disp.status === 'da_thu' && <CheckCircle2 className="w-3 h-3 inline mr-1 -mt-0.5" />}
-                    {disp.label}
-                  </span>
-                </td>
               </tr>
             );
           })}

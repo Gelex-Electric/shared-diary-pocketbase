@@ -16,12 +16,12 @@
  *   - Bấm thẻ ⇒ nơi gọi mở PANEL TRƯỢT chi tiết (không kéo dài thẻ khách).
  */
 
-import { CalendarX2, CheckCircle2, ChevronRight, Download, FileText, Wallet } from 'lucide-react';
+import { CalendarX2, CheckCircle2, ChevronRight, Download, FileText, Send, Wallet } from 'lucide-react';
 import { StationTags } from './StationTags';
 import { money } from '../../lib/format';
 import {
   CONTRACT_STATUS_LABEL, STATUS_BADGE, STATUS_LABEL,
-  contractValidity, dayOf, daysBetween, isDraft, paymentStatus, todayStr, withVat,
+  bbntPeriods, bbntSent, contractValidity, dayOf, daysBetween, dnttSent, isDraft, paymentStatus, todayStr, withVat,
   type ContractStatus, type ContractWithSchedule, type PaymentStatus,
 } from '../../lib/qlvh';
 
@@ -74,6 +74,15 @@ function ColumnHeader({ tone, label, right }: { tone: Tone; label: string; right
 /** Loại văn bản đi kèm. Thêm loại mới: thêm vào đây + xử lý ở nơi gọi. */
 export type AttachedDocKind = 'dntt' | 'bbnt';
 
+/** Đánh dấu đã gửi (qlvh_sent, user 17/12/2026): số đợt đã gửi ĐNTT mà chưa thu, và số kỳ BBNT
+ *  đã hết kỳ (đến hạn nghiệm thu) nhưng chưa gửi / đã gửi. */
+function sentInfo(r: ContractWithSchedule, today: string) {
+  const waiting = r.payments.filter(p => paymentStatus(p, today) !== 'da_thu' && dnttSent(r, p.id)).length;
+  const due = bbntPeriods(r.contract.effective_from, r.contract.effective_to).filter(p => p.to < today);
+  const bbntDone = due.filter(p => bbntSent(r, p.k)).length;
+  return { waiting, bbntDue: due.length, bbntDone };
+}
+
 const DOCS: { kind: AttachedDocKind; label: string; hint: string; usable: (r: ContractWithSchedule) => boolean; why: string }[] = [
   { kind: 'dntt', label: 'Đề nghị thanh toán', hint: 'Tự điền theo đợt · tải Word (mẫu GETC/GETCHY)',
     usable: r => r.payments.length > 0, why: 'Khách chưa có hợp đồng nào có đợt thanh toán' },
@@ -103,6 +112,13 @@ export function ContractLifecycleBoard({
         <div className="p-2 space-y-2 flex-1">
           {DOCS.map(d => {
             const can = Boolean(onOpenDocument) && rows.some(d.usable);
+            const live = rows.filter(r => !isDraft(r.contract)).map(r => sentInfo(r, today));
+            const waiting = live.reduce((t, x) => t + x.waiting, 0);
+            const todo = live.reduce((t, x) => t + x.bbntDue - x.bbntDone, 0);
+            const note = d.kind === 'dntt'
+              ? (waiting > 0 ? { text: `${waiting} đợt đã gửi · chờ thanh toán`, cls: 'text-accent' } : null)
+              : (todo > 0 ? { text: `${todo} kỳ đến hạn chưa gửi biên bản`, cls: 'text-[var(--warning)]' }
+                : live.some(x => x.bbntDue > 0) ? { text: 'Các kỳ đến hạn đã gửi biên bản', cls: 'text-[var(--success)]' } : null);
             return (
               <button key={d.kind} type="button" disabled={!can} onClick={() => onOpenDocument?.(d.kind)}
                 style={{ borderLeft: `4px solid ${TONE.info.solid}` }}
@@ -113,6 +129,7 @@ export function ContractLifecycleBoard({
                   <span className="flex-1 min-w-0">
                     <span className="block text-xs font-bold text-ink">{d.label}</span>
                     <span className="block text-[11px] text-faint mt-0.5">{d.hint}</span>
+                    {note && <span className={`block text-[11px] font-semibold mt-1 ${note.cls}`}>{note.text}</span>}
                   </span>
                   <Download className="w-4 h-4 text-faint shrink-0" />
                 </span>
@@ -142,6 +159,7 @@ export function ContractLifecycleBoard({
                 const lf = life(row, today);
                 const remaining = withVat(row.totals.remaining, c.vat_rate || 0);
                 const noSchedule = !isDraft(c) && row.payments.length === 0;
+                const si = sentInfo(row, today);
                 return (
                   <button key={c.id} type="button" onClick={() => onSelect(c.id)}
                     aria-pressed={sel}
@@ -164,7 +182,7 @@ export function ContractLifecycleBoard({
                       <ChevronRight className="w-4 h-4 text-faint shrink-0" />
                     </span>
 
-                    {(row.stationCodes.length > 0 || worst || noSchedule) && (
+                    {(row.stationCodes.length > 0 || worst || noSchedule || si.waiting > 0 || si.bbntDue > 0) && (
                       <span className="mt-2 flex items-center gap-1.5 flex-wrap">
                         {/* Thẻ hẹp: 1 mã trạm + "＋N" (đủ danh sách khi rê chuột). */}
                         <StationTags codes={row.stationCodes} max={1} />
@@ -178,6 +196,16 @@ export function ContractLifecycleBoard({
                         ) : worst === 'da_thu' ? (
                           <span className={STATUS_BADGE.da_thu}><CheckCircle2 className="w-3 h-3" />Đã thu đủ</span>
                         ) : null}
+                        {si.waiting > 0 && (
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold px-2 py-1 rounded vl-badge-primary">
+                            <Send className="w-3 h-3" />Chờ thanh toán{si.waiting > 1 ? ` · ${si.waiting} đợt` : ''}
+                          </span>
+                        )}
+                        {si.bbntDue > 0 && (
+                          <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-2 py-1 rounded ${si.bbntDone >= si.bbntDue ? 'vl-badge-success' : 'vl-badge-warning'}`}>
+                            <FileText className="w-3 h-3" />BBNT đã gửi {si.bbntDone}/{si.bbntDue}
+                          </span>
+                        )}
                       </span>
                     )}
                   </button>
