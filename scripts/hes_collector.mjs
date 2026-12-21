@@ -29,7 +29,7 @@
  *   API_USER/API_PASS  tài khoản HES
  *   PB_EMAIL/PB_PASS   không có thì đọc PB_ADMIN_EMAIL/PB_ADMIN_PASSWORD từ Railway CLI
  *                      (chỉ giữ trong env tiến trình, không in, không ghi file)
- *   MAX_REQ (300) · GAP_MS (1000) · METERINFO_DAYS (7) · DRY_RUN=1 (chỉ in việc cần làm)
+ *   MAX_REQ (300) · GAP_MS (500, ≈ 2 request/giây — EMIC giới hạn 25/10 giây) · METERINFO_DAYS (7) · DRY_RUN=1 (chỉ in việc cần làm)
  *
  *   node scripts/hes_collector.mjs
  */
@@ -51,7 +51,7 @@ const STATE_FILE = join(STATE_DIR, 'state.json');
 const LOCK_FILE = join(STATE_DIR, 'lock.json');
 
 const MAX_REQ = Number(process.env.MAX_REQ || 300);
-const GAP_MS = Number(process.env.GAP_MS || 1000);
+const GAP_MS = Number(process.env.GAP_MS || 500);   // ~2 request/giây (EMIC: giới hạn 25 request/10 giây)
 const METERINFO_DAYS = Number(process.env.METERINFO_DAYS || 7);
 const MAX_BATCH_DAYS = 30;
 const DRY = process.env.DRY_RUN === '1';
