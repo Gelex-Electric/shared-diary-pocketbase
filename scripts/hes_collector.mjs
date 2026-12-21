@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * BỘ THU DỮ LIỆU HES — chạy trên PC (Task Scheduler mỗi giờ), thay `daily-pipeline.yml`.
+ * BỘ THU DỮ LIỆU HES — chạy trên PC (Task Scheduler mỗi 20 phút), thay `daily-pipeline.yml`.
  * Plan: `<ROOT>/plans/2026-12-21-pipeline-task-scheduler-pc.md` (user duyệt 21/12/2026).
  *
  * Vì sao: từ ~11/12/2026 HES tự chặn IP gọi quá ~400 request trong vài phút (đo qua 5G
@@ -13,7 +13,7 @@
  *   2. THU: tải từng câu trả lời HES còn thiếu vào bộ đệm `cache/<đợt>/` — chỉ số
  *      `GetMeterDataByDate` mỗi công tơ × ngày, thông số `GetInstantByDate` mỗi công tơ
  *      cho CẢ khoảng ngày. Tối đa MAX_REQ request/lần, nhịp GAP_MS. Lỗi kết nối 2 lần
- *      liền ⇒ coi là bị chặn: dừng, lần sau (1 giờ) thu tiếp phần còn lại.
+ *      liền ⇒ coi là bị chặn: dừng, lần sau (20 phút) thu tiếp phần còn lại.
  *   3. ĐỦ bộ đệm ⇒ TÍNH: chạy nguyên các script pipeline cũ trong worktree `main` với
  *      `HES_CACHE_DIR` (lib/hes_api.mjs đọc file, không gọi HES) ⇒ cùng định dạng file,
  *      cùng cảnh báo `--notify`. Rồi commit + push `main` như bước cuối workflow cũ,
