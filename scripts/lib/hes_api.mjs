@@ -9,7 +9,26 @@
  * khi hàm khác lỗi không trả kết quả), không có thì mới đăng nhập bằng
  * `API_USER`/`API_PASS`.
  */
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 export const BASE_URL = process.env.HES_BASE_URL || 'http://14.225.175.172:8899/api';
+
+/*
+  CHẾ ĐỘ BỘ ĐỆM (21/12/2026). HES tự chặn IP gọi quá ~400 request/vài phút, nên chỉ
+  bộ thu `hes_collector.mjs` trên PC được gọi HES, theo hạn mức, và cất từng câu trả lời
+  JSON vào thư mục `HES_CACHE_DIR`. Các script pipeline chạy với biến này thì `getJson`
+  ĐỌC FILE thay vì gọi mạng — không có file ⇒ ném lỗi như lỗi API (script tự xử lý như
+  công tơ không lấy được số), TUYỆT ĐỐI không rơi về gọi HES.
+*/
+export const CACHE_DIR = (process.env.HES_CACHE_DIR || '').trim();
+
+/** Tên file bộ đệm của một lời gọi: chỉ các tham số quyết định dữ liệu (bỏ Token). */
+export function cacheFile(dir, path, params) {
+  const key = [path, params.MeterNo ?? params.No ?? '', params.StartDate ?? '', params.EndDate ?? '']
+    .map(s => String(s).replace(/[^\w.-]/g, '_')).join('__');
+  return join(dir, `${key}.json`);
+}
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -23,6 +42,11 @@ export const stamp = (d) =>
  * Lỗi 4xx trả về luôn — retry cũng không đổi kết quả.
  */
 export async function getJson(path, params, { attempts = 4, timeoutMs = 60000 } = {}) {
+  if (CACHE_DIR) {
+    const f = cacheFile(CACHE_DIR, path, params);
+    if (!existsSync(f)) throw new Error(`bộ đệm HES không có ${path} ${params.MeterNo ?? params.No ?? ''}`);
+    return JSON.parse(readFileSync(f, 'utf8'));
+  }
   const url = `${BASE_URL}/${path}?${new URLSearchParams(params)}`;
   let last;
   for (let i = 0; i < attempts; i++) {
@@ -43,6 +67,7 @@ export async function getJson(path, params, { attempts = 4, timeoutMs = 60000 } 
  * Đăng nhập xong nhớ ghi token mới vào cuối mục Login của `document/API_HES.md`.
  */
 export async function getToken() {
+  if (CACHE_DIR) return 'cache';
   const ready = (process.env.API_TOKEN || '').trim();
   if (ready) return ready;
 
