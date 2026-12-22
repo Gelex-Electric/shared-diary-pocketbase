@@ -18,7 +18,7 @@ import OfficeVoltagePowerDashboard from './OfficeVoltagePowerDashboard';
 import TransformerLossManager from '../TransformerLossManager';
 import { LOSS_DISABLED } from '../../lib/transformerLoss';
 import OfficeSldPage from './OfficeSldPage';
-import GeneralManagement from '../dm/GeneralManagement';
+import GeneralManagement, { POINT_TREE_LABEL } from '../dm/GeneralManagement';
 import CatalogEntry, { type CatTab } from '../dm/CatalogEntry';
 import QlvhPage from '../qlvh/QlvhPage';
 import NotificationBell from '../ui/NotificationBell';
@@ -53,7 +53,7 @@ const TAB_LABEL: Record<Tab, string> = {
   opchart:         'Đồ thị điện áp & công suất',
   loss:            'Tổn thất tính toán',
   sld:             'Sơ đồ một sợi',
-  'dm-general':    'Danh mục vật tư theo điểm đo',
+  'dm-general':    POINT_TREE_LABEL,
   'dm-catalog':    'Quản lý chung',
   qlvh:            'Quản lý vận hành',
 };
@@ -67,10 +67,10 @@ const BUSINESS_TABS: Tab[] = ['bill-confirm', 'quick-import', 'customer-debt', '
 const CATALOG_TABS: CatTab[] = ['zone', 'line', 'station', 'point', 'stock', 'lifecycle'];
 const CUSTOMER_TABS: CatTab[] = ['customer'];
 /** Các tab con thuộc nhóm "Thông số vận hành". */
-const OPERATING_TABS: Tab[] = (['hes', 'opchart', 'loss', 'sld'] as Tab[])
+const OPERATING_TABS: Tab[] = (['dm-general', 'hes', 'opchart', 'loss', 'sld'] as Tab[])
   .filter(t => !(LOSS_DISABLED && t === 'loss'));
 /** Các tab con thuộc nhóm "Quản lý vật tư thiết bị điện". */
-const ASSET_TABS: Tab[] = ['tasks', 'dm-general', 'dm-catalog'];
+const ASSET_TABS: Tab[] = ['tasks', 'dm-catalog'];
 /** Mục con của nhóm "Quản lý Hợp đồng" — hiện chỉ 1, giữ mảng để thêm mục sau. */
 const QLVH_TABS: Tab[] = ['qlvh'];
 
@@ -317,6 +317,19 @@ export default function BusinessDashboard() {
                 >
                   <li>
                     <button
+                      id="nav-dm-general-sub"
+                      onClick={() => { setTopTab('dm-general'); onNavigate?.(); }}
+                      className={`w-full text-left flex items-center gap-2 px-9 py-[.7rem] text-[.78rem] font-medium tracking-wide transition-all hover:translate-x-1 ${
+                        topTab === 'dm-general' ? 'text-accent' : 'text-soft hover:text-dim'
+                      }`}
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0 opacity-50" />
+                      <span className="flex-1">{POINT_TREE_LABEL}</span>
+                      <span className="text-[10px] font-black text-red-500 shrink-0 uppercase tracking-wide">New</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button
                       id="nav-hes-sub"
                       onClick={() => { setTopTab('hes'); onNavigate?.(); }}
                       className={`w-full text-left flex items-center gap-2 px-9 py-[.7rem] text-[.78rem] font-medium tracking-wide transition-all hover:translate-x-1 ${
@@ -411,19 +424,6 @@ export default function BusinessDashboard() {
                           {taskBadge > 99 ? '99+' : taskBadge}
                         </span>
                       )}
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      id="nav-dm-general-sub"
-                      onClick={() => { setTopTab('dm-general'); onNavigate?.(); }}
-                      className={`w-full text-left flex items-center gap-2 px-9 py-[.7rem] text-[.78rem] font-medium tracking-wide transition-all hover:translate-x-1 ${
-                        topTab === 'dm-general' ? 'text-accent' : 'text-soft hover:text-dim'
-                      }`}
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0 opacity-50" />
-                      <span className="flex-1">Danh mục vật tư theo điểm đo</span>
-                      <span className="text-[10px] font-black text-red-500 shrink-0 uppercase tracking-wide">New</span>
                     </button>
                   </li>
                   <li>

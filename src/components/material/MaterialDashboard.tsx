@@ -2,10 +2,10 @@
  * Khung màn hình NHÓM VẬT TƯ (`users.nhom = vat_tu`, user chốt 23/10/2026 —
  * plan `2026-10-23-ba-nhom-dang-nhap-nhom-vat-tu.md`).
  *
- * Nhóm này chỉ lo khai vật tư vào danh mục, nên chỉ có một nhóm menu
- * "Quản lý vật tư thiết bị điện":
- *  - Danh mục điểm đo: cây KCN → Lộ → Trạm → Điểm đo (chỉ xem — `DataTree` không ghi).
- *  - Quản lý chung (`CatalogEntry`): tab ngang Kho vật tư (toàn quyền) · Gắn vật tư dự kiến (`SupplyAllocate`,
+ * Nhóm này chỉ lo khai vật tư vào danh mục, nên chỉ có hai nhóm menu:
+ *  - Thông số vận hành → Tra cứu điểm đo & công tơ: cây KCN → Lộ → Trạm → Điểm đo (chỉ xem),
+ *    cùng tên cùng chỗ với hai khối kia (user chốt 22/12/2026).
+ *  - Quản lý vật tư thiết bị điện → Quản lý chung (`CatalogEntry`): tab ngang Kho vật tư (toàn quyền) · Gắn vật tư dự kiến (`SupplyAllocate`,
  *    chuyển từ sidebar vào 02/11/2026) · Rà soát vòng đời (chỉ tra cứu).
  *
  * Sidebar + thanh trên chép bố cục `business/BusinessDashboard.tsx` (cùng lớp
@@ -17,9 +17,9 @@
  */
 import { useState } from 'react';
 import { pb } from '../../lib/pocketbase';
-import { LogOut, X, Menu, ChevronDown, FileText, Package } from 'lucide-react';
+import { LogOut, X, Menu, ChevronDown, FileText, Package, Activity } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import GeneralManagement from '../dm/GeneralManagement';
+import GeneralManagement, { POINT_TREE_LABEL } from '../dm/GeneralManagement';
 import CatalogEntry, { type CatTab } from '../dm/CatalogEntry';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import ThemeToggle from '../ui/ThemeToggle';
@@ -29,13 +29,13 @@ import { GROUP_LABEL } from '../../lib/userGroup';
 type Tab = 'dm-general' | 'dm-catalog';
 
 const TAB_LABEL: Record<Tab, string> = {
-  'dm-general': 'Danh mục điểm đo',
+  'dm-general': POINT_TREE_LABEL,
   'dm-catalog': 'Quản lý chung',
 };
 /** Gắn vật tư dự kiến nay là tab ngang trong Quản lý chung (user chốt 02/11/2026). */
-const NAV: { id: Tab; label: string }[] = [
-  { id: 'dm-general', label: TAB_LABEL['dm-general'] },
-  { id: 'dm-catalog', label: TAB_LABEL['dm-catalog'] },
+const NAV: { id: 'operating' | 'asset'; label: string; icon: typeof Package; tab: Tab; isNew?: boolean }[] = [
+  { id: 'operating', label: 'Thông số vận hành', icon: Activity, tab: 'dm-general', isNew: true },
+  { id: 'asset', label: 'Quản lý vật tư thiết bị điện', icon: Package, tab: 'dm-catalog' },
 ];
 /** Kho vật tư đứng đầu ⇒ mở Danh mục là vào thẳng Kho. */
 const CATALOG_TABS: CatTab[] = ['stock', 'supply', 'lifecycle'];
@@ -43,7 +43,8 @@ const CATALOG_TABS: CatTab[] = ['stock', 'supply', 'lifecycle'];
 export default function MaterialDashboard() {
   const [topTab, setTopTab] = useState<Tab>('dm-catalog');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isAssetExpanded, setIsAssetExpanded] = useState(true);
+  /** Nhóm menu đang mở — mở nhóm này thì nhóm kia tự đóng, như hai khối kia. */
+  const [openGroup, setOpenGroup] = useState<'operating' | 'asset' | null>('asset');
 
   const handleLogout = () => { pb.authStore.clear(); window.location.reload(); };
 
@@ -70,18 +71,21 @@ export default function MaterialDashboard() {
       <nav className="flex-1 mt-4">
         <p className="vl-section-title">Menu chính</p>
         <ul className="list-none px-0 mt-2">
-          <li className="relative mt-1">
+          {NAV.map(({ id, label, icon: Icon, tab, isNew }) => (
+          <li key={id} className="relative mt-1">
             <button
-              id="nav-asset"
-              onClick={() => setIsAssetExpanded(v => !v)}
-              className="vl-sidebar-link relative w-full flex items-center gap-4 px-6 py-[.7rem] text-[.875rem] font-semibold transition-all vl-sidebar-active text-accent"
+              id={`nav-${id}`}
+              onClick={() => setOpenGroup(g => (g === id ? null : id))}
+              className={`vl-sidebar-link relative w-full flex items-center gap-4 px-6 py-[.7rem] text-[.875rem] font-semibold transition-all ${
+                topTab === tab ? 'vl-sidebar-active text-accent' : 'text-dim hover:bg-subtle'
+              }`}
             >
-              <Package className="w-5 h-5 shrink-0" />
-              <span className="flex-1 text-left">Quản lý vật tư thiết bị điện</span>
-              <ChevronDown className={`w-4 h-4 text-faint transition-transform duration-300 ${isAssetExpanded ? 'rotate-180' : ''}`} />
+              <Icon className="w-5 h-5 shrink-0" />
+              <span className="flex-1 text-left">{label}</span>
+              <ChevronDown className={`w-4 h-4 text-faint transition-transform duration-300 ${openGroup === id ? 'rotate-180' : ''}`} />
             </button>
             <AnimatePresence initial={false}>
-              {isAssetExpanded && (
+              {openGroup === id && (
                 <motion.ul
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: 'auto', opacity: 1 }}
@@ -89,24 +93,24 @@ export default function MaterialDashboard() {
                   transition={{ duration: 0.22 }}
                   className="overflow-hidden list-none px-0"
                 >
-                  {NAV.map(n => (
-                    <li key={n.id}>
-                      <button
-                        id={`nav-${n.id}-sub`}
-                        onClick={() => { setTopTab(n.id); onNavigate?.(); }}
-                        className={`w-full text-left flex items-center gap-2 px-9 py-[.7rem] text-[.78rem] font-medium tracking-wide transition-all hover:translate-x-1 ${
-                          topTab === n.id ? 'text-accent' : 'text-soft hover:text-dim'
-                        }`}
-                      >
-                        <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0 opacity-50" />
-                        <span className="flex-1">{n.label}</span>
-                      </button>
-                    </li>
-                  ))}
+                  <li>
+                    <button
+                      id={`nav-${tab}-sub`}
+                      onClick={() => { setTopTab(tab); onNavigate?.(); }}
+                      className={`w-full text-left flex items-center gap-2 px-9 py-[.7rem] text-[.78rem] font-medium tracking-wide transition-all hover:translate-x-1 ${
+                        topTab === tab ? 'text-accent' : 'text-soft hover:text-dim'
+                      }`}
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0 opacity-50" />
+                      <span className="flex-1">{TAB_LABEL[tab]}</span>
+                      {isNew && <span className="text-[10px] font-black text-red-500 shrink-0 uppercase tracking-wide">New</span>}
+                    </button>
+                  </li>
                 </motion.ul>
               )}
             </AnimatePresence>
           </li>
+          ))}
         </ul>
       </nav>
     </div>

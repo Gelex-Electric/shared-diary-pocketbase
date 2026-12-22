@@ -1,5 +1,5 @@
 /**
- * Màn "Quản lý chung" — cây ĐƠN VỊ theo DỮ LIỆU THẬT trong PocketBase:
+ * Màn "Tra cứu điểm đo & công tơ" — cây ĐƠN VỊ theo DỮ LIỆU THẬT trong PocketBase:
  *
  *   KCN (dm_zone)
  *    └── Lộ đường dây (dm_line)
@@ -39,7 +39,8 @@ import { isAbortError, pbErrorMessage } from '../../lib/dm/repo';
 import { freshCatalog, getCatalog, useCatalogSync } from '../../lib/dm/catalogStore';
 import type { CatalogData } from '../../lib/dm/repo';
 import type { Line, Point, Station, Zone } from '../../lib/dm/types';
-import { isHeadPoint } from '../../lib/dm/pointScope';
+import { isHeadPoint, pointZoneId } from '../../lib/dm/pointScope';
+import { useScopeAreas, type Scope } from '../../lib/scope';
 import { kcnColorOf } from '../../lib/kcnColors';
 import { PointBadgeIcon, StatusIcon } from './pointIcons';
 import { TreeDetail } from './TreeDetail';
@@ -85,8 +86,30 @@ function Count({ n, label, hex }: { n: number; label: string; hex: string }) {
   );
 }
 
-export default function DataTree() {
-  const [data, setData] = useState<CatalogData | null>(null);
+/**
+ * Thu danh mục về các KCN được xem. Điểm đo tính KCN theo TRẠM/LỘ (`pointZoneId`); khách khai ở
+ * KCN khác mà có điểm đo trong phạm vi thì vẫn giữ, không thì điểm đo đó hiện "chưa có khách".
+ * `devices`/`assets` giữ nguyên: chỉ hiện qua điểm đo đang chọn.
+ */
+function catalogInAreas(d: CatalogData, areas: string[]): CatalogData {
+  const zones = d.zones.filter(z => areas.includes(z.name));
+  const ids = new Set(zones.map(z => z.id));
+  const stationById = new Map(d.stations.map(s => [s.id, s]));
+  const points = d.points.filter(p => ids.has(pointZoneId(p, stationById, d.lines) ?? ''));
+  const owners = new Set(points.map(p => p.customer));
+  return {
+    ...d, zones, points,
+    lines: d.lines.filter(l => ids.has(l.zone)),
+    stations: d.stations.filter(s => ids.has(s.zone)),
+    customers: d.customers.filter(c => ids.has(c.zone ?? '') || owners.has(c.id)),
+  };
+}
+
+export default function DataTree({ scope = 'vanphong' }: { scope?: Scope }) {
+  const { areas, isOffice } = useScopeAreas(scope);
+  /** Danh mục đầy đủ; màn hình chỉ dùng `data` đã thu theo phạm vi của khối. */
+  const [all, setData] = useState<CatalogData | null>(null);
+  const data = useMemo(() => (all && !isOffice ? catalogInAreas(all, areas) : all), [all, isOffice, areas]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
@@ -373,7 +396,9 @@ export default function DataTree() {
           <Building2 className="mx-auto h-10 w-10 text-faint" />
           <p className="mt-3 text-[15px] font-bold text-dim">Chưa có dữ liệu để vẽ cây</p>
           <p className="mt-1 text-[13px] text-faint">
-            Vào mục <b>Quản lý chung</b> khai khu công nghiệp, trạm và khách hàng trước.
+            {isOffice
+              ? <>Vào mục <b>Quản lý chung</b> khai khu công nghiệp, trạm và khách hàng trước.</>
+              : 'Khối Kinh Doanh chưa khai trạm và điểm đo cho khu công nghiệp của bạn.'}
           </p>
         </div>
       ) : (

@@ -1,5 +1,5 @@
 /**
- * Card chi tiết của màn "Quản lý chung" — hiện thông tin của phần tử vừa bấm
+ * Card chi tiết của màn "Tra cứu điểm đo & công tơ" — hiện thông tin của phần tử vừa bấm
  * bên sơ đồ cây (user chốt 25/08/2026).
  *
  *   KCN     → tổng số trạm, tổng số điểm đo, phân bố trạng thái điểm đo

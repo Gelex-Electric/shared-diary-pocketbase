@@ -5,6 +5,7 @@ import {
   Activity, FileSignature, FileText, LayoutDashboard, Bell, ListTodo,
 } from 'lucide-react';
 import SupplyTasks from './dm/SupplyTasks';
+import GeneralManagement, { POINT_TREE_LABEL } from './dm/GeneralManagement';
 import WorkTasks from './tasks/WorkTasks';
 import { useSupplyTasks } from './dm/useSupplyTasks';
 import { NewUpdate } from '../types';
@@ -32,7 +33,7 @@ import { ALERT_KINDS } from '../lib/alerts';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import ThemeToggle from './ui/ThemeToggle';
 
-type Tab = 'summary' | 'alerts' | 'tou' | 'journal' | 'outage' | 'handover-record' | 'billconfirm' | 'debt' | 'qlvh' | 'hes' | 'opchart' | 'loss' | 'sld' | 'work' | 'later';
+type Tab = 'summary' | 'alerts' | 'tou' | 'journal' | 'outage' | 'handover-record' | 'billconfirm' | 'debt' | 'qlvh' | 'dm-general' | 'hes' | 'opchart' | 'loss' | 'sld' | 'work' | 'later';
 
 const TAB_LABEL: Record<Tab, string> = {
   summary:   'Dashboard',
@@ -44,6 +45,7 @@ const TAB_LABEL: Record<Tab, string> = {
   billconfirm: 'Biên bản xác nhận chỉ số',
   debt:        'Công nợ khách hàng',
   qlvh:        'Quản lý vận hành',
+  'dm-general': POINT_TREE_LABEL,
   hes:       'Lấy chỉ số HES',
   opchart:   'Đồ thị điện áp & công suất',
   loss:      'Tổn thất tính toán',
@@ -53,7 +55,7 @@ const TAB_LABEL: Record<Tab, string> = {
 };
 
 /** Các tab con thuộc nhóm "Thông số vận hành". Bỏ 'loss' khi tổn thất tạm dừng. */
-const OPERATING_TABS: Tab[] = (['hes', 'opchart', 'loss', 'sld'] as Tab[])
+const OPERATING_TABS: Tab[] = (['dm-general', 'hes', 'opchart', 'loss', 'sld'] as Tab[])
   .filter(t => !(LOSS_DISABLED && t === 'loss'));
 /** Các tab con thuộc nhóm "Hồ sơ vận hành". */
 const JOURNAL_TABS: Tab[] = ['journal', 'outage', 'handover-record', 'billconfirm', 'debt'];
@@ -358,6 +360,19 @@ export default function Dashboard() {
                 >
                   <motion.li variants={subItemV}>
                     <button
+                      id="nav-dm-general-sub"
+                      onClick={() => { setTopTab('dm-general'); onNavigate?.(); }}
+                      className={`w-full text-left flex items-center gap-2 px-9 py-[.7rem] text-[.78rem] font-medium tracking-wide transition-all hover:translate-x-1 ${
+                        topTab === 'dm-general' ? 'text-accent' : 'text-soft hover:text-dim'
+                      }`}
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0 opacity-50" />
+                      <span className="flex-1">{POINT_TREE_LABEL}</span>
+                      <span className="text-[10px] font-black text-red-500 shrink-0 uppercase tracking-wide">New</span>
+                    </button>
+                  </motion.li>
+                  <motion.li variants={subItemV}>
+                    <button
                       id="nav-hes-sub"
                       onClick={() => { setTopTab('hes'); onNavigate?.(); }}
                       className={`w-full text-left flex items-center gap-2 px-9 py-[.7rem] text-[.78rem] font-medium tracking-wide transition-all hover:translate-x-1 ${
@@ -640,6 +655,8 @@ export default function Dashboard() {
             <ErrorBoundary key={topTab}>
             {topTab === 'summary' ? (
               <SummaryDashboard onOpenTasks={() => setTopTab('work')} />
+            ) : topTab === 'dm-general' ? (
+              <GeneralManagement scope="doi" />
             ) : topTab === 'hes' ? (
               <HesReadingManager />
             ) : topTab === 'opchart' ? (
