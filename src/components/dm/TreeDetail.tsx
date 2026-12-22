@@ -521,7 +521,7 @@ export function TreeDetail({ sel, d, onClose }: {
           : point ? <PointDetail point={point} d={d!} />
             : (
               <p className="py-10 text-center text-[13px] italic text-faint">
-                Bản ghi vừa chọn không còn nữa — bấm "Nạp lại" để cập nhật cây.
+                Bản ghi vừa chọn không còn nữa — bấm "Tải lại" để cập nhật cây.
               </p>
             )}
     </div>

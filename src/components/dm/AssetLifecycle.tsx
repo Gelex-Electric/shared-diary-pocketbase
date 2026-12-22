@@ -122,7 +122,7 @@ export default function AssetLifecycle({ scope: _scope = 'vanphong' }: { scope?:
   /** Nhóm cảnh báo đang mở ở tab Rà soát. Mở sẵn nhóm phụ trừ vì nó nặng nhất. */
   const [openSection, setOpenSection] = useState('sub');
 
-  /** `force`: nút Nạp lại — đọc mới từ máy chủ; còn lại lấy từ kho chung. */
+  /** `force`: nút Tải lại — đọc mới từ máy chủ; còn lại lấy từ kho chung. */
   const load = async (force = false) => {
     setLoading(true);
     try {
@@ -293,7 +293,7 @@ export default function AssetLifecycle({ scope: _scope = 'vanphong' }: { scope?:
         <button onClick={() => void load(true)} disabled={loading}
           className="vl-btn vl-btn-secondary flex items-center gap-2">
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-          Nạp lại
+          Tải lại
         </button>
       </div>
 

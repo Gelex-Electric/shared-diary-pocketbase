@@ -67,7 +67,7 @@ export default function HangPoints({ scope = 'doi', onChanged }: {
   const [search, setSearch] = useState('');
   const [zone, setZone] = useState('');
 
-  /** `force`: nút Nạp lại — đọc mới từ máy chủ; còn lại lấy từ kho chung. */
+  /** `force`: nút Tải lại — đọc mới từ máy chủ; còn lại lấy từ kho chung. */
   const load = async (force = false) => {
     setLoading(true);
     try { setD(await (force ? freshCatalog() : getCatalog())); setEdits({}); setOffs({}); } catch (e) {
@@ -188,7 +188,7 @@ export default function HangPoints({ scope = 'doi', onChanged }: {
     const cur = await freshCatalog(['points', 'assets', 'devices']);
     const plan = planAttach(fresh, p.id, cur);
     const blocked = plan.blocks.filter(b => fresh.some(x => b.startsWith(x.serial)));
-    if (blocked.length) { toast.error('Chưa ghi được', `${blocked.join('. ')}. Bấm Nạp lại.`); return; }
+    if (blocked.length) { toast.error('Chưa ghi được', `${blocked.join('. ')}. Bấm Tải lại.`); return; }
     /** Hoán đổi: dòng đổi sang thiết bị dự kiến của điểm đo kia, cùng loại và cùng tỷ số ⇒ thiết bị đề xuất sang bên đó. */
     const swaps = rs.flatMap(r => {
       const own = r.asset ? devOfAsset(r.asset) : undefined;
@@ -285,7 +285,7 @@ export default function HangPoints({ scope = 'doi', onChanged }: {
           </div>
           <button onClick={() => void load(true)} disabled={loading}
             className="vl-btn vl-btn-secondary flex items-center gap-2">
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Nạp lại
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Tải lại
           </button>
         </div>
       </div>

@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { toast } from '../lib/toast';
 
 /** Tab đích để điều hướng khi nhấn "Xem ngay" — khớp với type Tab trong Dashboard */
-export type UpdateTab = 'summary' | 'alerts' | 'journal' | 'hes' | 'outage' | 'opchart' | 'loss' | 'sld' | 'later';
+export type UpdateTab = 'summary' | 'alerts' | 'journal' | 'hes' | 'outage' | 'opchart' | 'loss' | 'sld';
 
 /** Đường dẫn tài liệu hướng dẫn sử dụng (mở khi đóng thông báo) */
 const GUIDE_URL = '/document.pdf';
@@ -46,7 +46,7 @@ const UPDATES: UpdateItem[] = [
     title: 'Chỉ số công tơ: hai cách tra thay cho "Số liệu đã chốt"',
     desc: '"Chỉ số theo hóa đơn" tra theo tháng, lấy từ dữ liệu hóa đơn — nguồn chuẩn cho đầu kỳ và cuối kỳ. "Chỉ số trong 30 ngày" tra theo ngày và giờ, chi tiết tới từng 30 phút. Hai bảng dùng chung bộ cột: số công tơ, khách hàng, HSN, đầu kỳ, cuối kỳ, tổng và các biểu.',
     tag: 'Mới',
-    link: { tab: 'hes', label: 'Mở Lấy chỉ số HES' },
+    link: { tab: 'hes', label: 'Mở Lấy chỉ số từ HES' },
   },
   {
     title: 'Phát hiện chỉ số chạy lùi chính xác hơn',

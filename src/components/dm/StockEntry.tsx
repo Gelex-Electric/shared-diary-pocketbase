@@ -88,7 +88,7 @@ export default function StockEntry() {
   /** Các thiết bị đang tích chọn — để gắn cả bộ vào một điểm đo một lượt. */
   const [picked, setPicked] = useState<Set<string>>(new Set());
 
-  /** `force`: nút Nạp lại — đọc mới từ máy chủ; còn lại lấy từ kho chung. */
+  /** `force`: nút Tải lại — đọc mới từ máy chủ; còn lại lấy từ kho chung. */
   const load = async (force = false) => {
     setLoading(true);
     try { setD(await (force ? freshCatalog() : getCatalog())); } catch (e) {
@@ -335,7 +335,7 @@ export default function StockEntry() {
           <button onClick={() => void load(true)} disabled={loading}
             className="vl-btn vl-btn-secondary flex items-center gap-2">
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-            Nạp lại
+            Tải lại
           </button>
           {/* MỘT nút cho cả thêm lẻ lẫn nhập lô (dán Excel) — 28/09/2026. */}
           <button onClick={openAddMany}

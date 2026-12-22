@@ -49,7 +49,7 @@ export function usePmaxDaily() {
     let mounted = true;
     loadPmaxDaily()
       .then(r => { if (mounted) { setRows(r); setLoading(false); } })
-      .catch(e => { if (mounted) { setError(e?.message || 'Không tải được pmax_daily.csv'); setLoading(false); } });
+      .catch(e => { if (mounted) { setError(e?.message || 'Không tải được số liệu công suất hằng ngày'); setLoading(false); } });
     return () => { mounted = false; };
   }, []);
   return { rows, loading, error };

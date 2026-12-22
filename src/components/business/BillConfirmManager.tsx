@@ -269,12 +269,12 @@ export default function BillConfirmManager({ readOnly = false, onOpenDebt }: {
       if (data?.TOKEN) {
         const updated = await pb.collection('AccountHes').update(hesAccount.id, { Token: data.TOKEN });
         setHesAccount(updated as any);
-        showToast('Lấy Token thành công!', 'success');
+        showToast('Đã lấy mã truy cập HES', 'success');
       } else {
-        throw new Error('Không nhận được Token');
+        throw new Error('HES không trả mã truy cập');
       }
     } catch (err: any) {
-      showToast('Lỗi lấy Token: ' + err.message, 'error');
+      showToast('Lỗi lấy mã truy cập HES: ' + err.message, 'error');
     } finally {
       setIsGettingToken(false);
     }
@@ -413,7 +413,7 @@ export default function BillConfirmManager({ readOnly = false, onOpenDebt }: {
      sẽ khớp nhầm 00:00. Luôn gọi API kể cả khi đã có NKy (ghi đè). ── */
   const syncNKyTimes = async () => {
     const token = hesAccount?.Token;
-    if (!token) { showToast('Chưa có Token HES — hãy bấm "Lấy Token" trước.', 'error'); return; }
+    if (!token) { showToast('Chưa có mã truy cập HES — hãy bấm "Lấy mã" trước.', 'error'); return; }
     // B1: chỉ đồng bộ các công tơ đã được tích chọn
     const targets = mergedRows.filter(row => selectedIds.has(row.key));
     if (targets.length === 0) { showToast('Hãy tích chọn công tơ cần đồng bộ trước.', 'warning'); return; }
@@ -461,7 +461,7 @@ export default function BillConfirmManager({ readOnly = false, onOpenDebt }: {
       await loadRecords(monthFilterDate);
 
       if (targets.length > 0 && updated === 0) {
-        showToast(`Không công tơ nào lấy được dữ liệu — Token HES có thể đã hết hạn, hãy bấm "Lấy Token" lại.`, 'error');
+        showToast(`Không công tơ nào lấy được dữ liệu — mã truy cập HES có thể đã hết hạn, hãy bấm "Lấy mã" lại.`, 'error');
       } else {
         showToast(`Đồng bộ xong: ${updated} cập nhật, ${notFound} không khớp dữ liệu`, 'success');
       }
@@ -585,7 +585,7 @@ export default function BillConfirmManager({ readOnly = false, onOpenDebt }: {
             <Search className="w-4 h-4 text-faint absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Tìm khách hàng, SCT..."
+              placeholder="Tìm khách hàng, số công tơ..."
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="pl-10 pr-4 py-2 border border-[var(--border)] bg-surface rounded text-dim text-sm focus:outline-none focus:ring-1 focus:ring-accent w-full sm:w-[260px]"
@@ -605,11 +605,11 @@ export default function BillConfirmManager({ readOnly = false, onOpenDebt }: {
           <button
             onClick={getToken}
             disabled={isGettingToken || !hesAccount}
-            title={hesAccount?.Token ? `Token: ${hesAccount.Token.slice(0, 16)}…` : 'Chưa có token'}
+            title={hesAccount?.Token ? `Mã truy cập HES: ${hesAccount.Token.slice(0, 16)}…` : 'Chưa có mã truy cập HES'}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-soft border border-[var(--border)] hover:bg-subtle transition-colors disabled:opacity-75"
           >
             {isGettingToken ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <CreditCard className="w-3.5 h-3.5" />}
-            {isGettingToken ? 'Đang lấy...' : 'Lấy Token'}
+            {isGettingToken ? 'Đang lấy...' : 'Lấy mã'}
           </button>
           <button
             onClick={syncNKyTimes}

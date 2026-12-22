@@ -869,7 +869,7 @@ export default function PowerOutageManager() {
               <div className="px-6 py-4 border-t border-[var(--border)] flex justify-end gap-3 bg-subtle/50 shrink-0">
                 <button onClick={() => void requestClose()} disabled={isSaving}
                   className="vl-btn vl-btn-secondary px-6 py-2.5 font-bold disabled:opacity-75">
-                  Hủy bỏ
+                  Hủy
                 </button>
                 <button onClick={saveNotice} disabled={isSaving}
                   className="vl-btn vl-btn-primary px-6 py-2.5 font-bold shadow-lg shadow-blue-600/20 disabled:opacity-75 flex items-center gap-2">

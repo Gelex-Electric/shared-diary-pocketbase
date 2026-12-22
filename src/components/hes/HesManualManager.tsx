@@ -52,9 +52,9 @@ export default function HesManualManager({ scope = 'doi' }: { scope?: Scope }) {
       <div className="flex items-center justify-between px-4 py-3 bg-surface rounded-xl border border-[var(--border)] shadow-sm">
         <div className="flex items-center gap-2 text-sm text-soft">
           <Zap className="w-4 h-4 text-accent" />
-          <span>Token HES:</span>
+          <span>Mã truy cập HES:</span>
           <span className={`font-mono text-xs px-2 py-0.5 rounded ${hesAccount?.Token ? 'bg-[var(--success-soft)] text-ok' : 'bg-[var(--danger-soft)] text-red-500'}`}>
-            {hesAccount?.Token ? hesAccount.Token.slice(0, 20) + '…' : 'Chưa có token'}
+            {hesAccount?.Token ? hesAccount.Token.slice(0, 20) + '…' : 'Chưa có mã'}
           </span>
         </div>
         <button
@@ -65,7 +65,7 @@ export default function HesManualManager({ scope = 'doi' }: { scope?: Scope }) {
           {isGettingToken
             ? <RefreshCw className="w-3.5 h-3.5 animate-spin" />
             : <CreditCard className="w-3.5 h-3.5" />}
-          {isGettingToken ? 'Đang lấy...' : 'Lấy Token'}
+          {isGettingToken ? 'Đang lấy...' : 'Lấy mã'}
         </button>
       </div>
 

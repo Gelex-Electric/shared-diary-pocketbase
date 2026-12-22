@@ -130,7 +130,7 @@ export default function HesInvoiceManager({ scope = 'doi' }: { scope?: Scope }) 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 bg-surface rounded-xl border border-[var(--border)] shadow-sm">
         <div className="flex items-center gap-2 text-sm text-soft">
           <FileText className="w-4 h-4 text-accent" />
-          <span>Nguồn: chỉ số trên hóa đơn (PocketBase) — số liệu có giá trị pháp lý</span>
+          <span>Nguồn: chỉ số trên hóa đơn — số liệu có giá trị pháp lý</span>
         </div>
         <button onClick={reload} disabled={isLoading} className="vl-btn vl-btn-secondary vl-btn-sm gap-1.5 disabled:opacity-75">
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />

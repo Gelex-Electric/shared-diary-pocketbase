@@ -766,7 +766,7 @@ export default function ContractDialog({
 
               {/* Footer */}
               <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-[var(--border)] bg-subtle/40 shrink-0">
-                <button onClick={() => void requestClose()} className="vl-btn vl-btn-secondary" type="button">Huỷ</button>
+                <button onClick={() => void requestClose()} className="vl-btn vl-btn-secondary" type="button">Hủy</button>
                 <button onClick={save} disabled={saving || loading} className="vl-btn vl-btn-primary" type="button">
                   {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : null}
                   {contractId ? 'Lưu thay đổi' : 'Thêm hợp đồng'}

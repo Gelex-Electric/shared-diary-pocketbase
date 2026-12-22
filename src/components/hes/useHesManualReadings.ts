@@ -109,12 +109,12 @@ export function useHesManualReadings({
       if (data?.TOKEN) {
         const updated = await pb.collection('AccountHes').update(hesAccount.id, { Token: data.TOKEN });
         setHesAccount(updated as any);
-        showToast('Lấy Token thành công!', 'success');
+        showToast('Đã lấy mã truy cập HES', 'success');
       } else {
-        throw new Error('Không nhận được Token');
+        throw new Error('HES không trả mã truy cập');
       }
     } catch (err: any) {
-      showToast('Lỗi lấy Token: ' + err.message, 'error');
+      showToast('Lỗi lấy mã truy cập HES: ' + err.message, 'error');
     } finally {
       setIsGettingToken(false);
     }
@@ -211,7 +211,7 @@ export function useHesManualReadings({
           if (res1.ok) {
             const data1 = await res1.json();
             if (!Array.isArray(data1) && (data1 as any)?.MESSAGE === 'invalid token') {
-              throw new Error('Token HES hết hạn');
+              throw new Error('Mã truy cập HES hết hạn');
             }
             record = pickNearest(data1);
           }
@@ -250,14 +250,14 @@ export function useHesManualReadings({
           }));
 
         } catch (err: any) {
-          if (err.message === 'Token HES hết hạn') {
-            showToast('Token HES hết hạn — vui lòng lấy token mới', 'error');
+          if (err.message === 'Mã truy cập HES hết hạn') {
+            showToast('Mã truy cập HES hết hạn — hãy bấm "Lấy mã"', 'error');
             setSections(prev => prev.map(s => {
               if (s.id !== sectionId) return s;
               const updated = { ...s.readings };
               meters.forEach(m => {
                 if (updated[m.MeterNo]?.status === 'loading')
-                  updated[m.MeterNo] = { ...updated[m.MeterNo], status: 'error', errorMsg: 'Token hết hạn' };
+                  updated[m.MeterNo] = { ...updated[m.MeterNo], status: 'error', errorMsg: 'Mã hết hạn' };
               });
               return { ...s, readings: updated };
             }));

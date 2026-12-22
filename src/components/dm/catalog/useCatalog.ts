@@ -492,7 +492,7 @@ export function useCatalog({ scope: _scope = 'vanphong', tabs, initialTab }: {
   const del = async (label: string, fn: () => Promise<unknown>, warn?: string) => {
     const ok = await confirm({
       title: `Xóa ${label}?`,
-      message: warn ?? 'Bản ghi bị xóa khỏi PocketBase và không khôi phục được.',
+      message: warn ?? 'Bản ghi bị xóa hẳn và không khôi phục được.',
       confirmLabel: 'Xóa', variant: 'danger',
     });
     if (!ok) return;

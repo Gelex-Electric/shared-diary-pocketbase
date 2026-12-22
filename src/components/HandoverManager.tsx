@@ -137,7 +137,7 @@ export default function HandoverManager() {
   }, [loadLogs]);
 
   // Nhân sự trực KHÔNG nhập ở đây: tra lịch trực tháng theo khu vực/ngày/ca rồi điền + khoá
-  // 4 ô (user chốt 06/10/2026). Muốn đổi người → sửa ở tab "Tạo ca trực tháng".
+  // 4 ô (user chốt 06/10/2026). Muốn đổi người → sửa ở tab "Lịch trực tháng".
   useEffect(() => {
     if (!isModalOpen || !formData.area || !/^\d{4}-\d{2}-\d{2}$/.test(formData.startDate) || !formData.shift) return;
     let cancelled = false;
@@ -273,7 +273,7 @@ export default function HandoverManager() {
   const saveLog = async () => {
     if (isSaving) return;
     if (!rosterSlot) {
-      notify.warning('Chưa có lịch trực tháng', 'Ca này chưa có trong lịch trực tháng — tạo ở tab "Tạo ca trực tháng" trước.');
+      notify.warning('Chưa có lịch trực tháng', 'Ca này chưa có trong lịch trực tháng — tạo ở tab "Lịch trực tháng" trước.');
       return;
     }
     // Độ dài ca: giờ ca + làm thêm ≤ 12 giờ/ngày (BLLĐ 2019 Điều 107; TT 75/2026/TT-BCT Điều 4.1, 5.2)
@@ -355,14 +355,14 @@ export default function HandoverManager() {
         `${formData.shift} · ${formData.startDate.split('-').reverse().join('/')} · ${formData.area}`);
     } catch (err) {
       console.error('Save log error:', err);
-      notify.error('Lỗi', 'Lỗi khi lưu lịch trực. Vui lòng thử lại.');
+      notify.error('Lỗi', 'Lỗi khi lưu nhật ký ca. Vui lòng thử lại.');
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    const ok = await confirm({ title: 'Xóa lịch trực?', message: 'Lịch trực này sẽ bị xóa vĩnh viễn và không thể khôi phục.', confirmLabel: 'Xóa', variant: 'danger' });
+    const ok = await confirm({ title: 'Xóa nhật ký ca?', message: 'Nhật ký ca này sẽ bị xóa vĩnh viễn và không thể khôi phục.', confirmLabel: 'Xóa', variant: 'danger' });
     if (!ok) return;
     try {
       await pb.collection('handovers').delete(id);
@@ -594,7 +594,7 @@ export default function HandoverManager() {
             </div>
             <h1 className="text-2xl font-black text-ink tracking-tight uppercase">Sổ nhật ký điện tử</h1>
           </div>
-          <p className="text-sm text-soft max-w-2xl">Quản lý lịch trực và tình hình vận hành</p>
+          <p className="text-sm text-soft max-w-2xl">Ghi công việc trong từng ca và tình hình vận hành</p>
           {!isLoading && logs.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 mt-3">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-soft bg-surface border border-[var(--border)] px-2.5 py-1 rounded shadow-xs">
@@ -625,7 +625,7 @@ export default function HandoverManager() {
             onClick={startAddLog}
             className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold text-white bg-accent hover:bg-[var(--accent-hover)] shadow-sm transition-all shrink-0"
           >
-            <Plus className="w-4 h-4" /> Tạo lịch trực
+            <Plus className="w-4 h-4" /> Ghi nhật ký ca
           </button>
         </div>
       </div>
@@ -654,7 +654,7 @@ export default function HandoverManager() {
                       <ClipboardList className="w-6 h-6 text-white" />
                     </div>
                     <div>
-                      <h3 className="text-xl font-bold text-ink">{editingLogId ? 'Sửa lịch trực' : 'Tạo lịch trực mới'}</h3>
+                      <h3 className="text-xl font-bold text-ink">{editingLogId ? 'Sửa nhật ký ca' : 'Ghi nhật ký ca'}</h3>
                       <p className="text-soft text-xs mt-0.5">Vui lòng điền đầy đủ thông tin vận hành trong ca</p>
                     </div>
                   </div>
@@ -798,12 +798,12 @@ export default function HandoverManager() {
                   <div className="bg-subtle p-6 rounded-lg border border-[var(--border)] space-y-6">
                     <div className="flex items-center justify-between">
                       <h4 className="font-bold text-ink flex items-center gap-2"><Users className="w-5 h-5 text-blue-600" /> Nhân sự trực</h4>
-                      <span className="text-xs text-faint">Theo lịch trực tháng — sửa ở tab "Tạo ca trực tháng"</span>
+                      <span className="text-xs text-faint">Theo lịch trực tháng — sửa ở tab "Lịch trực tháng"</span>
                     </div>
                     {rosterSlot === null && (
                       <div className="vl-alert vl-alert-light-warning text-sm">
                         Chưa có lịch trực tháng cho {formData.shift} ngày {formData.startDate.split('-').reverse().join('/')} ({formData.area}).
-                        Tạo lịch ở tab <b>"Tạo ca trực tháng"</b> trước rồi mới lưu được ca này.
+                        Tạo lịch ở tab <b>"Lịch trực tháng"</b> trước rồi mới lưu được ca này.
                       </div>
                     )}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -902,7 +902,7 @@ export default function HandoverManager() {
                     disabled={isSaving}
                     className="vl-btn vl-btn-secondary px-8 py-3 font-bold transition-all disabled:opacity-75"
                   >
-                    Hủy bỏ
+                    Hủy
                   </button>
                   <button 
                     onClick={saveLog} 
@@ -915,7 +915,7 @@ export default function HandoverManager() {
                         Đang lưu...
                       </>
                     ) : (
-                      'Lưu lịch trực'
+                      'Lưu nhật ký ca'
                     )}
                   </button>
                 </div>
@@ -948,7 +948,7 @@ export default function HandoverManager() {
                     </div>
                     <div>
                       <div className="flex items-center gap-2 flex-wrap mb-1">
-                        <h3 className="text-xl font-bold text-ink">Chi tiết lịch trực</h3>
+                        <h3 className="text-xl font-bold text-ink">Chi tiết nhật ký ca</h3>
                         {(Array.isArray(selectedLog.type_shift) ? selectedLog.type_shift : [selectedLog.type_shift || 'Bình thường']).map(ts => {
                           const cfg = TYPE_SHIFT_CONFIG[ts] ?? TYPE_SHIFT_CONFIG['Bình thường'];
                           const Icon = cfg.icon;
@@ -1125,12 +1125,12 @@ export default function HandoverManager() {
           {isLoading ? (
             <div className="vl-card flex flex-col items-center justify-center p-20 text-faint">
               <RefreshCw className="w-10 h-10 animate-spin mb-4" />
-              <p className="text-sm">Đang tải nhật ký lịch trực...</p>
+              <p className="text-sm">Đang tải nhật ký ca...</p>
             </div>
           ) : logs.length === 0 ? (
             <div className="vl-card flex flex-col items-center justify-center p-20 text-faint">
               <Calendar className="w-16 h-16 opacity-20 mb-4" />
-              <p className="text-sm font-semibold">Chưa có lịch trực nào được ghi nhận cho bộ lọc hiện tại</p>
+              <p className="text-sm font-semibold">Chưa có ca trực nào được ghi nhận cho bộ lọc hiện tại</p>
             </div>
           ) : (
             groupedLogs.map((group) => {

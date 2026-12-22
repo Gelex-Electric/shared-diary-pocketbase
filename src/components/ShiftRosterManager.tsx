@@ -1,9 +1,9 @@
 /**
- * Tab "Tạo ca trực tháng" — lập lịch trực cả tháng cho một khu vực (collection `shift_roster`,
+ * Tab "Lịch trực tháng" — lập lịch trực cả tháng cho một khu vực (collection `shift_roster`,
  * 1 bản ghi = 1 ca). Quy trình: chọn khu vực + tháng → "Phân ca tự động" (trực đội theo vòng
  * xoay `dutyRotation`, điều độ nối tiếp chu kỳ `powerRotation`) → hiệu chỉnh từng ô → "Lưu".
  * Lưu xong đồng bộ 4 tên sang các ca đã nhập trong `handovers` (user chốt 06/10/2026) để phiếu
- * in khớp lịch. Tab "Tạo lịch trực" đọc lịch này để tự điền + khoá ô nhân sự.
+ * in khớp lịch. Tab "Nhật ký ca" đọc lịch này để tự điền + khoá ô nhân sự.
  * Plan: `plans/2026-10-06-lich-truc-thang.md`.
  */
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -294,8 +294,8 @@ export default function ShiftRosterManager() {
       {confirmDialog}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-ink flex items-center gap-2"><CalendarRange className="w-6 h-6 text-blue-600" /> Tạo ca trực tháng</h2>
-          <p className="text-soft text-sm mt-1">Phân ca cả tháng, hiệu chỉnh rồi lưu — tab "Tạo lịch trực" tự điền nhân sự theo lịch này</p>
+          <h2 className="text-2xl font-bold text-ink flex items-center gap-2"><CalendarRange className="w-6 h-6 text-blue-600" /> Lịch trực tháng</h2>
+          <p className="text-soft text-sm mt-1">Phân ca cả tháng, hiệu chỉnh rồi lưu — tab "Nhật ký ca" tự điền nhân sự theo lịch này</p>
         </div>
         <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
           <Select value={area} onChange={setArea} options={areas.map(a => ({ value: a, label: a }))} className="min-w-[180px]" />

@@ -274,7 +274,7 @@ export default function CustomerPmaxTab({ customers }: Props) {
           <h2 className="text-lg font-bold text-ink">Pmax khách hàng theo tháng</h2>
           <p className="text-sm text-soft mt-1 max-w-2xl">
             Pmax của khách hàng = giá trị lớn nhất của một công tơ trong tháng
-            (không cộng dồn các điểm đo). Nguồn dữ liệu: <code>pmax_daily.csv</code>.
+            (không cộng dồn các điểm đo). Nguồn: số liệu công suất hằng ngày.
             {headMeters.length > 0 && (
               <> Điểm đo đầu nguồn <strong>{headMeters.map(m => m.line).join(', ')}</strong> đo tổng
               toàn KCN nên được <strong>tách riêng</strong>, không tính vào xếp hạng khách hàng.</>
@@ -314,7 +314,7 @@ export default function CustomerPmaxTab({ customers }: Props) {
           <EmptyState
             icon={HelpCircle}
             title="Không có dữ liệu Pmax trong tháng đã chọn"
-            hint="Chọn tháng khác, hoặc khách hàng thuộc KCN của bạn chưa có công tơ trong pmax_daily.csv."
+            hint="Chọn tháng khác, hoặc khách hàng thuộc KCN của bạn chưa có số liệu công suất hằng ngày."
           />
         </div>
       )}

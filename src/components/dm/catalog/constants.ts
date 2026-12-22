@@ -26,7 +26,7 @@ export const TABS: TabItem<CatTab>[] = [
   { id: 'point', label: 'Điểm đo', icon: Gauge, sub: 'dm_point' },
   { id: 'stock', label: 'Kho vật tư', icon: Package, sub: 'Thiết bị · vòng đời' },
   { id: 'supply', label: 'Gắn vật tư dự kiến', icon: PackageCheck, sub: 'Gắn số No vào nhu cầu' },
-  { id: 'lifecycle', label: 'Rà soát', icon: History, sub: 'Đối chiếu hóa đơn' },
+  { id: 'lifecycle', label: 'Vòng đời vật tư', icon: History, sub: 'Đối chiếu hóa đơn' },
 ];
 
 /** Tiêu đề + nút Thêm của từng tab KHAI BÁO; tab `lifecycle` không có (chỉ tra cứu). */

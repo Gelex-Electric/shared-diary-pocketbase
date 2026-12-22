@@ -127,7 +127,7 @@ export default function DataTree({ scope = 'vanphong' }: { scope?: Scope }) {
   const isSel = (kind: NonNullable<Sel>['kind'], id: string) =>
     sel?.kind === kind && sel.id === id;
 
-  /** `force`: nút Nạp lại — đọc mới từ máy chủ; còn lại lấy từ kho chung. */
+  /** `force`: nút Tải lại — đọc mới từ máy chủ; còn lại lấy từ kho chung. */
   const load = async (force = false) => {
     setLoading(true);
     setError('');
@@ -374,7 +374,7 @@ export default function DataTree({ scope = 'vanphong' }: { scope?: Scope }) {
         </button>
         <button onClick={() => void load(true)} className="vl-btn vl-btn-secondary vl-btn-sm" disabled={loading}>
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>Nạp lại</span>
+          <span>Tải lại</span>
         </button>
       </div>
 

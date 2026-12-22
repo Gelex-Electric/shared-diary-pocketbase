@@ -48,6 +48,9 @@ const fmtDay = (d: string | undefined) => {
   return m ? `${m[3]}/${m[2]}` : (d || '—');
 };
 
+/** Tiêu đề/mô tả do script ghi sẵn ngày kiểu 2026-12-21 → 21/12/2026. Chỉ đổi lúc hiện. */
+const viDates = (s: string) => (s ?? '').replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, '$3/$2/$1');
+
 function RegressTable({ rows, fallbackDay }: { rows: AlertDetail[]; fallbackDay: string }) {
   const groups = groupByZone(rows);
   const total = totalOf(rows);
@@ -283,14 +286,14 @@ export function AlertList({ items, loading, empty, onChanged }: {
 
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-sm font-bold text-ink">{it.title}</span>
+                <span className="text-sm font-bold text-ink">{viDates(it.title)}</span>
                 {it.resolved && (
                   <span className="rounded-full bg-[var(--success)] px-1.5 py-0.5 text-[11px] font-black text-white">
                     ĐÃ XỬ LÝ
                   </span>
                 )}
               </div>
-              <p className="mt-0.5 text-[13px] leading-relaxed text-soft break-words">{summary}</p>
+              <p className="mt-0.5 text-[13px] leading-relaxed text-soft break-words">{viDates(summary)}</p>
               <div className="mt-1 flex items-center gap-3 flex-wrap text-[11px] text-faint">
                 <span className="font-mono">{fmtWhen(it.created)}</span>
                 {/* Rỗng = trải nhiều KCN. Nói thẳng, đừng để người đọc đoán. */}

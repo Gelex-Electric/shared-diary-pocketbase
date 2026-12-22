@@ -95,7 +95,7 @@ export function RichTextEditor({ value, onChange, placeholder }: {
             <input autoFocus value={url} onChange={e => setUrl(e.target.value)} onKeyDown={onLinkKey}
               placeholder="https://…" className="vl-richtext-url" />
             <button type="button" title="Chèn" aria-label="Chèn" onClick={applyLink} className="vl-btn vl-btn-primary vl-btn-sm"><Check className="w-4 h-4" /></button>
-            <button type="button" title="Huỷ" aria-label="Huỷ" onClick={() => setLinking(false)} className="vl-btn vl-btn-secondary vl-btn-sm"><X className="w-4 h-4" /></button>
+            <button type="button" title="Hủy" aria-label="Hủy" onClick={() => setLinking(false)} className="vl-btn vl-btn-secondary vl-btn-sm"><X className="w-4 h-4" /></button>
           </div>
         )}
       </div>

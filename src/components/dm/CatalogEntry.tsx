@@ -68,7 +68,7 @@ export default function CatalogEntry({ scope: _scope = 'vanphong', tabs, initial
       {dialog}
 
       {/* ---------- Đầu trang: tiêu đề + hành động ---------- */}
-      {/* Tab Vòng đời tự mang tiêu đề và nút Nạp lại riêng, và không có gì để
+      {/* Tab Vòng đời tự mang tiêu đề và nút Tải lại riêng, và không có gì để
           "Thêm" — nên ẩn hẳn thanh này thay vì hiện một thanh nửa vời. */}
       {tab !== 'lifecycle' && tab !== 'stock' && tab !== 'supply' && (
       <div className="mb-2 flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
@@ -93,7 +93,7 @@ export default function CatalogEntry({ scope: _scope = 'vanphong', tabs, initial
           )}
           <button onClick={() => void load(true)} disabled={loading} className="vl-btn vl-btn-secondary flex items-center gap-2">
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-            Nạp lại
+            Tải lại
           </button>
           {tab === 'customer' && (
             <button onClick={auditLowName} disabled={loading || !d}

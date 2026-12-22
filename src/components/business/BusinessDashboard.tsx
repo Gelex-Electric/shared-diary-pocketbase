@@ -39,7 +39,7 @@ type Tab =
   | 'qlvh';
 
 const TAB_LABEL: Record<Tab, string> = {
-  summary:         'Dashboard',
+  summary:         'Tổng hợp',
   work:            'Giao việc',
   tasks:           'Treo tháo',
   alerts:          'Cảnh báo',
@@ -49,13 +49,13 @@ const TAB_LABEL: Record<Tab, string> = {
   'customer-debt': 'Công nợ khách hàng',
   customers:       'Khách hàng',
   'invoice-export': 'Xuất dữ liệu',
-  hes:             'Lấy chỉ số HES',
+  hes:             'Lấy chỉ số từ HES',
   opchart:         'Đồ thị điện áp & công suất',
   loss:            'Tổn thất tính toán',
   sld:             'Sơ đồ một sợi',
   'dm-general':    POINT_TREE_LABEL,
   'dm-catalog':    'Quản lý chung',
-  qlvh:            'Quản lý vận hành',
+  qlvh:            'Hợp đồng quản lý vận hành',
 };
 
 /** Các tab con thuộc nhóm "Hồ sơ kinh doanh". */
@@ -284,7 +284,7 @@ export default function BusinessDashboard() {
                       }`}
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0 opacity-50" />
-                      <span className="flex-1">Quản lý vận hành</span>
+                      <span className="flex-1">Hợp đồng quản lý vận hành</span>
                       <span className="text-[11px] font-black text-red-500 shrink-0 uppercase tracking-wide">New</span>
                     </button>
                   </li>

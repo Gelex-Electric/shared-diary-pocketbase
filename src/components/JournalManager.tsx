@@ -10,8 +10,8 @@ import CrewRuleAlert from './CrewRuleAlert';
 type JournalTab = 'roster' | 'schedule' | 'staff';
 
 const TABS: TabItem<JournalTab>[] = [
-  { id: 'roster',   label: 'Tạo ca trực tháng',      icon: CalendarRange },
-  { id: 'schedule', label: 'Tạo lịch trực',          icon: CalendarDays },
+  { id: 'roster',   label: 'Lịch trực tháng',        icon: CalendarRange },
+  { id: 'schedule', label: 'Nhật ký ca',             icon: CalendarDays },
   { id: 'staff',    label: 'Quản lý nhân sự trực',   icon: Users },
 ];
 

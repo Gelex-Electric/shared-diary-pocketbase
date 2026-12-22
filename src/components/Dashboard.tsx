@@ -33,25 +33,24 @@ import { ALERT_KINDS } from '../lib/alerts';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import ThemeToggle from './ui/ThemeToggle';
 
-type Tab = 'summary' | 'alerts' | 'tou' | 'journal' | 'outage' | 'handover-record' | 'billconfirm' | 'debt' | 'qlvh' | 'dm-general' | 'hes' | 'opchart' | 'loss' | 'sld' | 'work' | 'later';
+type Tab = 'summary' | 'alerts' | 'tou' | 'journal' | 'outage' | 'handover-record' | 'billconfirm' | 'debt' | 'qlvh' | 'dm-general' | 'hes' | 'opchart' | 'loss' | 'sld' | 'work';
 
 const TAB_LABEL: Record<Tab, string> = {
-  summary:   'Dashboard',
+  summary:   'Tổng hợp',
   alerts: 'Cảnh báo',
   tou: 'Cài đặt khung giờ công tơ',
   journal:   'Hồ sơ vận hành',
   outage:            'Thông báo ngừng cấp điện',
-  'handover-record': 'Biên bản treo tháo',
+  'handover-record': 'Treo tháo',
   billconfirm: 'Biên bản xác nhận chỉ số',
   debt:        'Công nợ khách hàng',
-  qlvh:        'Quản lý vận hành',
+  qlvh:        'Hợp đồng quản lý vận hành',
   'dm-general': POINT_TREE_LABEL,
-  hes:       'Lấy chỉ số HES',
+  hes:       'Lấy chỉ số từ HES',
   opchart:   'Đồ thị điện áp & công suất',
   loss:      'Tổn thất tính toán',
   sld:       'Sơ đồ một sợi',
   work:      'Giao việc',
-  later:     'Cập nhật sau',
 };
 
 /** Các tab con thuộc nhóm "Thông số vận hành". Bỏ 'loss' khi tổn thất tạm dừng. */
@@ -264,7 +263,7 @@ export default function Dashboard() {
                       }`}
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0 opacity-50" />
-                      <span className="flex-1">Biên bản treo tháo</span>
+                      <span className="flex-1">Treo tháo</span>
                       {taskBadge > 0 && (
                         <span className="shrink-0 rounded-full bg-[#ff5b5c] px-1.5 py-0.5 text-[11px] font-black leading-none text-white">
                           {taskBadge > 99 ? '99+' : taskBadge}
@@ -332,7 +331,7 @@ export default function Dashboard() {
                       }`}
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0 opacity-50" />
-                      <span className="flex-1">Quản lý vận hành</span>
+                      <span className="flex-1">Hợp đồng quản lý vận hành</span>
                     </button>
                   </motion.li>
                 </motion.ul>
@@ -499,18 +498,6 @@ export default function Dashboard() {
             >
               <ListTodo className="w-5 h-5 shrink-0" />
               <span>Giao việc</span>
-            </button>
-          </li>
-          <li className="relative mt-1">
-            <button
-              onClick={() => { setTopTab('later'); onNavigate?.(); }}
-              className={`vl-sidebar-link relative w-full flex items-center gap-4 px-6 py-[.7rem] text-[.875rem] font-semibold transition-all ${
-                topTab === 'later' ? 'vl-sidebar-active text-accent' : 'text-dim hover:bg-subtle'
-              }`}
-            >
-              <RefreshCw className="w-5 h-5 shrink-0" />
-              <span className="flex-1 text-left">Cập nhật sau</span>
-              <span className="text-[11px] font-black text-amber-500 shrink-0 uppercase tracking-wide">Beta</span>
             </button>
           </li>
         </ul>

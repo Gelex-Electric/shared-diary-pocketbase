@@ -78,7 +78,7 @@ export default function SupplyAllocate() {
   /** Lần lắp dự kiến đang gắn (theo id `dm_asset`) còn giữ — bỏ tích là gỡ. */
   const [kept, setKept] = useState<Set<string>>(new Set());
 
-  /** `force`: nút Nạp lại — đọc mới từ máy chủ; còn lại lấy từ kho chung. */
+  /** `force`: nút Tải lại — đọc mới từ máy chủ; còn lại lấy từ kho chung. */
   const load = async (force = false) => {
     setLoading(true);
     try {
@@ -238,7 +238,7 @@ export default function SupplyAllocate() {
           <button onClick={() => void load(true)} disabled={loading}
             className="vl-btn vl-btn-secondary flex items-center gap-2">
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-            Nạp lại
+            Tải lại
           </button>
         </div>
       </div>

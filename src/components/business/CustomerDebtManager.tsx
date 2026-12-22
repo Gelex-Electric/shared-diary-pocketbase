@@ -608,7 +608,7 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
   }, [focus]);
 
   /* ── lọc theo tìm kiếm + trạng thái thanh toán ──
-     Lọc Ở CẤP KỲ: tab "Đã xong" chỉ giữ các kỳ đã có ngày thanh toán, tab "Còn nợ"
+     Lọc Ở CẤP KỲ: tab "Đã thanh toán" chỉ giữ các kỳ đã có ngày thanh toán, tab "Còn nợ"
      chỉ giữ các kỳ chưa trả; tổng của khách & của KCN được cộng lại từ đúng các kỳ
      còn hiển thị, nên số tiền mỗi tab khớp với những gì đang thấy trên bảng. */
   const displayCustomers = useMemo(() => {
@@ -743,7 +743,7 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
             {latestKy?.nTToan ? (
               <span className="text-ok font-bold">{fmtDate(latestKy.nTToan)}</span>
             ) : (
-              <span className="text-bad font-semibold text-[11px] bg-[var(--danger-soft)] px-1.5 py-0.5 rounded">Chưa xong</span>
+              <span className="text-bad font-semibold text-[11px] bg-[var(--danger-soft)] px-1.5 py-0.5 rounded">Còn nợ</span>
             )}
           </td>
           <td className="py-3.5 px-4 text-right font-mono text-xs">
@@ -886,7 +886,7 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
               <td className="py-3 px-4 text-center">
                 {ky.nTToan ? (
                   <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-bold rounded bg-[var(--success-soft)] text-ok">
-                    Đã xong
+                    Đã thanh toán
                   </span>
                 ) : (
                   <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-bold rounded bg-[var(--danger-soft)] text-bad animate-pulse">
@@ -1066,7 +1066,7 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
                 </div>
                 {monthDone ? (
                   <span className="vl-badge-success inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Đã thu đủ
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Đã thanh toán
                   </span>
                 ) : (
                   <span className={`${monthTone === 'bad' ? 'vl-badge-danger' : monthTone === 'warn' ? 'vl-badge-warning' : 'vl-badge-primary'} px-2 py-0.5 rounded-md text-[11px] font-bold font-mono shrink-0`}>
@@ -1182,7 +1182,7 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
                               </div>
                             </td>
                             <td className="py-3 px-4 text-right font-mono text-xs">
-                              {monthDone ? <span className="text-ok">Đã thu đủ</span> : <span className="text-rose-600">{fmtVND(mp.unpaidVAT)}</span>}
+                              {monthDone ? <span className="text-ok">Đã thanh toán</span> : <span className="text-rose-600">{fmtVND(mp.unpaidVAT)}</span>}
                             </td>
                             <td className="py-3 px-4" />
                           </tr>
@@ -1275,7 +1275,7 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
               onClick={() => setPaymentFilter('paid')}
               className={`px-3 py-1.5 rounded text-xs font-bold transition-all flex items-center gap-1 ${paymentFilter === 'paid' ? 'bg-emerald-600 text-white shadow-sm' : 'text-faint hover:text-ok'}`}
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-current" /> Đã xong
+              <span className="w-1.5 h-1.5 rounded-full bg-current" /> Đã thanh toán
             </button>
             <button
               onClick={() => setPaymentFilter('unpaid')}

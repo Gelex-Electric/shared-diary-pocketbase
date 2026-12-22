@@ -4,7 +4,7 @@
  * Thông báo CỤC BỘ (`setLocalNotification`, không ghi PocketBase): suy từ số nhân sự
  * `Electric_shift` của KCN tài khoản đang đăng nhập.
  *  - Trước 01/01/2027: báo trước cho mọi KCN (đủ kíp thì chỉ thông tin, thiếu kíp thì nêu số người cần bổ sung).
- *  - Từ 01/01/2027: chỉ báo KCN còn dưới 4 kíp (tab "Tạo ca trực tháng" không phân ca tự động được).
+ *  - Từ 01/01/2027: chỉ báo KCN còn dưới 4 kíp (tab "Lịch trực tháng" không phân ca tự động được).
  * `created` cố định theo mốc để đã đọc rồi thì không hiện lại "chưa đọc".
  */
 import { useEffect } from 'react';
@@ -41,7 +41,7 @@ export function useCrewRuleNotice() {
             type: 'info',
             title: active ? `${area}: chưa đủ ${MIN_CREWS_LEGAL} kíp trực` : `Từ ${CREW_RULE_FROM_LABEL} áp dụng tối thiểu ${MIN_CREWS_LEGAL} kíp trực`,
             message: active
-              ? `${area} có ${n} người trực đội (${K} kíp). Đã áp dụng ${rule}: tab "Tạo ca trực tháng" không phân ca và không lưu được lịch, sổ nhật ký chưa nhập được ca. Cần bổ sung ${need} người ở "Quản lý nhân sự trực".`
+              ? `${area} có ${n} người trực đội (${K} kíp). Đã áp dụng ${rule}: tab "Lịch trực tháng" không phân ca và không lưu được lịch, sổ nhật ký chưa nhập được ca. Cần bổ sung ${need} người ở "Quản lý nhân sự trực".`
               : `Từ lịch trực tháng ${CREW_RULE_FROM.slice(5)}/${CREW_RULE_FROM.slice(0, 4)}, app áp dụng ${rule}. `
                 + (lack
                   ? `${area} hiện có ${n} người (${K} kíp) — cần bổ sung ${need} người trước ${CREW_RULE_FROM_LABEL}, nếu không sẽ không lập được lịch trực từ tháng 01/2027.`

@@ -38,7 +38,7 @@ export default function ConfirmDialog({
   title,
   message,
   confirmLabel = 'Xác nhận',
-  cancelLabel  = 'Hủy bỏ',
+  cancelLabel  = 'Hủy',
   variant      = 'danger',
   onConfirm,
   onCancel,

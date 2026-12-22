@@ -560,7 +560,7 @@ export default function VoltagePowerDashboard({ zoneFilter, onZoneFilterChange }
   /* ---- Tab của trang ---- */
   const TABS: TabItem<PageTab>[] = [
     { id: 'chart', label: 'Đồ thị theo ngày', icon: Activity },
-    { id: 'pmax', label: 'Pmax khách hàng', icon: Gauge, sub: 'Pmax theo tháng từ pmax_daily.csv' },
+    { id: 'pmax', label: 'Pmax khách hàng', icon: Gauge, sub: 'Pmax theo tháng từ số liệu công suất hằng ngày' },
     /* Ghi rõ "trung bình 30 phút" ngay trên tab: con số này KHÁC đơn vị với tab
        bên cạnh (~18%), không nói ra thì chắc chắn bị đem so thẳng. */
     { id: 'linePmax', label: 'Pmax theo lộ', icon: Cable, sub: 'Đỉnh cả lộ · trung bình 30 phút' },
@@ -833,7 +833,7 @@ export default function VoltagePowerDashboard({ zoneFilter, onZoneFilterChange }
               </span>
             ) : (
               <span>
-                Pmax lấy từ <strong>pmax_daily.csv</strong> (đỉnh công suất từng ngày của mỗi
+                Pmax lấy từ <strong>số liệu công suất hằng ngày</strong> (đỉnh công suất từng ngày của mỗi
                 công tơ), lưu <strong>toàn bộ lịch sử</strong> nên tra được các tháng đã qua.
               </span>
             )}
