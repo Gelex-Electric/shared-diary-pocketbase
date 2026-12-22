@@ -11,8 +11,8 @@
  * ⚠️ XÓA TRƯỜNG = MẤT DỮ LIỆU TRONG TRƯỜNG ĐÓ, không hoàn tác. Xem trước in số bản ghi đang có dữ
  * liệu ở từng trường. Không đụng trường khác, không xóa bản ghi, giữ nguyên index không chứa trường bị xóa.
  *
- *   railway.exe run --service shared-diary-pocketbase --environment staging -- node scripts/dm_schema_v20.mjs [--apply]
- * ⚠️ staging và production DÙNG CHUNG một PocketBase — chạy một lần là áp cho cả hai.
+ *   railway.exe run --service shared-diary-pocketbase --environment production -- node scripts/dm_schema_v20.mjs [--apply]
+ * ⚠️ localhost và production DÙNG CHUNG một PocketBase — chạy một lần là áp cho cả hai.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

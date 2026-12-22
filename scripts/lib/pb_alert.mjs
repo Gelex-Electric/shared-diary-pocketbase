@@ -11,7 +11,7 @@
  * dấu đã xử lý một bản là lệch ngay: cùng một sự cố, chỗ báo xong chỗ báo chưa.
  *
  * PHẠM VI GHI — cố ý hẹp: module này CHỈ tạo bản ghi mới trong `alerts`. Không
- * sửa, không xoá, không chạm collection nào khác. Staging dùng chung dữ liệu với
+ * sửa, không xoá, không chạm collection nào khác. Localhost dùng chung dữ liệu với
  * production nên mọi lời gọi ở đây là ghi vào dữ liệu thật.
  *
  * LƯU Ý: PocketBase BỎ QUA trường lạ khi tạo bản ghi và vẫn trả 200, KHÔNG báo

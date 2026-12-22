@@ -140,7 +140,7 @@ show('LỆCH MÃ TRẠM (tham khảo — hai bên đặt tên khác nhau)', line
 /* ----------------------------- Thông báo ----------------------------- */
 /*
   Mặc định script CHỈ ĐỌC và in ra. Phải truyền `--notify` mới ghi thông báo —
-  staging dùng chung dữ liệu với production, nên mỗi lần chạy tay để soi số liệu
+  localhost dùng chung dữ liệu với production, nên mỗi lần chạy tay để soi số liệu
   mà tự đẩy thông báo là làm phiền người dùng thật.
 
   Gộp MỘT cảnh báo cho mỗi nhóm, không phải mỗi công tơ một cái: lệch 20 công

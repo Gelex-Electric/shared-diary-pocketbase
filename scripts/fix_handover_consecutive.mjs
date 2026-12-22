@@ -13,7 +13,7 @@
  *
  *   railway run -- node scripts/fix_handover_consecutive.mjs --out <thư-mục> [--apply]
  *
- * ⚠️ staging và production DÙNG CHUNG một PocketBase.
+ * ⚠️ localhost và production DÙNG CHUNG một PocketBase.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

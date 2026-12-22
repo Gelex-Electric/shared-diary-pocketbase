@@ -9,7 +9,7 @@
  *
  *   railway run -- npx tsx scripts/roster_regen.ts --out <thư-mục> [--apply]
  * Mặc định dry-run. `--apply`: sao lưu JSON `shift_roster` + `handovers` trước rồi mới ghi.
- * ⚠️ staging và production DÙNG CHUNG một PocketBase.
+ * ⚠️ localhost và production DÙNG CHUNG một PocketBase.
  */
 import fs from 'node:fs';
 import { join } from 'node:path';

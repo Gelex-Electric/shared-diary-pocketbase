@@ -19,11 +19,11 @@
  * create/update/delete = đã đăng nhập) không nhắc tới `station` ⇒ không ảnh hưởng.
  * Mặc định dry-run. Gọi mạng bằng `curl` (mạng công ty chặn cert của Node).
  *
- *   railway.exe run --service shared-diary-pocketbase --environment staging -- \
+ *   railway.exe run --service shared-diary-pocketbase --environment production -- \
  *     node scripts/dm_schema_v17.mjs            # xem trước, KHÔNG ghi
  *   ... node scripts/dm_schema_v17.mjs --apply  # ghi thật
  *
- * ⚠️ staging và production DÙNG CHUNG một PocketBase — chạy một lần là áp cho cả hai.
+ * ⚠️ localhost và production DÙNG CHUNG một PocketBase — chạy một lần là áp cho cả hai.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -129,7 +129,7 @@ console.log('KHÔNG xoá trường nào, KHÔNG đổi dữ liệu, KHÔNG đụ
 
 if (!APPLY) {
   console.log('\n[XEM TRƯỚC] Chưa ghi gì. Thêm --apply để ghi thật.');
-  console.log('⚠️  staging và production dùng CHUNG PocketBase — chạy một lần áp cho cả hai.\n');
+  console.log('⚠️  localhost và production dùng CHUNG PocketBase — chạy một lần áp cho cả hai.\n');
   process.exit(0);
 }
 

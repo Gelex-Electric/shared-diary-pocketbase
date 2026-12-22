@@ -12,7 +12,7 @@
  * Dò ngược theo từng tháng từ mốc bắt đầu, dừng ở tháng đầu tiên KHÔNG có số (dữ liệu
  * một lần treo là liền mạch); nên công tơ không có số trước ngày treo chỉ tốn 1 lời gọi.
  *
- * Mặc định CHỈ IN. `--apply` mới ghi PB (dữ liệu thật — staging dùng chung PB).
+ * Mặc định CHỈ IN. `--apply` mới ghi PB (dữ liệu thật — localhost dùng chung PB).
  * Bản ghi cũ lưu ra `--backup <file>` trước khi ghi.
  *
  *   node scripts/dm_fix_date_on.mjs                      # xem

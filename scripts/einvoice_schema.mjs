@@ -15,11 +15,11 @@
  * Chỉ TẠO collection mới. Không đụng collection nào khác. Mặc định dry-run.
  * Gọi mạng bằng `curl` (mạng công ty chặn cert của Node).
  *
- *   railway.exe run --service shared-diary-pocketbase --environment staging -- \
+ *   railway.exe run --service shared-diary-pocketbase --environment production -- \
  *     node scripts/einvoice_schema.mjs            # xem trước, KHÔNG ghi
  *   ... node scripts/einvoice_schema.mjs --apply  # ghi thật
  *
- * ⚠️ staging và production DÙNG CHUNG một PocketBase — chạy một lần là áp cho cả hai.
+ * ⚠️ localhost và production DÙNG CHUNG một PocketBase — chạy một lần là áp cho cả hai.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -119,7 +119,7 @@ console.log(`KHÔNG đụng collection khác. invoice hiện ${invTotal} bản g
 
 if (!APPLY) {
   console.log('\n[XEM TRƯỚC] Chưa ghi gì. Thêm --apply để ghi thật.');
-  console.log('⚠️  staging và production dùng CHUNG PocketBase — chạy một lần áp cho cả hai.\n');
+  console.log('⚠️  localhost và production dùng CHUNG PocketBase — chạy một lần áp cho cả hai.\n');
   process.exit(0);
 }
 

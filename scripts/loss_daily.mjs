@@ -33,7 +33,7 @@
  * kể cả P0. Không bịa số. Có `ThongSo_30min` thì đối chiếu thêm với điện áp = 0 và in
  * cảnh báo khi hai luật không khớp — giả định này chưa được kiểm chứng trên dữ liệu thật.
  *
- *   railway.exe run --service shared-diary-pocketbase --environment staging -- \
+ *   railway.exe run --service shared-diary-pocketbase --environment production -- \
  *     node scripts/loss_daily.mjs --date 2026-09-14 --out-dir /tmp/thu   # KHÔNG ghi public/
  *   ... node scripts/loss_daily.mjs --from 2026-09-01 --to 2026-09-23    # ghi public/
  */

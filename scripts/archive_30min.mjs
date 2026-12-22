@@ -19,7 +19,7 @@
  * Env:
  *   ARCHIVE_DIR   thư mục đích. Mặc định `<ROOT>/10. App - Du lieu phu tro/Luu tru 30min`
  *                 (tính tương đối từ repo, không hard-code ổ đĩa).
- *   ARCHIVE_REFS  các nhánh quét, phân tách dấu phẩy. Mặc định `origin/main,origin/staging`.
+ *   ARCHIVE_REFS  các nhánh quét, phân tách dấu phẩy. Mặc định `origin/main`.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url';
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = process.env.ARCHIVE_DIR || join(APP, '..', '10. App - Du lieu phu tro', 'Luu tru 30min');
-const REFS = (process.env.ARCHIVE_REFS || 'origin/main,origin/staging').split(',').map((s) => s.trim()).filter(Boolean);
+const REFS = (process.env.ARCHIVE_REFS || 'origin/main').split(',').map((s) => s.trim()).filter(Boolean);
 const DRY = process.argv.includes('--dry-run');
 const FETCH = !process.argv.includes('--no-fetch');
 

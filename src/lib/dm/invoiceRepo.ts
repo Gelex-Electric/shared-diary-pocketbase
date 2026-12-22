@@ -2,7 +2,7 @@
  * Tầng đọc collection `invoice` cho module danh mục `dm_*`.
  *
  * ⚠️ CHỈ ĐỌC. `invoice` là 1 trong 9 collection nghiệp vụ có sẵn (2110 bản ghi
- * dữ liệu thật, dùng chung giữa staging và production). Module này KHÔNG có
+ * dữ liệu thật, dùng chung giữa localhost và production). Module này KHÔNG có
  * create / update / delete và không được thêm — mọi nhu cầu ghi phải đi chỗ khác.
  *
  * Vì sao tách khỏi `repo.ts`: `repo.ts` là tầng của riêng nhóm `dm_*` và có đủ

@@ -22,11 +22,11 @@
  * CHỈ đụng `dm_station`, CHỈ THÊM trường, không sửa/không xoá gì. Mặc định dry-run.
  * Gọi mạng bằng `curl`: mạng công ty chặn cert của Node (bài học 17/09).
  *
- *   railway.exe run --service shared-diary-pocketbase --environment staging -- \
+ *   railway.exe run --service shared-diary-pocketbase --environment production -- \
  *     node scripts/dm_schema_v16.mjs            # xem trước, KHÔNG ghi
  *   ... node scripts/dm_schema_v16.mjs --apply  # ghi thật
  *
- * ⚠️ staging và production DÙNG CHUNG một PocketBase — chạy một lần là áp cho cả hai.
+ * ⚠️ localhost và production DÙNG CHUNG một PocketBase — chạy một lần là áp cho cả hai.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -109,7 +109,7 @@ console.log('Trường bool mới mặc định false ⇒ mọi trạm hiện c�
 
 if (!APPLY) {
   console.log('\n[XEM TRƯỚC] Chưa ghi gì. Thêm --apply để ghi thật.');
-  console.log('⚠️  staging và production dùng CHUNG PocketBase — chạy một lần áp cho cả hai.\n');
+  console.log('⚠️  localhost và production dùng CHUNG PocketBase — chạy một lần áp cho cả hai.\n');
   process.exit(0);
 }
 

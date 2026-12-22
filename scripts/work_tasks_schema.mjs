@@ -9,7 +9,7 @@
  *
  * Mặc định dry-run. 9 collection bảo vệ phải không đổi.
  *   railway run -- node scripts/work_tasks_schema.mjs [--apply]
- * ⚠️ staging và production DÙNG CHUNG một PocketBase.
+ * ⚠️ localhost và production DÙNG CHUNG một PocketBase.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

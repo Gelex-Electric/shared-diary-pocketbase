@@ -62,7 +62,7 @@ export function useCustomerTools({
    * ghi bị luật cũ coi là "lệch". Các dòng sai CHỮ thì phải người đọc quyết bên
    * nào đúng, máy không tự sửa được.
    *
-   * Ghi thẳng vào dữ liệu THẬT (staging dùng chung PocketBase với production)
+   * Ghi thẳng vào dữ liệu THẬT (localhost dùng chung PocketBase với production)
    * ⇒ đã xem trước ở bảng, còn hỏi thêm một lần nữa. Chỉ `update`, không xóa.
    */
   const fixAllLowName = async () => {

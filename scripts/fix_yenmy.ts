@@ -9,7 +9,7 @@
  *     nếu ra đúng khung ca; còn lại chỉ liệt kê.
  *
  *   railway run -- npx tsx scripts/fix_yenmy.ts --out <thư-mục> [--apply]
- * Mặc định dry-run; `--apply` sao lưu trước. ⚠️ staging dùng chung PB production.
+ * Mặc định dry-run; `--apply` sao lưu trước. ⚠️ localhost dùng chung PB production.
  */
 import fs from 'node:fs';
 import { join } from 'node:path';

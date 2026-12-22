@@ -17,8 +17,8 @@ import { SHAREPOINT_FIELDS, queueSharepointPush } from './sharepointPush';
 
 /*
   PocketBase để kiểm token và đọc/ghi einvoice phải là PB MÀ GIAO DIỆN ĐANG ĐĂNG NHẬP (`VITE_PB_URL`),
-  KHÔNG phải PB trong chính container: staging có PB riêng nhưng giao diện staging trỏ PB production
-  (dùng chung dữ liệu) — gọi `localhost:8090` ở staging thì token nào cũng "hết hạn" (sự cố 01/10/2026).
+  KHÔNG phải PB trong chính container: giao diện luôn trỏ PB production, kể cả khi chạy localhost
+  (dùng chung dữ liệu) — gọi `localhost:8090` ở máy chạy thử thì token nào cũng "hết hạn" (sự cố 01/10/2026).
   `PB_INTERNAL_URL` để ghi đè khi cần. Không có biến (localhost không `.env`) ⇒ cùng mặc định với
   `src/lib/pocketbase.ts` (PB production) — trước 18/11/2026 rơi về `localhost:8090` nên localhost lỗi 502.
 */

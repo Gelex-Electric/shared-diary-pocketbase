@@ -10,7 +10,7 @@
  *     Bản sao thật (cùng ca) KHÔNG xoá — chỉ liệt kê để user quyết.
  *
  *   railway run -- npx tsx scripts/fix_handover_misc.ts --out <thư-mục> [--apply]
- * Mặc định dry-run; `--apply` sao lưu bản ghi bị sửa trước. ⚠️ staging dùng chung PB production.
+ * Mặc định dry-run; `--apply` sao lưu bản ghi bị sửa trước. ⚠️ localhost dùng chung PB production.
  */
 import fs from 'node:fs';
 import { join } from 'node:path';

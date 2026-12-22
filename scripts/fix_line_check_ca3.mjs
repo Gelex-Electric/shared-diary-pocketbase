@@ -8,7 +8,7 @@
  *    Đã có thì giữ nguyên. Ca 1/Ca 2 chưa có bản ghi → liệt kê, không tạo ca mới.
  * Chỉ đụng `situations`. Mặc định dry-run; `--apply` sao lưu bản ghi bị sửa rồi mới ghi.
  *   railway run -- node scripts/fix_line_check_ca3.mjs --out <thư-mục> [--apply]
- * ⚠️ staging và production DÙNG CHUNG một PocketBase.
+ * ⚠️ localhost và production DÙNG CHUNG một PocketBase.
  */
 import fs from 'node:fs';
 import { join } from 'node:path';

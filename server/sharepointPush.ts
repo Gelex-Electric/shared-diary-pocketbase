@@ -7,7 +7,7 @@
  *
  * Biến môi trường:
  *   FLOW_DONGBO_URL  URL trigger "When an HTTP request is received" (có chữ ký `sig` — coi như bí mật,
- *                    chỉ đặt ở Railway, KHÔNG ghi vào repo/log). Không đặt ⇒ không đẩy (localhost, staging).
+ *                    chỉ đặt ở Railway, KHÔNG ghi vào repo/log). Không đặt ⇒ không đẩy (localhost).
  *
  * Chạy NỀN, nối tiếp từng hóa đơn (nạp 50 XML không bắn 100 request CCIS cùng lúc); lỗi chỉ ghi log,
  * không làm hỏng việc lấy BILLVAL. Flow nên upsert theo `BillId` (unique) vì nạp lại cũng đẩy lại.

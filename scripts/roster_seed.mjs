@@ -12,7 +12,7 @@
  * Mặc định dry-run. `--apply` mới ghi.
  *   railway run -- node scripts/roster_seed.mjs --out <thư-mục> [--apply]
  *
- * ⚠️ staging và production DÙNG CHUNG một PocketBase.
+ * ⚠️ localhost và production DÙNG CHUNG một PocketBase.
  */
 import fs from 'node:fs';
 import { join } from 'node:path';

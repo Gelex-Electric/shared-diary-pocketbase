@@ -11,7 +11,7 @@
  * Mặc định dry-run. `--apply` ghi, sao lưu JSON bản ghi bị sửa vào `--out` trước.
  *   railway run -- node scripts/fix_handover_power.mjs --out <dir> --plan <csv> [--plan <csv>] [--apply]
  *
- * ⚠️ staging và production DÙNG CHUNG một PocketBase.
+ * ⚠️ localhost và production DÙNG CHUNG một PocketBase.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

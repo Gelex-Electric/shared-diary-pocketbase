@@ -11,7 +11,7 @@
  * Gọi mạng bằng `curl` chứ không dùng fetch của Node: mạng công ty chặn cert của
  * Node, còn curl tin trust store của Windows (bài học `dm_export_stations.mjs` 17/09).
  *
- *   railway.exe run --service shared-diary-pocketbase --environment staging -- \
+ *   railway.exe run --service shared-diary-pocketbase --environment production -- \
  *     node scripts/dm_check_station_params.mjs
  *
  * Hoặc tự truyền: PB_ADMIN_EMAIL=... PB_ADMIN_PASSWORD=... node scripts/dm_check_station_params.mjs

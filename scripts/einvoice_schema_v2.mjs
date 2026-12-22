@@ -8,8 +8,8 @@
  * Server (`server/einvoiceApi.ts`) ghi 3 trường này; PDF KHÔNG lưu (user chốt 01/10/2026).
  *
  * Chỉ THÊM trường vào `einvoice`. Không đụng collection khác. Mặc định dry-run.
- *   railway.exe run --service shared-diary-pocketbase --environment staging -- node scripts/einvoice_schema_v2.mjs [--apply]
- * ⚠️ staging và production DÙNG CHUNG một PocketBase.
+ *   railway.exe run --service shared-diary-pocketbase --environment production -- node scripts/einvoice_schema_v2.mjs [--apply]
+ * ⚠️ localhost và production DÙNG CHUNG một PocketBase.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

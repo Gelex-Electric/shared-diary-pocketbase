@@ -14,7 +14,7 @@
  *   railway run -- node scripts/dm_schema_v22.mjs            # xem trước, KHÔNG ghi
  *   railway run -- node scripts/dm_schema_v22.mjs --apply    # ghi thật
  *
- * ⚠️ staging và production DÙNG CHUNG một PocketBase — chạy một lần là áp cho cả hai.
+ * ⚠️ localhost và production DÙNG CHUNG một PocketBase — chạy một lần là áp cho cả hai.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -83,7 +83,7 @@ console.log('KHÔNG đổi trường/rule/dữ liệu nào khác.');
 
 if (!APPLY) {
   console.log('\n[XEM TRƯỚC] Chưa ghi gì. Thêm --apply để ghi thật.');
-  console.log('⚠️  staging và production dùng CHUNG PocketBase — chạy một lần áp cho cả hai.\n');
+  console.log('⚠️  localhost và production dùng CHUNG PocketBase — chạy một lần áp cho cả hai.\n');
   process.exit(0);
 }
 

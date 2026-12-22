@@ -11,7 +11,7 @@
  * Mặc định dry-run. 9 collection bảo vệ phải không đổi; hai collection sửa chỉ được
  * khác đúng trường mới.
  *   railway run -- node scripts/dm_schema_v24.mjs [--apply]
- * ⚠️ staging và production DÙNG CHUNG một PocketBase.
+ * ⚠️ localhost và production DÙNG CHUNG một PocketBase.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

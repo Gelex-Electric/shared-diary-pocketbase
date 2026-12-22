@@ -4,7 +4,7 @@
  *   2. Mã hóa → giải ngược khớp; hai lần mã hóa cho chuỗi khác nhau (salt/IV ngẫu nhiên).
  *   3. BookCode đọc từ XML hóa đơn (nếu truyền thư mục XML).
  * Chạy (khóa lấy từ Railway, không ghi ra đâu):
- *   railway.exe run --service shared-diary-pocketbase --environment staging -- npx tsx scripts/billval_test.ts [thư mục XML]
+ *   railway.exe run --service shared-diary-pocketbase --environment production -- npx tsx scripts/billval_test.ts [thư mục XML]
  */
 import fs from 'node:fs';
 import path from 'node:path';
