@@ -10,6 +10,7 @@
  */
 
 import { pb } from './pocketbase';
+import { getTables } from './dm/catalogStore';
 import { zoneRank } from './kcnColors';
 import {
   dayOf, summarize,
@@ -259,16 +260,13 @@ export async function setSent(
 
 /** Danh mục khách hàng (dm_customer) để chọn trong form. Chỉ đọc. */
 export async function fetchCustomers(): Promise<DmCustomer[]> {
-  const items = await pb.collection('dm_customer').getFullList<DmCustomer>({
-    sort: 'mkh',
-    filter: 'active = true',
-  });
-  return items;
+  const { customers } = await getTables(['customers']);
+  return customers.filter(c => c.active === true) as DmCustomer[];
 }
 
 /** Danh mục KCN (dm_zone). Chỉ đọc. */
 export async function fetchZones(): Promise<DmZone[]> {
-  return pb.collection('dm_zone').getFullList<DmZone>({ sort: 'code' });
+  return (await getTables(['zones'])).zones as DmZone[];
 }
 
 /**
@@ -279,7 +277,7 @@ export async function fetchZones(): Promise<DmZone[]> {
  * cho một danh mục nhỏ, ít đổi.
  */
 export async function fetchStations(): Promise<DmStation[]> {
-  return pb.collection('dm_station').getFullList<DmStation>({ sort: 'code' });
+  return (await getTables(['stations'])).stations as DmStation[];
 }
 
 /**

@@ -9,8 +9,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useConfirm } from '../../ui/ConfirmDialog';
 import { toast } from '../../../lib/toast';
 import { estimateLossParams } from '@/scripts/lib/lossParams.mjs';
-import { assets, borrows, customers, devices, isAbortError, lines, loadCatalog, pbErrorMessage, points, stations, zones } from '../../../lib/dm/repo';
+import { assets, borrows, customers, devices, isAbortError, lines, pbErrorMessage, points, stations, zones } from '../../../lib/dm/repo';
 import type { CatalogData } from '../../../lib/dm/repo';
+import { freshCatalog, getCatalog, useCatalogSync } from '../../../lib/dm/catalogStore';
 import { ASSET_LABEL } from '../../../lib/dm/types';
 import { isHeadPoint } from '../../../lib/dm/pointScope';
 import type {
@@ -20,7 +21,7 @@ import type {
 import { connectionOfHsn, formatRatio } from '../../../lib/dm/hsn';
 import type { Scope } from '../../../lib/scope';
 import { checkLowName, toLowName } from '../../../lib/dm/lowName';
-import { CUSTOM } from '../../../lib/dm/pointCheck';
+import { CUSTOM, checkPointForm } from '../../../lib/dm/pointCheck';
 import { savePoint } from '../../../lib/dm/pointSave';
 import { todayStr } from '../../../lib/qlvhRules';
 import { EMPTY_P, usePointForm } from './usePointForm';
@@ -86,10 +87,11 @@ export function useCatalog({ scope: _scope = 'vanphong', tabs, initialTab }: {
     derivedStatus,
   } = pf;
 
-  const load = async () => {
+  /** `force`: nút Nạp lại — đọc mới từ máy chủ; còn lại lấy từ kho chung. */
+  const load = async (force = false) => {
     setLoading(true);
     try {
-      setData(await loadCatalog());
+      setData(await (force ? freshCatalog() : getCatalog()));
     } catch (e) {
       if (isAbortError(e)) return;
       toast.error('Không nạp được danh mục', pbErrorMessage(e));
@@ -299,9 +301,30 @@ export function useCatalog({ scope: _scope = 'vanphong', tabs, initialTab }: {
    * điểm thường) rồi đối chiếu nhu cầu.
    */
   const saveCurrentPoint = async (body: Partial<Point>) => {
+    /*
+      KIỂM LẠI bằng dữ liệu đọc mới ngay trước khi ghi (22/12/2026): lúc form mở,
+      người khác có thể vừa treo / đổi đúng thiết bị này ở điểm đo khác.
+    */
+    const cur = await freshCatalog();
+    const ofPoint = (c: CatalogData | null) => (c?.assets ?? []).filter(a => a.point === editingId)
+      .map(a => JSON.stringify([a.id, a.serial, a.type, a.date_on, a.date_off, a.active])).sort().join('|');
+    // Không nạp `cur` vào form: ghi tiếp là gỡ mất dòng người khác vừa thêm.
+    if (editingId && ofPoint(cur) !== ofPoint(d)) {
+      throw new Error('Vật tư của điểm đo này vừa thay đổi trên máy chủ — đóng form, mở lại rồi khai tiếp.');
+    }
+    const now = checkPointForm({
+      d: cur, pForm, editingId, regenCode: pf.regenCode, pSnap: pf.pSnap,
+      pointMkh: pf.pointMkh, invSegs: pf.invSegs, mkhSerials: pf.mkhSerials,
+    });
+    const sig = (rs: typeof reclaim) => rs.map(x => `${x.asset.id}>${x.asset.point}>${x.swapTo ?? ''}`).sort().join('|');
+    if (now.saveBlocks.length || sig(now.reclaim) !== sig(reclaim)) {
+      setData(cur);
+      throw new Error(now.saveBlocks.length ? `${now.saveBlocks.join('. ')}.`
+        : 'Nơi dự kiến của thiết bị vừa thay đổi — xem lại phần vật tư rồi lưu.');
+    }
     const id = await savePoint({
-      repo: { points, assets, devices, borrows }, d, editingId, body,
-      assetRows: pForm.assetRows, reclaim, today: todayStr(),
+      repo: { points, assets, devices, borrows }, d: cur, editingId, body,
+      assetRows: pForm.assetRows, reclaim: now.reclaim, today: todayStr(),
     });
     await reportReconcile(id);
   };
@@ -462,6 +485,9 @@ export function useCatalog({ scope: _scope = 'vanphong', tabs, initialTab }: {
   const {
     auditLowName, fixAllLowName, syncCustomers, syncing, setSyncing, lowNameRows, setLowNameRows, lowNameOpen, setLowNameOpen, fixingLowName, setFixingLowName,
   } = useCustomerTools({ d, load, confirm });
+
+  // Đang mở hộp nhập / đang ghi thì giữ nguyên dữ liệu dưới tay người dùng.
+  useCatalogSync(setData, modal !== null || saving || !!transferring || !!assigning || syncing || lowNameOpen || fixingLowName);
 
   const del = async (label: string, fn: () => Promise<unknown>, warn?: string) => {
     const ok = await confirm({

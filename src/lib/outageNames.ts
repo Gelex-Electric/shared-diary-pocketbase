@@ -12,14 +12,14 @@
  * KHÔNG có `low_name` cho mã đó thì GIỮ NGUYÊN tên CSV. Thông báo ngừng điện là
  * văn bản gửi ra ngoài: thà in tên viết hoa còn hơn in tên rỗng hoặc tên đoán.
  */
-import { customers } from './dm/repo';
+import { getTables } from './dm/catalogStore';
 import type { OutageCustomer } from '../types';
 
 /** `mkh` → `low_name`. Chỉ nhận mã có `low_name` không rỗng. */
 export type LowNameMap = Map<string, string>;
 
 export async function loadLowNameMap(): Promise<LowNameMap> {
-  const rows = await customers.list();
+  const { customers: rows } = await getTables(['customers']);
   const map: LowNameMap = new Map();
   for (const c of rows) {
     const low = (c.low_name ?? '').trim();

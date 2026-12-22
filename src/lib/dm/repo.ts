@@ -8,6 +8,7 @@
  * Quy mô danh mục nhỏ (vài trăm bản ghi) nên nạp toàn bộ một lần là hợp lý.
  * KHÔNG áp cách này cho dữ liệu đo đếm — bulk data phải query theo filter.
  */
+import type { RecordService } from 'pocketbase';
 import { pb } from '../pocketbase';
 import type {
   Asset, Borrow, Customer, Device, Line, Point, Station, Zone,
@@ -28,11 +29,23 @@ async function all<T>(collection: string, sort: string): Promise<T[]> {
   return items as unknown as T[];
 }
 
+/**
+ * Báo "vừa ghi bảng X" cho kho dùng chung (`catalogStore.ts`) để nó bỏ bản cũ.
+ * Đăng ký ngược chiều vì kho import file này — import lại là vòng tròn.
+ */
+let writeListener: ((collection: string) => void) | null = null;
+export const onCatalogWrite = (fn: (collection: string) => void) => { writeListener = fn; };
+
+/** Mọi lần ghi `dm_*` đi qua đây. Báo cả khi lỗi: hết giờ chờ thì máy chủ vẫn có thể đã ghi. */
+async function write<R>(collection: string, run: (c: RecordService) => Promise<R>): Promise<R> {
+  try { return await run(pb.collection(collection)); } finally { writeListener?.(collection); }
+}
+
 export const zones = {
   list: () => all<Zone>('dm_zone', 'code'),
-  create: (data: Partial<Zone>) => pb.collection('dm_zone').create(data),
-  update: (id: string, data: Partial<Zone>) => pb.collection('dm_zone').update(id, data),
-  remove: (id: string) => pb.collection('dm_zone').delete(id),
+  create: (data: Partial<Zone>) => write('dm_zone', c => c.create(data)),
+  update: (id: string, data: Partial<Zone>) => write('dm_zone', c => c.update(id, data)),
+  remove: (id: string) => write('dm_zone', c => c.delete(id)),
 };
 
 /**
@@ -41,16 +54,16 @@ export const zones = {
  */
 export const lines = {
   list: () => all<Line>('dm_line', 'code'),
-  create: (data: Partial<Line>) => pb.collection('dm_line').create(data),
-  update: (id: string, data: Partial<Line>) => pb.collection('dm_line').update(id, data),
-  remove: (id: string) => pb.collection('dm_line').delete(id),
+  create: (data: Partial<Line>) => write('dm_line', c => c.create(data)),
+  update: (id: string, data: Partial<Line>) => write('dm_line', c => c.update(id, data)),
+  remove: (id: string) => write('dm_line', c => c.delete(id)),
 };
 
 export const stations = {
   list: () => all<Station>('dm_station', 'code'),
-  create: (data: Partial<Station>) => pb.collection('dm_station').create(data),
-  update: (id: string, data: Partial<Station>) => pb.collection('dm_station').update(id, data),
-  remove: (id: string) => pb.collection('dm_station').delete(id),
+  create: (data: Partial<Station>) => write('dm_station', c => c.create(data)),
+  update: (id: string, data: Partial<Station>) => write('dm_station', c => c.update(id, data)),
+  remove: (id: string) => write('dm_station', c => c.delete(id)),
 };
 
 /**
@@ -66,24 +79,24 @@ const withLowName = (data: Partial<Customer>): Partial<Customer> =>
 
 export const customers = {
   list: () => all<Customer>('dm_customer', 'mkh'),
-  create: (data: Partial<Customer>) => pb.collection('dm_customer').create(withLowName(data)),
+  create: (data: Partial<Customer>) => write('dm_customer', c => c.create(withLowName(data))),
   update: (id: string, data: Partial<Customer>) =>
-    pb.collection('dm_customer').update(id, withLowName(data)),
-  remove: (id: string) => pb.collection('dm_customer').delete(id),
+    write('dm_customer', c => c.update(id, withLowName(data))),
+  remove: (id: string) => write('dm_customer', c => c.delete(id)),
 };
 
 export const points = {
   list: () => all<Point>('dm_point', 'line_name'),
-  create: (data: Partial<Point>) => pb.collection('dm_point').create(data),
-  update: (id: string, data: Partial<Point>) => pb.collection('dm_point').update(id, data),
-  remove: (id: string) => pb.collection('dm_point').delete(id),
+  create: (data: Partial<Point>) => write('dm_point', c => c.create(data)),
+  update: (id: string, data: Partial<Point>) => write('dm_point', c => c.update(id, data)),
+  remove: (id: string) => write('dm_point', c => c.delete(id)),
 };
 
 export const assets = {
   list: () => all<Asset>('dm_asset', 'type'),
-  create: (data: Partial<Asset>) => pb.collection('dm_asset').create(data),
-  update: (id: string, data: Partial<Asset>) => pb.collection('dm_asset').update(id, data),
-  remove: (id: string) => pb.collection('dm_asset').delete(id),
+  create: (data: Partial<Asset>) => write('dm_asset', c => c.create(data)),
+  update: (id: string, data: Partial<Asset>) => write('dm_asset', c => c.update(id, data)),
+  remove: (id: string) => write('dm_asset', c => c.delete(id)),
 };
 
 /**
@@ -92,16 +105,16 @@ export const assets = {
  */
 export const devices = {
   list: () => all<Device>('dm_device', 'serial'),
-  create: (data: Partial<Device>) => pb.collection('dm_device').create(data),
-  update: (id: string, data: Partial<Device>) => pb.collection('dm_device').update(id, data),
-  remove: (id: string) => pb.collection('dm_device').delete(id),
+  create: (data: Partial<Device>) => write('dm_device', c => c.create(data)),
+  update: (id: string, data: Partial<Device>) => write('dm_device', c => c.update(id, data)),
+  remove: (id: string) => write('dm_device', c => c.delete(id)),
 };
 
 /** Sổ mượn — KHÔNG có `remove`: sổ chỉ ghi thêm và đóng, không xoá. */
 export const borrows = {
   list: () => all<Borrow>('dm_borrow', '-created'),
-  create: (data: Partial<Borrow>) => pb.collection('dm_borrow').create(data),
-  update: (id: string, data: Partial<Borrow>) => pb.collection('dm_borrow').update(id, data),
+  create: (data: Partial<Borrow>) => write('dm_borrow', c => c.create(data)),
+  update: (id: string, data: Partial<Borrow>) => write('dm_borrow', c => c.update(id, data)),
 };
 
 export interface CatalogData {
@@ -116,7 +129,8 @@ export interface CatalogData {
 }
 
 /**
- * Nạp cả 8 bảng song song — dùng cho cả sơ đồ cây lẫn màn nhập liệu.
+ * Nạp cả 8 bảng song song, KHÔNG qua bộ nhớ. Màn hình dùng `getCatalog` / `freshCatalog`
+ * ở `catalogStore.ts`, đừng gọi thẳng hàm này (mỗi lần là ~1 MB).
  * (Đơn mua `dm_purchase*` thôi nạp — tính năng đặt mua đã gỡ 27/10/2026.)
  */
 export async function loadCatalog(): Promise<CatalogData> {

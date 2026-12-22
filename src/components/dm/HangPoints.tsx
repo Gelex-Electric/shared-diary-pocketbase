@@ -25,7 +25,8 @@ import { DatePicker } from '../ui/DateTimePickers';
 import { useConfirm } from '../ui/ConfirmDialog';
 import { EmptyState } from '../ui/dashboard';
 import { toast } from '../../lib/toast';
-import { isAbortError, loadCatalog, pbErrorMessage, points as pointRepo, assets as assetRepo, devices as deviceRepo, type CatalogData } from '../../lib/dm/repo';
+import { freshCatalog, getCatalog, useCatalogSync } from '../../lib/dm/catalogStore';
+import { isAbortError, pbErrorMessage, points as pointRepo, assets as assetRepo, devices as deviceRepo, type CatalogData } from '../../lib/dm/repo';
 import { SUPPLY_STATE_LABEL, allocatedAssets, pointSupply, spareDevices } from '../../lib/dm/supply';
 import { countAssets, derivePointStatus, overCap, type CapExcess } from '../../lib/dm/pointStatus';
 import { formatRatio } from '../../lib/dm/hsn';
@@ -66,13 +67,16 @@ export default function HangPoints({ scope = 'doi', onChanged }: {
   const [search, setSearch] = useState('');
   const [zone, setZone] = useState('');
 
-  const load = async () => {
+  /** `force`: nút Nạp lại — đọc mới từ máy chủ; còn lại lấy từ kho chung. */
+  const load = async (force = false) => {
     setLoading(true);
-    try { setD(await loadCatalog()); setEdits({}); setOffs({}); } catch (e) {
+    try { setD(await (force ? freshCatalog() : getCatalog())); setEdits({}); setOffs({}); } catch (e) {
       if (!isAbortError(e)) toast.error('Không đọc được dữ liệu', pbErrorMessage(e));
     } finally { setLoading(false); }
   };
   useEffect(() => { void load(); }, []);
+  // Đang đổi số No / chọn tháo dở thì giữ nguyên bảng, xong mới nhận dữ liệu mới.
+  useCatalogSync(setD, !!saving || Object.keys(edits).length > 0 || Object.keys(offs).length > 0);
 
   const devById = useMemo(() => new Map((d?.devices ?? []).map(x => [x.id, x])), [d]);
   const devOfAsset = (a: Asset): Device | undefined =>
@@ -182,7 +186,7 @@ export default function HangPoints({ scope = 'doi', onChanged }: {
     const keep = rs.filter(r => r.asset && devOfAsset(r.asset)?.id === r.deviceId);
     const fresh = rs.filter(r => !keep.includes(r)).map(r => devById.get(r.deviceId)!).filter(Boolean);
     // Đọc lại dữ liệu mới nhất: thiết bị của điểm đo khác có thể vừa bị người khác treo / gỡ.
-    const cur = await loadCatalog();
+    const cur = await freshCatalog(['points', 'assets', 'devices']);
     const plan = planAttach(fresh, p.id, cur);
     const blocked = plan.blocks.filter(b => fresh.some(x => b.startsWith(x.serial)));
     if (blocked.length) { toast.error('Chưa ghi được', `${blocked.join('. ')}. Bấm Nạp lại.`); return; }
@@ -231,7 +235,7 @@ export default function HangPoints({ scope = 'doi', onChanged }: {
 
       // Đối chiếu tự động: nhu cầu bị thay về kho, còn thiếu thì nhắc treo bổ sung.
       const rc = await runReconcile(p.id);
-      const fresh2 = await loadCatalog();
+      const fresh2 = await freshCatalog(['points', 'assets', 'devices']);
       const mine = allocatedAssets(fresh2.assets, p.id);
       const status = derivePointStatus({
         ...countAssets(mine.map(a => ({ ...a, active: a.active !== false && !ymd(a.date_off) }))),
@@ -280,7 +284,7 @@ export default function HangPoints({ scope = 'doi', onChanged }: {
               className="w-full rounded-lg border border-[var(--border)] bg-surface py-2 pl-10 pr-4
                 text-sm text-dim focus:outline-none focus:ring-1 focus:ring-accent sm:w-[260px]" />
           </div>
-          <button onClick={() => void load()} disabled={loading}
+          <button onClick={() => void load(true)} disabled={loading}
             className="vl-btn vl-btn-secondary flex items-center gap-2">
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Nạp lại
           </button>

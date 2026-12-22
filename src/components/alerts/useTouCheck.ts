@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { pb } from '../../lib/pocketbase';
+import { freshCatalog, getTables } from '../../lib/dm/catalogStore';
 import { fetchHes30Days, fetchHes30Index } from '../../lib/hes30min';
 import { classifyMeterDay, type TouMeterResult } from '../../lib/touCheck';
 
@@ -32,24 +32,18 @@ export interface TouData {
 
 const ymd = (v?: string) => String(v ?? '').slice(0, 10);
 
-async function loadCatalog() {
-  const opt = { requestKey: null } as const;
-  const [assets, points, customers, stations, lines, zones] = await Promise.all([
-    pb.collection('dm_asset').getFullList({ ...opt, filter: 'type = "CONGTO"', fields: 'serial,point,date_on,date_off' }),
-    pb.collection('dm_point').getFullList({ ...opt, fields: 'id,code,role,customer,station,line,zone' }),
-    pb.collection('dm_customer').getFullList({ ...opt, fields: 'id,name,short_name' }),
-    pb.collection('dm_station').getFullList({ ...opt, fields: 'id,zone' }),
-    pb.collection('dm_line').getFullList({ ...opt, fields: 'id,zone' }),
-    pb.collection('dm_zone').getFullList({ ...opt, fields: 'id,name' }),
-  ]);
-  return { assets, points, customers, stations, lines, zones } as Record<string, any[]>;
+const TOU_TABLES = ['assets', 'points', 'customers', 'stations', 'lines', 'zones'] as const;
+
+async function loadCatalog(force: boolean): Promise<Record<string, any[]>> {
+  const d = force ? await freshCatalog(TOU_TABLES) : await getTables(TOU_TABLES);
+  return { ...d, assets: d.assets.filter(a => a.type === 'CONGTO') };
 }
 
-async function load(): Promise<TouData> {
+async function load(force: boolean): Promise<TouData> {
   const index = await fetchHes30Index();
   const day = index.last;
   if (!day) return { day: '', lagDays: 0, rows: [] };
-  const [data, cat] = await Promise.all([fetchHes30Days([day]), loadCatalog()]);
+  const [data, cat] = await Promise.all([fetchHes30Days([day]), loadCatalog(force)]);
 
   const byId = (list: any[]) => new Map(list.map(x => [x.id, x]));
   const pointById = byId(cat.points), custById = byId(cat.customers), stationById = byId(cat.stations);
@@ -87,7 +81,7 @@ async function load(): Promise<TouData> {
 
 let shared: Promise<TouData> | null = null;
 const getShared = (force = false) => {
-  if (!shared || force) shared = load().catch(err => { shared = null; throw err; });
+  if (!shared || force) shared = load(force).catch(err => { shared = null; throw err; });
   return shared;
 };
 

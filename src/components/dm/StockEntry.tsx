@@ -29,16 +29,17 @@ import AddStockModal, { SHAPE_OPTS } from './AddStockModal';
 import { METER_KIND_PICK } from './VariantCell';
 import { groupByZone, sortByCode } from './groupByZone';
 import {
-  devices as deviceRepo, loadCatalog, pbErrorMessage, isAbortError,
+  devices as deviceRepo, pbErrorMessage, isAbortError,
   type CatalogData,
 } from '../../lib/dm/repo';
+import { freshCatalog, getCatalog, useCatalogSync } from '../../lib/dm/catalogStore';
 import {
   ASSET_LABEL, CONNECTION_LABEL, DEFAULT_TI_SHAPE, DEVICE_STATUS_LABEL, SHAPE_LABEL, type Connection, type AssetType, type Device, type DeviceStatus,
   type TiShape,
 } from '../../lib/dm/types';
 import { pointZoneId } from '../../lib/dm/pointScope';
 import { planAttach } from '../../lib/dm/attach';
-import { runAttach } from '../../lib/dm/attachRun';
+import { recheckAttach, runAttach } from '../../lib/dm/attachRun';
 import {
   buildStock, guessType, idleDays, SERIAL_RE,
   IDLE_WARN_DAYS, REUSE_MIN, type StockRow,
@@ -87,14 +88,16 @@ export default function StockEntry() {
   /** Các thiết bị đang tích chọn — để gắn cả bộ vào một điểm đo một lượt. */
   const [picked, setPicked] = useState<Set<string>>(new Set());
 
-  const load = async () => {
+  /** `force`: nút Nạp lại — đọc mới từ máy chủ; còn lại lấy từ kho chung. */
+  const load = async (force = false) => {
     setLoading(true);
-    try { setD(await loadCatalog()); } catch (e) {
+    try { setD(await (force ? freshCatalog() : getCatalog())); } catch (e) {
       // Request bị huỷ giữa chừng không phải lỗi — lần nạp mới đang chạy.
       if (!isAbortError(e)) toast.error('Không đọc được dữ liệu', pbErrorMessage(e));
     } finally { setLoading(false); }
   };
   useEffect(() => { void load(); }, []);
+  useCatalogSync(setD, modal !== null || saving);
 
   /** KCN của điểm đo nằm ở TRẠM (đầu nguồn: ở chính nó / lộ) — tra hộ. */
   const zoneOfPoint = (p?: Point) =>
@@ -237,7 +240,13 @@ export default function StockEntry() {
     setSaving(true);
     let n = 0;
     try {
-      await runAttach(pickedRows.map(r => r.device), attachPoint, attachDate, attachMoves,
+      const re = await recheckAttach(pickedRows.map(r => r.device), attachPoint, attachMoves);
+      if (re.blocks.length) {
+        toast.error('Chưa gắn được', `${re.blocks.join('. ')}. Đã nạp số liệu mới, kiểm tra lại rồi bấm gắn.`);
+        setD(re.cur);
+        return;
+      }
+      await runAttach(re.picked, attachPoint, attachDate, re.moves,
         'Gắn từ Kho vật tư', k => { n = k; });
       toast.success('Đã gắn vào điểm đo', `${n} thiết bị.`);
       setModal(null); setPicked(new Set());
@@ -321,7 +330,7 @@ export default function StockEntry() {
               className="w-full rounded-lg border border-[var(--border)] bg-surface py-2 pl-10 pr-4
                 text-sm text-dim focus:outline-none focus:ring-1 focus:ring-accent sm:w-[260px]" />
           </div>
-          <button onClick={() => void load()} disabled={loading}
+          <button onClick={() => void load(true)} disabled={loading}
             className="vl-btn vl-btn-secondary flex items-center gap-2">
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             Nạp lại

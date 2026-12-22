@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { loadCatalog } from '../../lib/dm/repo';
+import { getCatalog } from '../../lib/dm/catalogStore';
 import { hesMeterRowsOf } from '../../lib/dm/meterRows';
 import {
   fetchHes30Index, fetchHes30Days, consumptionBetween, timesOfDay, stampOf,
@@ -78,7 +78,7 @@ export function useHes30Min({ allowedAreas, filterArea = '' }: UseHes30MinOption
   const reload = useCallback(async () => {
     setLoad(true);
     try {
-      const [cat, idx] = await Promise.all([loadCatalog(), fetchHes30Index()]);
+      const [cat, idx] = await Promise.all([getCatalog(), fetchHes30Index()]);
       const rows = hesMeterRowsOf(cat);
       /* Tên TẮT khách hàng: bảng hẹp, tên đầy đủ đẩy các cột số ra ngoài màn hình. */
       const shortOf = new Map(cat.customers.map(c => [c.mkh, c.short_name || c.name]));

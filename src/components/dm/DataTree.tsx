@@ -35,7 +35,8 @@ import {
   Building2, Factory, Gauge, ChevronRight, RefreshCw, Search,
   FoldVertical, UnfoldVertical, AlertTriangle, CornerDownRight, Cable,
 } from 'lucide-react';
-import { isAbortError, loadCatalog, pbErrorMessage } from '../../lib/dm/repo';
+import { isAbortError, pbErrorMessage } from '../../lib/dm/repo';
+import { freshCatalog, getCatalog, useCatalogSync } from '../../lib/dm/catalogStore';
 import type { CatalogData } from '../../lib/dm/repo';
 import type { Line, Point, Station, Zone } from '../../lib/dm/types';
 import { isHeadPoint } from '../../lib/dm/pointScope';
@@ -103,11 +104,12 @@ export default function DataTree() {
   const isSel = (kind: NonNullable<Sel>['kind'], id: string) =>
     sel?.kind === kind && sel.id === id;
 
-  const load = async () => {
+  /** `force`: nút Nạp lại — đọc mới từ máy chủ; còn lại lấy từ kho chung. */
+  const load = async (force = false) => {
     setLoading(true);
     setError('');
     try {
-      const d = await loadCatalog();
+      const d = await (force ? freshCatalog() : getCatalog());
       setData(d);
       // Mở sẵn cấp KCN để nhìn thấy ngay có gì.
       setOpenIds(new Set(d.zones.map(z => z.id)));
@@ -122,6 +124,7 @@ export default function DataTree() {
     }
   };
   useEffect(() => { void load(); }, []);
+  useCatalogSync(setData);
 
   const toggle = (id: string) =>
     setOpenIds(s => {
@@ -305,7 +308,7 @@ export default function DataTree() {
         <button onClick={() => setOpenIds(new Set())} className="vl-btn vl-btn-secondary vl-btn-sm">
           <FoldVertical className="h-3.5 w-3.5" /> <span>Thu hết</span>
         </button>
-        <button onClick={() => void load()} className="vl-btn vl-btn-secondary vl-btn-sm" disabled={loading}>
+        <button onClick={() => void load(true)} className="vl-btn vl-btn-secondary vl-btn-sm" disabled={loading}>
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>Nạp lại</span>
         </button>

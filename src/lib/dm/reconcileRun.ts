@@ -7,13 +7,14 @@
  * `reconcile` chỉ đưa dòng chưa treo vào `release`.
  * Tuần tự, không `Promise.all`: lỗi giữa chừng thì biết đã ghi tới đâu.
  */
-import { assets as assetRepo, devices as deviceRepo, loadCatalog } from './repo';
+import { assets as assetRepo, devices as deviceRepo } from './repo';
+import { freshCatalog } from './catalogStore';
 import { reconcile, type ReconcileResult } from './supply';
 import type { Point } from './types';
 
 /** Nạp lại danh mục, đối chiếu một điểm đo, gỡ dòng thừa. Trả kết quả để báo người dùng. */
 export async function runReconcile(pointId: string): Promise<ReconcileResult & { point?: Point }> {
-  const d = await loadCatalog();
+  const d = await freshCatalog(['points', 'assets', 'devices']);
   const p = d.points.find(x => x.id === pointId);
   if (!p) return { release: [], shortages: [], extraHung: [] };
   const res = reconcile(p, d.assets, d.devices);

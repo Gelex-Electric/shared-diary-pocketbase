@@ -24,7 +24,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, RefreshCw } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from '../../lib/toast';
-import { isAbortError, loadCatalog, pbErrorMessage } from '../../lib/dm/repo';
+import { isAbortError, pbErrorMessage } from '../../lib/dm/repo';
+import { freshCatalog, getCatalog } from '../../lib/dm/catalogStore';
 import type { CatalogData } from '../../lib/dm/repo';
 import { invoicesUsageOf, loadAllInvoicesLite, loadCustomerFacts } from '../../lib/dm/invoiceRepo';
 import { latestByMkh } from '../../lib/dm/customerSync';
@@ -121,13 +122,14 @@ export default function AssetLifecycle({ scope: _scope = 'vanphong' }: { scope?:
   /** Nhóm cảnh báo đang mở ở tab Rà soát. Mở sẵn nhóm phụ trừ vì nó nặng nhất. */
   const [openSection, setOpenSection] = useState('sub');
 
-  const load = async () => {
+  /** `force`: nút Nạp lại — đọc mới từ máy chủ; còn lại lấy từ kho chung. */
+  const load = async (force = false) => {
     setLoading(true);
     try {
       // Màn này buộc phải quét hết hóa đơn (đối chiếu toàn bộ), khác form nhập
       // liệu chỉ tra một số công tơ.
       const [catalog, inv, facts] = await Promise.all([
-        loadCatalog(), loadAllInvoicesLite(), loadCustomerFacts(),
+        force ? freshCatalog() : getCatalog(), loadAllInvoicesLite(), loadCustomerFacts(),
       ]);
       setD(catalog);
       setInvoices(inv);
@@ -288,7 +290,7 @@ export default function AssetLifecycle({ scope: _scope = 'vanphong' }: { scope?:
             Đối chiếu vật tư đã khai với hóa đơn — chỉ tra cứu, không sửa gì.
           </p>
         </div>
-        <button onClick={() => void load()} disabled={loading}
+        <button onClick={() => void load(true)} disabled={loading}
           className="vl-btn vl-btn-secondary flex items-center gap-2">
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           Nạp lại

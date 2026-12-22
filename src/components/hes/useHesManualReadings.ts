@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { pb } from '../../lib/pocketbase';
-import { loadCatalog } from '../../lib/dm/repo';
+import { getCatalog } from '../../lib/dm/catalogStore';
 import { hesMeterRowsOf } from '../../lib/dm/meterRows';
 import { AccountHes, DataMetter } from '../../types';
 import type { ConsumptionCell as Consumption } from './hesShared';
@@ -129,7 +129,7 @@ export function useHesManualReadings({
         `hesMeterRowsOf` chỉ trả công tơ ĐANG TREO — có ngày treo, chưa có
         ngày tháo — nên không cần lọc `STATUS` nữa.
       */
-      const rows = hesMeterRowsOf(await loadCatalog());
+      const rows = hesMeterRowsOf(await getCatalog());
       const allowed = allowedAreas ? new Set(allowedAreas) : null;
       const filtered = rows
         .filter(r => (filterArea ? r.ADDRESS === filterArea : (!allowed || allowed.has(r.ADDRESS))))

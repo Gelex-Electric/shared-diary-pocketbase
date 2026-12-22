@@ -2,7 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { AREAS } from '../lib/pocketbase';
 import { kcnColorOf } from '../lib/kcnColors';
 import { ZoneSection } from './business/ZoneSection';
-import { isAbortError, loadCatalog, pbErrorMessage } from '../lib/dm/repo';
+import { isAbortError, pbErrorMessage } from '../lib/dm/repo';
+import { getCatalog, useCatalogSync } from '../lib/dm/catalogStore';
 import { customerMetersOf } from '../lib/dm/meterRows';
 import type { CustomerMeters } from '../lib/dm/meterRows';
 import { useScopeAreas, type Scope } from '../lib/scope';
@@ -59,7 +60,7 @@ export default function CustomerManager({ scope = 'doi' }: { scope?: Scope }) {
   const loadRows = useCallback(async () => {
     setIsLoading(true);
     try {
-      setAll(customerMetersOf(await loadCatalog()));
+      setAll(customerMetersOf(await getCatalog()));
     } catch (err) {
       // Request bị huỷ giữa chừng không phải lỗi — lần nạp mới đang chạy.
       if (isAbortError(err)) return;
@@ -70,6 +71,7 @@ export default function CustomerManager({ scope = 'doi' }: { scope?: Scope }) {
   }, [showToast]);
 
   useEffect(() => { loadRows(); }, [loadRows]);
+  useCatalogSync(d => setAll(customerMetersOf(d)));
 
   /**
    * Lọc theo KHÁCH HÀNG. Ô tìm kiếm khớp mã/tên khách, hoặc khớp số công tơ —

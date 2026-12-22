@@ -12,7 +12,7 @@ import { Tabs, TabItem } from './ui/Tabs';
 import { Select } from './ui/Select';
 import { DatePicker } from './ui/DateTimePickers';
 import { fetchLoss30min, fetchLossDaily, fetchLossMonthly, Loss30minRow, LossDailyRow, LossMonthlyRow } from '../lib/transformerLoss';
-import { stations as dmStations, lines as dmLinesRepo } from '../lib/dm/repo';
+import { getTables } from '../lib/dm/catalogStore';
 import type { Station as DmStation, Line as DmLine } from '../lib/dm/types';
 import { resolveLossParams } from '@/scripts/lib/lossParams.mjs';
 import { pb } from '../lib/pocketbase';
@@ -263,9 +263,9 @@ export default function TransformerLossManager() {
          dùng để sinh số. Trước đây lấy từ metterinfo.csv + mba_info.csv (mã HES);
          sau khi lõi đổi nguồn sang Danh mục thì hai bên nói hai thứ tiếng và
          28/68 trạm không khớp được mã ⇒ giao diện báo "không có dữ liệu" dù có. */
-      dmStations.list().catch(() => [] as DmStation[]),
+      getTables(['stations']).then(d => d.stations).catch(() => [] as DmStation[]),
       /* Lộ — cho tab "Theo lộ". Lỗi thì mọi trạm rơi vào "Chưa gắn lộ", các tab khác vẫn chạy. */
-      dmLinesRepo.list().catch(() => [] as DmLine[]),
+      getTables(['lines']).then(d => d.lines).catch(() => [] as DmLine[]),
     ])
       .then(([r, dy, mo, st, ln]) => { if (ok) { setRows(r); setDaily(dy); setMonthly(mo); setDmSt(st); setDmLn(ln); } })
       .catch(e => { console.error(e); notify.error('Lỗi dữ liệu', e?.message || 'Không tải được tổn thất MBA.'); })

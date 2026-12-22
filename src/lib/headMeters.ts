@@ -16,7 +16,7 @@
    công tơ cũ vẫn là số đầu nguồn, không được lọt sang danh sách khách hàng.
    ============================================================ */
 import { useEffect, useState } from 'react';
-import { pb } from './pocketbase';
+import { getTables } from './dm/catalogStore';
 
 export interface HeadMeter {
   serial: string;
@@ -30,30 +30,19 @@ export const HEAD_LABEL = 'Điểm đo đầu nguồn';
 /** Mô tả ngắn dùng cho tooltip / dòng chú thích dưới nhãn. */
 export const HEAD_HINT = 'Đo tổng một lộ — không phải phụ tải của một khách hàng';
 
-let _cache: Promise<HeadMeter[]> | null = null;
-
-/** Công tơ của các điểm đầu nguồn — nạp MỘT lần mỗi phiên (danh mục ít đổi). */
-export function loadHeadMeters(): Promise<HeadMeter[]> {
-  if (_cache) return _cache;
-  _cache = (async () => {
-    const pts = await pb.collection('dm_point').getFullList({
-      filter: 'role = "dau_nguon"', fields: 'id,code', requestKey: null,
-    });
-    if (!pts.length) return [];
-    const codeOf = new Map(pts.map(p => [p.id, String(p.code ?? '')]));
-    const assets = await pb.collection('dm_asset').getFullList({
-      filter: `type = "CONGTO" && (${pts.map(p => `point = "${p.id}"`).join(' || ')})`,
-      fields: 'serial,point', requestKey: null,
-    });
-    return assets.map(a => ({ serial: String(a.serial ?? '').trim(), code: codeOf.get(a.point) ?? '' }));
-  })().catch(err => {
+/** Công tơ của các điểm đầu nguồn — từ kho danh mục chung. */
+export async function loadHeadMeters(): Promise<HeadMeter[]> {
+  try {
+    const { points, assets } = await getTables(['points', 'assets']);
+    const codeOf = new Map(points.filter(p => p.role === 'dau_nguon').map(p => [p.id, String(p.code ?? '')]));
+    return assets.filter(a => a.type === 'CONGTO' && codeOf.has(a.point ?? ''))
+      .map(a => ({ serial: String(a.serial ?? '').trim(), code: codeOf.get(a.point ?? '') ?? '' }));
+  } catch (err) {
     /* Lỗi mạng: lần sau thử lại, và lần này coi như chưa có đầu nguồn — màn vẫn
        chạy, chỉ là đầu nguồn tạm nằm chung danh sách. */
-    _cache = null;
     console.error('Không tải được danh sách điểm đo đầu nguồn:', err);
     return [];
-  });
-  return _cache;
+  }
 }
 
 /** Hook: tập số công tơ đầu nguồn (rỗng trong lúc đang tải). */

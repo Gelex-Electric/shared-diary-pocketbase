@@ -683,7 +683,7 @@ export default function Dashboard() {
             ) : topTab === 'handover-record' ? (
               // Biên bản treo tháo = phần TREO THÁO của điểm đo (user chốt 27/10/2026):
               // điểm đo Vật Tư đã gắn vật tư dự kiến, Vận Hành ghi treo thực tế.
-              <SupplyTasks group="van_hanh" tasks={supply.tasks} data={supply.data} onChanged={() => void supply.reload(true)} />
+              <SupplyTasks group="van_hanh" tasks={supply.tasks} data={supply.data} onChanged={() => void supply.reload()} />
             ) : (
               <div className="vl-card flex flex-col items-center justify-center py-20">
                 <RefreshCw className="w-14 h-14 mb-4 animate-[spin_3s_linear_infinite] text-faint" />

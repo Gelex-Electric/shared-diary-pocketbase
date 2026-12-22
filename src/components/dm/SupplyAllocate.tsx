@@ -18,15 +18,16 @@ import { EmptyState } from '../ui/dashboard';
 import { toast } from '../../lib/toast';
 import { FormModal } from './entryUi';
 import {
-  assets as assetRepo, borrows as borrowRepo, devices as deviceRepo, isAbortError, loadCatalog, pbErrorMessage,
+  assets as assetRepo, borrows as borrowRepo, devices as deviceRepo, isAbortError, pbErrorMessage,
   type CatalogData,
 } from '../../lib/dm/repo';
+import { freshCatalog, getCatalog, useCatalogSync } from '../../lib/dm/catalogStore';
 import {
   SUPPLY_STATE_LABEL, allocCandidates, borrowCandidates, borrowsToSettle, openBorrowsByPoint,
   pointSupply, type BorrowCandidate, type Candidate, type PointSupply, type SupplyState,
 } from '../../lib/dm/supply';
 import { planAttach } from '../../lib/dm/attach';
-import { runAttach } from '../../lib/dm/attachRun';
+import { recheckAttach, runAttach } from '../../lib/dm/attachRun';
 import { formatRatio } from '../../lib/dm/hsn';
 import { pointZoneId } from '../../lib/dm/pointScope';
 import { buildTerms, matchesTerms } from '../../lib/dm/search';
@@ -77,12 +78,19 @@ export default function SupplyAllocate() {
   /** Lần lắp dự kiến đang gắn (theo id `dm_asset`) còn giữ — bỏ tích là gỡ. */
   const [kept, setKept] = useState<Set<string>>(new Set());
 
-  const load = async () => {
+  /** `force`: nút Nạp lại — đọc mới từ máy chủ; còn lại lấy từ kho chung. */
+  const load = async (force = false) => {
     setLoading(true);
     try {
-      const data = await loadCatalog();
+      // Chép ra: `data.borrows` bị thay ở dưới, bản trong kho là bản dùng chung.
+      const data = { ...await (force ? freshCatalog() : getCatalog()) };
       // Đóng sổ mượn của điểm đo đã được bù đủ — không cần ai bấm "trả".
-      const settle = borrowsToSettle(data.borrows, data.points, data);
+      let settle = borrowsToSettle(data.borrows, data.points, data);
+      // Sắp GHI thì tính lại trên dữ liệu đọc mới, không tin bản nhớ.
+      if (settle.length && !force) {
+        Object.assign(data, await freshCatalog(['points', 'assets', 'devices', 'borrows']));
+        settle = borrowsToSettle(data.borrows, data.points, data);
+      }
       for (const b of settle) await borrowRepo.update(b.id, { settled_at: today() });
       if (settle.length) {
         data.borrows = data.borrows.map(b => (settle.some(x => x.id === b.id) ? { ...b, settled_at: today() } : b));
@@ -94,6 +102,7 @@ export default function SupplyAllocate() {
     } finally { setLoading(false); }
   };
   useEffect(() => { void load(); }, []);
+  useCatalogSync(setD, !!target || saving);
 
   const borrowed = useMemo(() => openBorrowsByPoint(d?.borrows ?? []), [d]);
 
@@ -169,15 +178,26 @@ export default function SupplyAllocate() {
     setSaving(true);
     let n = 0, r = 0;
     try {
+      const re = await recheckAttach(pickedDevices, target.p.id, plan.moves);
+      for (const a of released) {
+        const now = re.cur.assets.find(x => x.id === a.id);
+        if (!now || now.point !== target.p.id || (now.date_on ?? '').slice(0, 10)) re.blocks.push(`${a.serial} vừa được treo hoặc gỡ`);
+      }
+      if (re.blocks.length) {
+        toast.error('Chưa phân bổ được', `${re.blocks.join('. ')}. Đã nạp số liệu mới, mở lại để phân bổ.`);
+        setTarget(null);
+        await load();
+        return;
+      }
       // Gỡ TRƯỚC rồi mới gắn: cùng cách ghi với `reconcileRun` (chỉ đụng dòng chưa có ngày treo).
       for (const a of released) {
         await assetRepo.remove(a.id);
-        const dev = d.devices.find(x => x.id === a.device) ?? d.devices.find(x => x.serial === a.serial);
+        const dev = re.cur.devices.find(x => x.id === a.device) ?? re.cur.devices.find(x => x.serial === a.serial);
         if (dev && dev.hold_point === target.p.id) await deviceRepo.update(dev.id, { hold_point: '' });
         r++;
       }
       if (pickedDevices.length) {
-        await runAttach(pickedDevices, target.p.id, '', plan.moves,
+        await runAttach(re.picked, target.p.id, '', re.moves,
           `Mượn cho điểm đo ${target.p.code ?? ''}`.trim(), k => { n = k; });
       }
       toast.success('Đã phân bổ', [
@@ -215,7 +235,7 @@ export default function SupplyAllocate() {
               className="w-full rounded-lg border border-[var(--border)] bg-surface py-2 pl-10 pr-4
                 text-sm text-dim focus:outline-none focus:ring-1 focus:ring-accent sm:w-[220px]" />
           </div>
-          <button onClick={() => void load()} disabled={loading}
+          <button onClick={() => void load(true)} disabled={loading}
             className="vl-btn vl-btn-secondary flex items-center gap-2">
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             Nạp lại

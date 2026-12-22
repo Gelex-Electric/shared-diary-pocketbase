@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { pb, AREAS, ID_TO_AREA } from '../lib/pocketbase';
-import { zones, customers, points } from '../lib/dm/repo';
+import { getTables } from '../lib/dm/catalogStore';
 import { operatingCustomerIds } from '../lib/dm/pointStatus';
 import { PowerOutage, OutageCustomer, OutageSlot, OutageAppendix } from '../types';
 import {
@@ -203,7 +203,7 @@ export default function PowerOutageManager() {
     if (!a) { setCustomerList([]); return; }
     setLoadingCustomers(true);
     try {
-      const [zs, cs, ps] = await Promise.all([zones.list(), customers.list(), points.list()]);
+      const { zones: zs, customers: cs, points: ps } = await getTables(['zones', 'customers', 'points']);
       const zoneIds = new Set(zs.filter(z => z.name === a).map(z => z.id));
       const operating = operatingCustomerIds(ps);
       setCustomerList(

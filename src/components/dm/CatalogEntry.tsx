@@ -91,7 +91,7 @@ export default function CatalogEntry({ scope: _scope = 'vanphong', tabs, initial
                 options={zoneFilterOpts} placeholder="Tất cả KCN" icon={Building2} searchable />
             </div>
           )}
-          <button onClick={() => void load()} disabled={loading} className="vl-btn vl-btn-secondary flex items-center gap-2">
+          <button onClick={() => void load(true)} disabled={loading} className="vl-btn vl-btn-secondary flex items-center gap-2">
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             Nạp lại
           </button>

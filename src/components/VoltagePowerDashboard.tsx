@@ -25,7 +25,7 @@ import {
   Cable,
 } from 'lucide-react';
 import { pb, ID_TO_AREA, AREAS } from '../lib/pocketbase';
-import { zones as dmZones, lines as dmLines, stations as dmStations, customers as dmCustomers, points as dmPoints, assets as dmAssets } from '../lib/dm/repo';
+import { getTables } from '../lib/dm/catalogStore';
 import { meterInstallsOf, installsOnDay, latestInstalls, type MeterInstall } from '../lib/dm/meterRows';
 import { isHeadPoint } from '../lib/dm/pointScope';
 import { DatePicker } from './ui/DateTimePickers';
@@ -316,12 +316,9 @@ export default function VoltagePowerDashboard({ zoneFilter, onZoneFilterChange }
   useEffect(() => {
     let mounted = true;
     setIsLoadingMeters(true);
-    Promise.all([
-      dmZones.list(), dmLines.list(), dmStations.list(),
-      dmCustomers.list(), dmPoints.list(), dmAssets.list(),
-    ])
-      .then(([zones, lines, stations, customers, points, assets]) => {
-        if (mounted) setInstalls(meterInstallsOf({ zones, lines, stations, customers, points, assets }));
+    getTables(['zones', 'lines', 'stations', 'customers', 'points', 'assets'])
+      .then(d => {
+        if (mounted) setInstalls(meterInstallsOf(d));
       })
       .catch(err => {
         console.error('Lỗi tải Danh mục:', err);

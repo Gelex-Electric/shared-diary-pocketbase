@@ -10,10 +10,31 @@
  * Tuần tự, không `Promise.all`: lỗi giữa chừng thì biết đã ghi tới đâu.
  */
 import { assets as assetRepo, borrows as borrowRepo, devices as deviceRepo } from './repo';
-import type { AttachMove } from './attach';
+import { freshCatalog } from './catalogStore';
+import { planAttach, type AttachMove } from './attach';
+import type { CatalogData } from './repo';
 import type { Device } from './types';
 import { today } from '../format';
 
+
+/**
+ * KIỂM LẠI ngay trước khi ghi, bằng dữ liệu đọc mới từ máy chủ: người khác có thể vừa
+ * treo / thanh lý / phân bổ đúng thiết bị này. `seen` = các dòng chuyển đang hiện trên màn —
+ * khác đi thì chặn, vì người dùng chưa đồng ý mượn của điểm đo mới.
+ */
+export async function recheckAttach(picked: Device[], pointId: string, seen: AttachMove[]): Promise<{
+  blocks: string[]; picked: Device[]; moves: AttachMove[]; cur: CatalogData;
+}> {
+  const cur = await freshCatalog(['points', 'assets', 'devices']);
+  const byId = new Map(cur.devices.map(x => [x.id, x]));
+  const gone = picked.filter(x => !byId.has(x.id));
+  const now = picked.flatMap(x => byId.get(x.id) ?? []);
+  const plan = planAttach(now, pointId, cur);
+  const sig = (ms: AttachMove[]) => ms.map(m => `${m.assetId}>${m.fromPoint}`).sort().join('|');
+  const blocks = [...gone.map(x => `${x.serial} vừa bị xóa khỏi kho`), ...plan.blocks];
+  if (!blocks.length && sig(plan.moves) !== sig(seen)) blocks.push('Nơi dự kiến của thiết bị vừa thay đổi');
+  return { blocks, picked: now, moves: plan.moves, cur };
+}
 
 export async function runAttach(
   picked: Device[], pointId: string, dateOn: string, moves: AttachMove[],

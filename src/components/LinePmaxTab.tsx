@@ -26,7 +26,7 @@ import { usePmaxLineDaily } from '../lib/pmaxLine';
 import type { LineMonthPoint } from '../lib/pmaxLine';
 import { Select } from './ui/Select';
 import { StatTile, EmptyState, CHART } from './ui/dashboard';
-import { lines as dmLines, zones as dmZones } from '../lib/dm/repo';
+import { getTables } from '../lib/dm/catalogStore';
 import { pad2 as p2 } from '../lib/format';
 
 const fmtKw = (n: number) => Math.round(n).toLocaleString('vi-VN');
@@ -78,18 +78,11 @@ interface Props {
 
 const normArea = (s: string) => (s || '').normalize('NFC').trim();
 
-/** Mã lộ → tên KCN, từ Danh mục. Nạp một lần mỗi phiên. */
-let _zoneOfLine: Promise<Map<string, string>> | null = null;
-function loadZoneOfLine(): Promise<Map<string, string>> {
-  if (!_zoneOfLine) {
-    _zoneOfLine = Promise.all([dmLines.list(), dmZones.list()])
-      .then(([ls, zs]) => {
-        const zoneName = new Map(zs.map(z => [z.id, z.name]));
-        return new Map(ls.map(l => [l.code, normArea(zoneName.get(l.zone) ?? '')]));
-      })
-      .catch(err => { _zoneOfLine = null; throw err; });
-  }
-  return _zoneOfLine;
+/** Mã lộ → tên KCN, từ kho danh mục chung. */
+async function loadZoneOfLine(): Promise<Map<string, string>> {
+  const { lines, zones } = await getTables(['lines', 'zones']);
+  const zoneName = new Map(zones.map(z => [z.id, z.name]));
+  return new Map(lines.map(l => [l.code, normArea(zoneName.get(l.zone) ?? '')]));
 }
 
 export default function LinePmaxTab({ allowedZones }: Props) {

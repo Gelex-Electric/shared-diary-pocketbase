@@ -11,6 +11,7 @@
  * khoảng muộn nhất — giá không ảnh hưởng tới chỉ số.
  */
 import { pb } from './pocketbase';
+import { getTables } from './dm/catalogStore';
 import { num } from './invoices';
 import { pad2, dateOnly } from './format';
 
@@ -135,7 +136,7 @@ export async function fetchInvoiceIndexMonth(ym: string): Promise<InvoiceIndexRo
   */
   let shortOf = new Map<string, string>();
   try {
-    const cs = await pb.collection('dm_customer').getFullList({ fields: 'mkh,short_name', requestKey: null });
+    const { customers: cs } = await getTables(['customers']);
     shortOf = new Map(cs.map((c: any) => [String(c.mkh ?? '').trim(), String(c.short_name ?? '').trim()]));
   } catch { /* thiếu quyền đọc danh mục thì hiện tên đầy đủ, không chặn cả bảng */ }
 
@@ -149,11 +150,8 @@ export async function fetchInvoiceIndexMonth(ym: string): Promise<InvoiceIndexRo
   */
   let pointOf = new Map<string, string>();
   try {
-    const [asRows, ptRows] = await Promise.all([
-      pb.collection('dm_asset').getFullList({
-        filter: 'type = "CONGTO"', fields: 'serial,point,date_on,date_off', requestKey: null }),
-      pb.collection('dm_point').getFullList({ fields: 'id,code,line_name', requestKey: null }),
-    ]);
+    const { assets, points: ptRows } = await getTables(['assets', 'points']);
+    const asRows = assets.filter(a => a.type === 'CONGTO');
     const codeOf = new Map(ptRows.map((p: any) => [p.id, String(p.code || p.line_name || '').trim()]));
     const best = new Map<string, { code: string; open: boolean; on: string }>();
     for (const a of asRows as any[]) {
