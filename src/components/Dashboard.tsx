@@ -10,7 +10,6 @@ import { useSupplyTasks } from './dm/useSupplyTasks';
 import { NewUpdate } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
 import SummaryDashboard from './SummaryDashboard';
-import CustomerManager from './CustomerManager';
 import HesReadingManager from './hes/HesReadingManager';
 import VoltagePowerDashboard from './VoltagePowerDashboard';
 import TransformerLossManager from './TransformerLossManager';
@@ -33,7 +32,7 @@ import { ALERT_KINDS } from '../lib/alerts';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import ThemeToggle from './ui/ThemeToggle';
 
-type Tab = 'summary' | 'alerts' | 'tou' | 'journal' | 'outage' | 'handover-record' | 'billconfirm' | 'debt' | 'qlvh' | 'operating' | 'hes' | 'opchart' | 'loss' | 'sld' | 'work' | 'later';
+type Tab = 'summary' | 'alerts' | 'tou' | 'journal' | 'outage' | 'handover-record' | 'billconfirm' | 'debt' | 'qlvh' | 'hes' | 'opchart' | 'loss' | 'sld' | 'work' | 'later';
 
 const TAB_LABEL: Record<Tab, string> = {
   summary:   'Dashboard',
@@ -45,7 +44,6 @@ const TAB_LABEL: Record<Tab, string> = {
   billconfirm: 'Biên bản xác nhận chỉ số',
   debt:        'Công nợ khách hàng',
   qlvh:        'Quản lý vận hành',
-  operating: 'Thông số vận hành',
   hes:       'Lấy chỉ số HES',
   opchart:   'Đồ thị điện áp & công suất',
   loss:      'Tổn thất tính toán',
@@ -55,7 +53,7 @@ const TAB_LABEL: Record<Tab, string> = {
 };
 
 /** Các tab con thuộc nhóm "Thông số vận hành". Bỏ 'loss' khi tổn thất tạm dừng. */
-const OPERATING_TABS: Tab[] = (['operating', 'hes', 'opchart', 'loss', 'sld'] as Tab[])
+const OPERATING_TABS: Tab[] = (['hes', 'opchart', 'loss', 'sld'] as Tab[])
   .filter(t => !(LOSS_DISABLED && t === 'loss'));
 /** Các tab con thuộc nhóm "Hồ sơ vận hành". */
 const JOURNAL_TABS: Tab[] = ['journal', 'outage', 'handover-record', 'billconfirm', 'debt'];
@@ -360,18 +358,6 @@ export default function Dashboard() {
                 >
                   <motion.li variants={subItemV}>
                     <button
-                      id="nav-operating-sub"
-                      onClick={() => { setTopTab('operating'); onNavigate?.(); }}
-                      className={`w-full text-left flex items-center gap-2 px-9 py-[.7rem] text-[.78rem] font-medium tracking-wide transition-all hover:translate-x-1 ${
-                        topTab === 'operating' ? 'text-accent' : 'text-soft hover:text-dim'
-                      }`}
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0 opacity-50" />
-                      Thông tin khách hàng &amp; Công tơ
-                    </button>
-                  </motion.li>
-                  <motion.li variants={subItemV}>
-                    <button
                       id="nav-hes-sub"
                       onClick={() => { setTopTab('hes'); onNavigate?.(); }}
                       className={`w-full text-left flex items-center gap-2 px-9 py-[.7rem] text-[.78rem] font-medium tracking-wide transition-all hover:translate-x-1 ${
@@ -654,8 +640,6 @@ export default function Dashboard() {
             <ErrorBoundary key={topTab}>
             {topTab === 'summary' ? (
               <SummaryDashboard onOpenTasks={() => setTopTab('work')} />
-            ) : topTab === 'operating' ? (
-              <CustomerManager />
             ) : topTab === 'hes' ? (
               <HesReadingManager />
             ) : topTab === 'opchart' ? (

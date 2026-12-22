@@ -139,7 +139,7 @@ export default function DataTree() {
   const q = query.trim().toLowerCase();
   /**
    * Số chế tạo mọi vật tư từng treo ở điểm đo (cả đã tháo) — để tra "công tơ này của ai"
-   * ngay trên cây, thay màn "Thông tin khách hàng & Công tơ" đã bỏ ở khối Kinh Doanh (22/12/2026).
+   * ngay trên cây, thay màn "Thông tin khách hàng & Công tơ" đã xoá (22/12/2026).
    */
   const serialsOf = useMemo(() => {
     const m = new Map<string, string[]>();

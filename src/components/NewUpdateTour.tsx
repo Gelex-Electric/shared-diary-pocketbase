@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { toast } from '../lib/toast';
 
 /** Tab đích để điều hướng khi nhấn "Xem ngay" — khớp với type Tab trong Dashboard */
-export type UpdateTab = 'summary' | 'alerts' | 'journal' | 'operating' | 'hes' | 'outage' | 'opchart' | 'loss' | 'sld' | 'later';
+export type UpdateTab = 'summary' | 'alerts' | 'journal' | 'hes' | 'outage' | 'opchart' | 'loss' | 'sld' | 'later';
 
 /** Đường dẫn tài liệu hướng dẫn sử dụng (mở khi đóng thông báo) */
 const GUIDE_URL = '/document.pdf';

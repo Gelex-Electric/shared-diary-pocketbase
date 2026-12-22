@@ -41,7 +41,7 @@ export const STATUS_LABEL: Record<PaymentStatus, string> = {
 /**
  * Lớp badge dùng chung của app — không tự đặt màu.
  * `vl-badge-*` trong index.css CHỈ cấp màu, phần hình dạng do nơi gọi thêm vào
- * (xem CustomerManager/PowerOutageManager), nên gói sẵn cả hai ở đây để mọi màn
+ * (xem PowerOutageManager), nên gói sẵn cả hai ở đây để mọi màn
  * hình của module hiện giống nhau.
  */
 const BADGE_BASE = 'inline-flex items-center gap-1.5 text-xs font-bold px-2 py-1 rounded';
