@@ -2,7 +2,6 @@ import express from 'express';
 import { createProxyMiddleware } from 'http-proxy-middleware';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { createServer as createViteServer } from 'vite';
 import { einvoiceRouter } from './server/einvoiceApi';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -13,21 +12,30 @@ async function startServer() {
   const PORT = Number(process.env.PORT) || 3000;   // ← BẮT BUỘC phải giữ dòng này cho Railway
 
   // ==================== PROXY POCKETBASE ====================
-  app.use('/pb', createProxyMiddleware({
+  const pbProxy = {
     target: 'http://localhost:8090',
     changeOrigin: true,
-    ws: true,
     pathRewrite: { '^/pb': '' },
-    timeout: 30000,
-    proxyTimeout: 30000,
     on: {
-      error: (err, req, res) => {
+      error: (err: Error, _req: unknown, res: any) => {
         console.error('Proxy PocketBase error:', err.message);
-        // @ts-ignore
+        // Kênh realtime đứt giữa chừng thì header đã gửi rồi — chỉ đóng, không gửi 502 được nữa.
+        if (res.headersSent || !res.status) { res.end(); return; }
         res.status(502).send('PocketBase chưa sẵn sàng. Vui lòng chờ 10-15 giây rồi refresh lại.');
       }
     }
-  }));
+  };
+  /* Kênh realtime (SSE) phải mở lâu: KHÔNG đặt giới hạn 30 giây như API thường, nếu không
+     trình duyệt bị cắt rồi nối lại liên tục (22/12/2026: hơn nửa số request production).
+     PocketBase tự đóng kênh im lặng quá 5 phút. setTimeout(0) vì kết nối keep-alive có thể
+     còn mang giới hạn 30 giây của request API trước đó. */
+  const pbRealtime = createProxyMiddleware(pbProxy);
+  app.use('/pb', (req, res, next) => {
+    if (req.method !== 'GET' || req.path !== '/api/realtime') { next(); return; }
+    req.socket.setTimeout(0);
+    void pbRealtime(req, res, next);
+  });
+  app.use('/pb', createProxyMiddleware({ ...pbProxy, ws: true, timeout: 30000, proxyTimeout: 30000 }));
 
   // ==================== PROXY HES API (mới thêm) ====================
   app.use('/hes', createProxyMiddleware({
@@ -78,6 +86,8 @@ async function startServer() {
   // ==================== DEV MODE (Vite middleware) ====================
   if (process.env.NODE_ENV !== 'production') {
     console.log('🛠️  Chạy ở chế độ Development với Vite middleware...');
+    // Chỉ nạp vite khi dev: import ở đầu file làm production tốn thêm ~150 MB RAM (đo 22/12/2026).
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -87,6 +97,9 @@ async function startServer() {
   // ==================== PRODUCTION MODE (Railway) ====================
   else {
     const distPath = path.join(__dirname, 'dist');
+    // Tên file trong /assets có mã băm nội dung (đổi nội dung = đổi tên) ⇒ trình duyệt giữ lâu dài.
+    // index.html, CSV… vẫn hỏi lại server mỗi lần như cũ.
+    app.use('/assets', express.static(path.join(distPath, 'assets'), { maxAge: '1y', immutable: true }));
     app.use(express.static(distPath));
 
     // SPA fallback
