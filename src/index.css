@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* `dark:` theo nút sáng/tối của app (data-theme), không theo cài đặt của máy: trước đây máy nền
+   sáng mà app nền tối thì các lớp dark: (lib/kcnColors.ts) không chạy, chữ sáng nằm trên nền sáng. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 /* ============================================================
    GETC CONTROL ROOM — Design System

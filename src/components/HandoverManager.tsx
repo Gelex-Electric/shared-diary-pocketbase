@@ -1112,7 +1112,7 @@ export default function HandoverManager() {
             <button
               onClick={exportMultipleToPDF}
               disabled={selectedIds.size === 0 || isExportingPdf}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors disabled:opacity-75 disabled:bg-[var(--border-strong)]"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors disabled:opacity-75"
             >
               {isExportingPdf ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
               {isExportingPdf ? 'Đang xuất...' : `Tải PDF${selectedIds.size > 0 ? ` (${selectedIds.size})` : ''}`}
