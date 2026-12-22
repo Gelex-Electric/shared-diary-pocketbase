@@ -361,7 +361,7 @@ export default function PointForm(props: PointFormProps) {
                           )}
                           {/* Dòng NHU CẦU chưa treo (Vật Tư gắn) — khai ngày treo là treo nó. */}
                           {r.type && r.serial.trim() && !r.dateOn.trim() && (
-                            <span className="mt-1 inline-flex items-center rounded-full bg-subtle px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-faint"
+                            <span className="mt-1 inline-flex items-center rounded-full bg-subtle px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-faint"
                               title="Nhóm Vật Tư gắn cho điểm đo — khai ngày treo khi đã treo thực tế">
                               nhu cầu
                             </span>
@@ -446,7 +446,7 @@ export default function PointForm(props: PointFormProps) {
             */}
             {(invLoading || activeSeg || invoiceNotes.length > 0) && (
               <div className="rounded-lg border border-dashed border-[var(--border)] bg-subtle/40 p-4 text-[12px] space-y-2">
-                <div className="flex items-center gap-2 font-bold uppercase tracking-wider text-[10px] text-faint">
+                <div className="flex items-center gap-2 font-bold uppercase tracking-wider text-[11px] text-faint">
                   <FileText className="h-3.5 w-3.5" />
                   Đối chiếu hóa đơn
                   {invLoading && <RefreshCw className="h-3 w-3 animate-spin" />}
@@ -458,7 +458,7 @@ export default function PointForm(props: PointFormProps) {
                       <div key={row.key} className={`space-y-1 ${row.active ? '' : 'opacity-70'}`}>
                         <p className="text-soft">
                           Công tơ <span className="font-mono font-bold text-ink">{row.serial.trim()}</span>
-                          {!row.active && <span className="ml-1 text-[10px] font-bold uppercase text-faint">đã tháo</span>}
+                          {!row.active && <span className="ml-1 text-[11px] font-bold uppercase text-faint">đã tháo</span>}
                           {' '}· khách <span className="font-mono font-bold text-ink">{mine!.mkh}</span>
                           {' '}· phát sinh tiền điện{' '}
                           <b className="text-ink">{dmyRange(mine!.from, mine!.to)}</b>

@@ -26,7 +26,7 @@ export function TouNavItem({ active, count, onClick, variants }: {
       >
         <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0 opacity-50" />
         <span className="flex-1">Cài đặt khung giờ công tơ</span>
-        {count > 0 && <span className="shrink-0 text-[10px] font-black text-[#ff5b5c]">{count}</span>}
+        {count > 0 && <span className="shrink-0 text-[11px] font-black text-[#ff5b5c]">{count}</span>}
       </button>
     </motion.li>
   );

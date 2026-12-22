@@ -207,7 +207,7 @@ export default function Login() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="mt-1 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent text-[var(--on-accent)] text-sm font-semibold transition-all hover:bg-[var(--accent-hover)] active:scale-[0.99] disabled:opacity-60"
+                className="mt-1 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent text-[var(--on-accent)] text-sm font-semibold transition-all hover:bg-[var(--accent-hover)] active:scale-[0.99] disabled:opacity-75"
               >
                 {isLoading ? (
                   <>

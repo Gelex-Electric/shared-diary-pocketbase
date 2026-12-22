@@ -464,7 +464,7 @@ export default function DataTree({ scope = 'vanphong' }: { scope?: Scope }) {
                               </span>
                               {/* Lộ đã cắt/bỏ vẫn hiện, chỉ ghi rõ — trạm dưới nó không tự biến mất. */}
                               {line.active === false && (
-                                <span className="shrink-0 text-[10px] font-bold uppercase text-faint">ngưng</span>
+                                <span className="shrink-0 text-[11px] font-bold uppercase text-faint">ngưng</span>
                               )}
                               <Count n={stations.length} label="trạm" hex={color.hex} />
                               <Count n={lPoints} label="điểm đo" hex={color.hex} />

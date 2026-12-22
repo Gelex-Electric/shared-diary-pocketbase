@@ -89,7 +89,7 @@ export default function TouCheck({ tou }: {
           )}
           <Select value={level} onChange={setLevel} icon={Filter} className="min-w-[11rem]"
             options={[{ value: '', label: 'Mọi kết luận' }, ...levels.map(l => ({ value: l, label: `${LEVEL[l].label} (${counts[l]})` }))]} />
-          <button onClick={reload} disabled={loading} className="vl-btn vl-btn-secondary vl-btn-sm gap-1.5 disabled:opacity-50">
+          <button onClick={reload} disabled={loading} className="vl-btn vl-btn-secondary vl-btn-sm gap-1.5 disabled:opacity-75">
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Tải lại
           </button>

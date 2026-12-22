@@ -18,9 +18,9 @@
 
   /* Text — 4 levels */
   --text-1: #0e1a2b;          /* primary */
-  --text-2: #44566b;          /* secondary */
-  --text-3: #6b7c8f;          /* tertiary / meta */
-  --text-4: #93a2b4;          /* muted / disabled */
+  --text-2: #3c4d61;          /* secondary */
+  --text-3: #526376;          /* tertiary / meta */
+  --text-4: #5b6b7e;          /* muted — mức nhạt nhất, vẫn ≥ 4,5:1 trên --bg (Mẫu A, 22/12/2026) */
 
   /* Borders */
   --border:        rgba(14, 26, 43, 0.10);
@@ -35,8 +35,8 @@
   --on-accent:     #ffffff;
 
   /* Status — text/fill */
-  --success: #15914b;
-  --warning: #b8730a;
+  --success: #0f7a3d;
+  --warning: #92590a;
   --danger:  #d4322f;
   --info:    #0e8fa3;
   --success-soft: rgba(21, 145, 75, 0.12);
@@ -96,9 +96,9 @@
   --surface-inset: #0a0f17;
 
   --text-1: #e8eef4;
-  --text-2: #9fb1c2;
-  --text-3: #6b8299;
-  --text-4: #46586b;
+  --text-2: #aebdcc;
+  --text-3: #93a5b7;
+  --text-4: #8496a9;
 
   --border:        rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.14);
@@ -161,6 +161,9 @@
    Global base
    ============================================================ */
 html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+/* Chữ gợi ý không được giống dữ liệu thật: nghiêng, không đậm. Để NGOÀI @layer cho thắng
+   lớp chữ của ô nhập (vd `font-bold` trong INPUT_CLS). */
+::placeholder { color: var(--text-4); opacity: 1; font-weight: 400; font-style: italic; }
 body {
   background-color: var(--bg);
   color: var(--text-1);
@@ -332,7 +335,7 @@ p { text-wrap: pretty; }
   transition: background-color 0.18s ease, opacity 0.18s ease, transform 0.08s ease;
   display: inline-flex; align-items: center; gap: 0.4rem;
 }
-.vl-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.vl-btn:disabled { opacity: 0.75; cursor: not-allowed; }
 .vl-btn:active:not(:disabled) { transform: scale(0.98); }
 
 .vl-btn-primary   { background-color: var(--accent);  color: var(--on-accent); }
@@ -394,7 +397,7 @@ p { text-wrap: pretty; }
   margin-top: 5px; padding-top: 4px; border-top: 1px dashed var(--border);
 }
 .vl-chart-tooltip-meter {
-  font-weight: 700; color: var(--accent); font-size: 9.5px;
+  font-weight: 700; color: var(--accent); font-size: 11px;
   text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 2px;
 }
 .vl-chart-tooltip-row { display: flex; align-items: center; gap: 6px; line-height: 1.55; }
@@ -475,7 +478,7 @@ p { text-wrap: pretty; }
 .vl-richtext-editor { border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
 .vl-richtext-editor:focus-within { box-shadow: 0 0 0 2px var(--accent); }
 .vl-richtext-input { min-height: 7rem; max-height: 20rem; overflow-y: auto; padding: 0.75rem; font-size: 0.875rem; color: var(--text-dim, inherit); outline: none; }
-.vl-richtext-input:empty::before { content: attr(data-placeholder); opacity: 0.5; }
+.vl-richtext-input:empty::before { content: attr(data-placeholder); color: var(--text-4); font-style: italic; }
 .vl-richtext-url { flex: 1; min-width: 0; padding: 0.25rem 0.5rem; font-size: 0.8rem; background: transparent; border: 1px solid var(--border); border-radius: var(--radius-sm); outline: none; }
 
 /* Bình luận dạng hội thoại (tasks/WorkTasks.tsx): tin của mình bên phải màu accent, người khác bên trái kèm tên. */
@@ -492,4 +495,4 @@ p { text-wrap: pretty; }
 .vl-chat-row .vl-chat-recalled, .vl-chat-mine .vl-chat-recalled { background: transparent; color: inherit; opacity: 0.6; font-style: italic; border: 1px dashed var(--border); }
 .vl-chat-recall { flex-shrink: 0; padding: 0.25rem; border-radius: 9999px; opacity: 0.45; }
 .vl-chat-recall:hover, .vl-chat-recall:focus-visible { opacity: 1; color: var(--color-bad, #dc2626); }
-.vl-chat-time { margin: 0.15rem 0.75rem 0; font-size: 10px; opacity: 0.6; }
+.vl-chat-time { margin: 0.15rem 0.75rem 0; font-size: 11px; color: var(--text-4); }

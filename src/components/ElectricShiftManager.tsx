@@ -155,10 +155,10 @@ export default function ElectricShiftManager({ kind = 'duty' }: { kind?: StaffKi
           <table className="vl-table w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[var(--border)]">
-                <th className="px-6 py-4 text-[10px] font-bold text-faint uppercase tracking-widest pl-10 w-24">Số thứ tự</th>
-                <th className="px-6 py-4 text-[10px] font-bold text-faint uppercase tracking-widest">Họ & Tên</th>
-                <th className="px-6 py-4 text-[10px] font-bold text-faint uppercase tracking-widest">Khu vực</th>
-                <th className="px-6 py-4 text-[10px] font-bold text-faint uppercase tracking-widest text-right pr-10 w-32">Thao tác</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-faint uppercase tracking-widest pl-10 w-24">Số thứ tự</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-faint uppercase tracking-widest">Họ & Tên</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-faint uppercase tracking-widest">Khu vực</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-faint uppercase tracking-widest text-right pr-10 w-32">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
@@ -237,7 +237,7 @@ export default function ElectricShiftManager({ kind = 'duty' }: { kind?: StaffKi
 
               <form onSubmit={handleSave} className="space-y-6">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-faint uppercase ml-1">Số thứ tự (ID)</label>
+                  <label className="text-[11px] font-bold text-faint uppercase ml-1">Số thứ tự (ID)</label>
                   <input 
                     type="number" 
                     required
@@ -248,7 +248,7 @@ export default function ElectricShiftManager({ kind = 'duty' }: { kind?: StaffKi
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-faint uppercase ml-1">Họ & Tên</label>
+                  <label className="text-[11px] font-bold text-faint uppercase ml-1">Họ & Tên</label>
                   <input 
                     type="text" 
                     placeholder="Nguyễn Văn A" 
@@ -260,7 +260,7 @@ export default function ElectricShiftManager({ kind = 'duty' }: { kind?: StaffKi
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-faint uppercase ml-1">Khu vực phân bổ</label>
+                  <label className="text-[11px] font-bold text-faint uppercase ml-1">Khu vực phân bổ</label>
                   <Select
                     value={formData.area}
                     onChange={(v) => setFormData({ ...formData, area: v })}

@@ -31,7 +31,7 @@ import { money } from '../../lib/format';
 
 const INPUT =
   'w-full px-3 py-2 bg-surface border border-[var(--border)] rounded text-sm ' +
-  'focus:ring-2 focus:ring-accent outline-none disabled:opacity-60 disabled:cursor-not-allowed';
+  'focus:ring-2 focus:ring-accent outline-none disabled:opacity-75 disabled:cursor-not-allowed';
 
 const dateVN = (v?: string) => {
   const d = String(v || '').slice(0, 10);
@@ -596,7 +596,7 @@ export default function ContractDialog({
                                 onChange={e => setToLiquidate(prev => e.target.checked
                                   ? [...prev, s.row.contract.id]
                                   : prev.filter(x => x !== s.row.contract.id))}
-                                className="w-4 h-4 mt-0.5 accent-[var(--accent)] disabled:opacity-40" />
+                                className="w-4 h-4 mt-0.5 accent-[var(--accent)] disabled:opacity-75" />
                               <span className="min-w-0">
                                 <span className="font-mono text-xs font-bold">{s.row.contract.contract_no}</span>
                                 <span className="text-xs opacity-80">

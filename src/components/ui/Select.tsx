@@ -117,7 +117,7 @@ export function Select({
   return (
     <div className={`relative ${variant === 'bare' ? '' : 'space-y-1'} ${className}`}>
       {label && (
-        <label className="text-[10px] font-bold text-faint uppercase select-none pointer-events-none block">
+        <label className="text-[11px] font-bold text-faint uppercase select-none pointer-events-none block">
           {label}
         </label>
       )}
@@ -126,7 +126,7 @@ export function Select({
       <div
         ref={triggerRef}
         onClick={() => !disabled && setOpen(o => !o)}
-        className={`${triggerBase} ${triggerSkin} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+        className={`${triggerBase} ${triggerSkin} ${disabled ? 'opacity-75 cursor-not-allowed' : ''}`}
       >
         {Icon && <Icon className={`w-4 h-4 shrink-0 ${open ? 'text-accent' : 'text-faint'}`} />}
         {selected?.icon && <selected.icon className={`w-4 h-4 shrink-0 ${selected.iconClass ?? 'text-faint'}`} />}

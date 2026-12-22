@@ -116,7 +116,7 @@ export function ValueCell({ value, dau, cuoi, tone = 'text-ink', strong = false 
       </div>
       {has && (
         /* Cột hẹp thì xuống dòng sau mũi tên, không tràn đè sang cột bên. */
-        <div className="flex flex-wrap justify-center gap-x-1 text-[10px] font-mono text-faint">
+        <div className="flex flex-wrap justify-center gap-x-1 text-[11px] font-mono text-faint">
           <span className="whitespace-nowrap">{fmtIdx(dau)} →</span>
           <span className="whitespace-nowrap">{fmtIdx(cuoi)}</span>
         </div>

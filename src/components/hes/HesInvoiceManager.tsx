@@ -132,7 +132,7 @@ export default function HesInvoiceManager({ scope = 'doi' }: { scope?: Scope }) 
           <FileText className="w-4 h-4 text-accent" />
           <span>Nguồn: chỉ số trên hóa đơn (PocketBase) — số liệu có giá trị pháp lý</span>
         </div>
-        <button onClick={reload} disabled={isLoading} className="vl-btn vl-btn-secondary vl-btn-sm gap-1.5 disabled:opacity-50">
+        <button onClick={reload} disabled={isLoading} className="vl-btn vl-btn-secondary vl-btn-sm gap-1.5 disabled:opacity-75">
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           Tải lại
         </button>
@@ -146,7 +146,7 @@ export default function HesInvoiceManager({ scope = 'doi' }: { scope?: Scope }) 
             </div>
             <div>
               <h3 className="text-base font-bold text-ink">Chỉ số theo kỳ hóa đơn</h3>
-              <p className="text-[10px] text-faint mt-0.5">
+              <p className="text-[11px] text-faint mt-0.5">
                 Sản lượng = (Chỉ số cuối kỳ − Chỉ số đầu kỳ) × Hệ số nhân · {visible.length} công tơ
               </p>
             </div>
@@ -162,7 +162,7 @@ export default function HesInvoiceManager({ scope = 'doi' }: { scope?: Scope }) 
                 className="min-w-[160px]"
               />
             )}
-            <button onClick={exportToExcel} disabled={visible.length === 0} className="vl-btn vl-btn-primary vl-btn-sm gap-1.5 disabled:opacity-50">
+            <button onClick={exportToExcel} disabled={visible.length === 0} className="vl-btn vl-btn-primary vl-btn-sm gap-1.5 disabled:opacity-75">
               <Download className="w-3.5 h-3.5" />
               Xuất Excel
             </button>

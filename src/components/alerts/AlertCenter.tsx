@@ -76,7 +76,7 @@ export default function AlertCenter({ kind }: { kind: string }) {
               className="min-w-[10rem]"
             />
           )}
-          <button onClick={load} disabled={loading} className="vl-btn vl-btn-secondary vl-btn-sm gap-1.5 disabled:opacity-50">
+          <button onClick={load} disabled={loading} className="vl-btn vl-btn-secondary vl-btn-sm gap-1.5 disabled:opacity-75">
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Tải lại
           </button>

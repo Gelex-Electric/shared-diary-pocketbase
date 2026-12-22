@@ -418,7 +418,7 @@ export default function QuickImportManager() {
             <button
               onClick={doImport}
               disabled={isImporting || selectedCount === 0}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold text-white bg-accent hover:bg-[var(--accent-hover)] disabled:opacity-60 shadow-sm transition-all"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold text-white bg-accent hover:bg-[var(--accent-hover)] disabled:opacity-75 shadow-sm transition-all"
             >
               {isImporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Database className="w-4 h-4" />}
               {isImporting
@@ -478,15 +478,15 @@ export default function QuickImportManager() {
                             </td>
                             <td className="py-2.5 px-3 text-right font-mono font-bold text-ink">
                               {fmt(r.ThTienVAT)}
-                              {r.VAT > 0 && <span className="text-[9px] text-faint font-normal ml-1">({Math.round(r.VAT * 100)}%)</span>}
+                              {r.VAT > 0 && <span className="text-[11px] text-faint font-normal ml-1">({Math.round(r.VAT * 100)}%)</span>}
                             </td>
                             <td className="py-2.5 px-3 text-center">
-                              <span className={`text-[10px] font-black px-2 py-0.5 rounded uppercase ${exists ? 'bg-amber-100 text-warn' : 'bg-sky-100 text-sky-700'}`}>
+                              <span className={`text-[11px] font-black px-2 py-0.5 rounded uppercase ${exists ? 'bg-amber-100 text-warn' : 'bg-sky-100 text-sky-700'}`}>
                                 {exists ? 'Cập nhật' : 'Mới'}
                               </span>
                             </td>
                             <td className="py-2.5 px-3 text-center">
-                              <span className={`text-[10px] font-black px-2 py-0.5 rounded uppercase ${isVC ? 'bg-violet-100 text-violet-700' : 'bg-emerald-100 text-ok'}`}>
+                              <span className={`text-[11px] font-black px-2 py-0.5 rounded uppercase ${isVC ? 'bg-violet-100 text-violet-700' : 'bg-emerald-100 text-ok'}`}>
                                 {isVC ? 'Phản kháng' : 'Hữu công'}
                               </span>
                             </td>

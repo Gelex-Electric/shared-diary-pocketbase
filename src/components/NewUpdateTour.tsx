@@ -167,7 +167,7 @@ export default function NewUpdateTour({ onDismiss, onClose, onNavigate }: Props)
               Phát hành {RELEASE_DATE}
             </span>
             {newCount > 0 && (
-              <span className="ml-auto rounded-lg bg-surface px-2 py-1 text-[10px] font-bold text-accent">
+              <span className="ml-auto rounded-lg bg-surface px-2 py-1 text-[11px] font-bold text-accent">
                 {newCount} tính năng mới
               </span>
             )}
@@ -200,7 +200,7 @@ export default function NewUpdateTour({ onDismiss, onClose, onNavigate }: Props)
                     <p className="text-sm font-semibold leading-snug text-ink">{item.title}</p>
                     {item.tag && (
                       <span
-                        className="shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold"
+                        className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-bold"
                         style={{ background: tone.soft, color: tone.color }}
                       >
                         {item.tag}
@@ -286,7 +286,7 @@ export default function NewUpdateTour({ onDismiss, onClose, onNavigate }: Props)
           </button>
         </div>
 
-        <p className="-mt-1 select-none pb-3 text-center text-[10px] text-faint">
+        <p className="-mt-1 select-none pb-3 text-center text-[11px] text-faint">
           Nhấn nút bên trên để mở hướng dẫn sử dụng và đóng thông báo
         </p>
       </motion.div>

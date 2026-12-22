@@ -372,7 +372,7 @@ export default function AssetLifecycle({ scope: _scope = 'vanphong' }: { scope?:
                   <tr key={r.asset.id} className="transition-colors hover:bg-subtle/50">
                     <td className="px-4 py-3 pl-8 font-mono text-[13px] font-bold text-ink">
                       {r.asset.serial}
-                      {!r.asset.active && <div className="text-[10px] font-bold uppercase text-faint">đã ngưng</div>}
+                      {!r.asset.active && <div className="text-[11px] font-bold uppercase text-faint">đã ngưng</div>}
                     </td>
                     <td className="truncate px-4 py-3 font-mono text-[11px] text-soft" title={r.point?.code ?? ''}>
                       {r.point?.code ?? '—'}
@@ -457,7 +457,7 @@ export default function AssetLifecycle({ scope: _scope = 'vanphong' }: { scope?:
                   <tr key={r.asset.id} className="transition-colors hover:bg-subtle/50">
                     <td className="px-4 py-3 pl-8 font-mono text-[13px] font-bold text-ink">
                       {r.asset.serial}
-                      {!r.asset.active && <div className="text-[10px] font-bold uppercase text-faint">đã ngưng</div>}
+                      {!r.asset.active && <div className="text-[11px] font-bold uppercase text-faint">đã ngưng</div>}
                     </td>
                     <td className="truncate px-4 py-3 font-mono text-[12px] text-soft" title={r.point?.code ?? ''}>
                       {r.point?.code ?? '—'}

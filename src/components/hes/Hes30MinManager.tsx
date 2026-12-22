@@ -100,7 +100,7 @@ export default function Hes30MinManager({ scope = 'doi' }: { scope?: Scope }) {
             </span>
           )}
         </div>
-        <button onClick={reload} disabled={isLoading} className="vl-btn vl-btn-secondary vl-btn-sm gap-1.5 disabled:opacity-50">
+        <button onClick={reload} disabled={isLoading} className="vl-btn vl-btn-secondary vl-btn-sm gap-1.5 disabled:opacity-75">
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           Tải lại
         </button>
@@ -114,7 +114,7 @@ export default function Hes30MinManager({ scope = 'doi' }: { scope?: Scope }) {
             </div>
             <div>
               <h3 className="text-base font-bold text-ink">Sản lượng giữa hai mốc 30 phút</h3>
-              <p className="text-[10px] text-faint mt-0.5">Tiêu thụ = (Chỉ số mốc cuối − Chỉ số mốc đầu) × Hệ số nhân</p>
+              <p className="text-[11px] text-faint mt-0.5">Tiêu thụ = (Chỉ số mốc cuối − Chỉ số mốc đầu) × Hệ số nhân</p>
             </div>
           </div>
 
@@ -135,7 +135,7 @@ export default function Hes30MinManager({ scope = 'doi' }: { scope?: Scope }) {
                 className="min-w-[160px]"
               />
             )}
-            <button onClick={exportToExcel} disabled={meters.length === 0 || !validRange} className="vl-btn vl-btn-primary vl-btn-sm gap-1.5 disabled:opacity-50">
+            <button onClick={exportToExcel} disabled={meters.length === 0 || !validRange} className="vl-btn vl-btn-primary vl-btn-sm gap-1.5 disabled:opacity-75">
               <Download className="w-3.5 h-3.5" />
               Xuất Excel
             </button>
@@ -192,7 +192,7 @@ export default function Hes30MinManager({ scope = 'doi' }: { scope?: Scope }) {
               <td className="text-center text-[11px] font-mono text-faint whitespace-nowrap">{fmtTime(c?.endAt)}</td>
               <td className="text-center border-x border-[var(--border)]">
                 {c ? <ValueCell value={c.values.PG} {...idx('PG')} strong />
-                   : <span className="text-[10px] text-[var(--warning)]"
+                   : <span className="text-[11px] text-[var(--warning)]"
                            title={MISSING_LABEL[r?.missing ?? '']}>thiếu dữ liệu</span>}
               </td>
               <td className="text-center"><ValueCell value={c?.values.BT ?? null} {...idx('BT')} tone="text-accent" /></td>

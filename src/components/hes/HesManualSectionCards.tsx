@@ -24,7 +24,7 @@ function ReadingRow({ meter, section }: { meter: MeterRow; section: ReadingSecti
       <td>
         <div>
           <span className="font-mono text-xs font-bold text-accent">{meter.MeterNo}</span>
-          {meter.Line && <div className="text-[10px] text-faint">{meter.Line}</div>}
+          {meter.Line && <div className="text-[11px] text-faint">{meter.Line}</div>}
         </div>
       </td>
       <td className="text-center whitespace-nowrap">
@@ -75,13 +75,13 @@ export function HesManualSectionCards({
                   <h3 className="text-base font-bold text-ink">
                     {section.id === 1 ? 'Lấy chỉ số đầu kỳ' : 'Lấy chỉ số cuối kỳ'}
                   </h3>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-faint">Chỉ số tức thời HES</p>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-faint">Chỉ số tức thời HES</p>
                 </div>
               </div>
               <button
                 onClick={() => onFetch(section.id)}
                 disabled={meters.length === 0 || isLoadingMeters}
-                className="vl-btn vl-btn-primary vl-btn-sm gap-1.5 disabled:opacity-50"
+                className="vl-btn vl-btn-primary vl-btn-sm gap-1.5 disabled:opacity-75"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 Lấy chỉ số

@@ -140,7 +140,7 @@ export function ContractDetailBody({
                       <td className={`py-2 ${cx} text-right tabular-nums font-semibold text-ink`}>{money(withVat(p.amount_due, rate))}</td>
                       {!compact && <td className="py-2 px-3 text-center tabular-nums text-soft">{dateVN(p.paid_date)}</td>}
                       <td className={`py-2 ${cx} text-center`}>
-                        <span className={`${STATUS_BADGE[st]} whitespace-nowrap ${compact ? '!px-1.5 !text-[10px]' : ''}`}
+                        <span className={`${STATUS_BADGE[st]} whitespace-nowrap ${compact ? '!px-1.5 !text-[11px]' : ''}`}
                           title={dayOf(p.paid_date) ? `Thu ngày ${dateVN(p.paid_date)}` : undefined}>
                           {STATUS_LABEL[st]}{late > 0 && ` ${late}n`}
                         </span>

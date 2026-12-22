@@ -147,7 +147,7 @@ export default function NotificationBell() {
       >
         <Bell className="w-[20px] h-[20px]" />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 flex items-center justify-center rounded-full bg-[#ff5b5c] text-white text-[9px] font-black leading-none">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 flex items-center justify-center rounded-full bg-[#ff5b5c] text-white text-[11px] font-black leading-none">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -164,7 +164,7 @@ export default function NotificationBell() {
               <Bell className="w-4 h-4 text-accent" />
               <span className="text-sm font-black text-dim">Thông báo</span>
               {unreadCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full bg-[#ff5b5c] text-white text-[9px] font-black">{unreadCount} mới</span>
+                <span className="px-1.5 py-0.5 rounded-full bg-[#ff5b5c] text-white text-[11px] font-black">{unreadCount} mới</span>
               )}
             </div>
             {unreadCount > 0 && (
@@ -201,7 +201,7 @@ export default function NotificationBell() {
                       {isUnread && <span className="w-1.5 h-1.5 rounded-full bg-[#ff5b5c] shrink-0" />}
                     </div>
                     <p className="text-[12px] text-soft leading-snug mt-0.5 break-words">{it.message}</p>
-                    <p className="text-[10px] font-semibold text-faint mt-1">{fmtWhen(it.created)}</p>
+                    <p className="text-[11px] font-semibold text-faint mt-1">{fmtWhen(it.created)}</p>
                   </div>
                 </div>
               );

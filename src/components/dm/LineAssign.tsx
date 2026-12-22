@@ -107,7 +107,7 @@ export default function LineAssign({ line, d, onClose, onDone }: {
             </p>
           </div>
           <button onClick={onClose} disabled={saving} aria-label="Đóng"
-            className="shrink-0 rounded-lg p-2 text-faint transition-colors hover:bg-subtle hover:text-ink disabled:opacity-50">
+            className="shrink-0 rounded-lg p-2 text-faint transition-colors hover:bg-subtle hover:text-ink disabled:opacity-75">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -141,7 +141,7 @@ export default function LineAssign({ line, d, onClose, onDone }: {
                 </span>
                 {/* Nói rõ trạm đang thuộc lộ khác — kéo về đây là gỡ khỏi lộ đó. */}
                 {other && (
-                  <span className="shrink-0 rounded-md bg-[var(--warning-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--warning)]">
+                  <span className="shrink-0 rounded-md bg-[var(--warning-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--warning)]">
                     đang ở {other}
                   </span>
                 )}
@@ -164,7 +164,7 @@ export default function LineAssign({ line, d, onClose, onDone }: {
               Hủy
             </button>
             <button onClick={() => void save()} disabled={saving || dirty === 0}
-              className="vl-btn vl-btn-primary vl-btn-sm gap-1.5 disabled:opacity-50">
+              className="vl-btn vl-btn-primary vl-btn-sm gap-1.5 disabled:opacity-75">
               {saving && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
               Lưu
             </button>

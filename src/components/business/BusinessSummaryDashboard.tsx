@@ -17,7 +17,7 @@ import { pad2, dateOnly } from '../../lib/format';
 
 const MONTHS = ['T1','T2','T3','T4','T5','T6','T7','T8','T9','T10','T11','T12'];
 const MONTH_OPTS = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: `Tháng ${i + 1}` }));
-const YEAR_BARS = ['var(--text-4)', '#22b8c4', 'var(--accent)'];
+const YEAR_BARS = ['var(--lamp-off)', '#22b8c4', 'var(--accent)'];
 const PIE_COLORS = [CHART.bt, CHART.cd, CHART.td];
 const axisNum = (v: number) => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
 
@@ -387,8 +387,8 @@ export default function BusinessSummaryDashboard() {
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--surface-inset)" />
               <XAxis dataKey="label" tickLine={false} axisLine={false} stroke="var(--text-4)" style={{ fontSize: 11 }} />
               <YAxis
-                tickFormatter={thousand} tickLine={false} axisLine={false} stroke="var(--text-4)" width={58} style={{ fontSize: 10 }}
-                label={{ value: 'Sản lượng (nghìn kWh)', angle: -90, position: 'insideLeft', offset: 8, style: { fill: 'var(--text-4)', fontSize: 10, textAnchor: 'middle' } }}
+                tickFormatter={thousand} tickLine={false} axisLine={false} stroke="var(--text-4)" width={58} style={{ fontSize: 11 }}
+                label={{ value: 'Sản lượng (nghìn kWh)', angle: -90, position: 'insideLeft', offset: 8, style: { fill: 'var(--text-4)', fontSize: 11, textAnchor: 'middle' } }}
               />
               <Tooltip cursor={{ fill: 'var(--accent-soft)' }} content={<ChartTooltip fmt={v => fmtInt(v) + ' kWh'} />} />
               <Legend wrapperStyle={{ fontSize: 12 }} />
@@ -434,7 +434,7 @@ export default function BusinessSummaryDashboard() {
           {years.map(y => (
             <FilterChip key={y} on={selectedYears.has(y)} label={String(y)} onToggle={() => toggleYear(y)} />
           ))}
-          <button onClick={reload} disabled={busy} className="vl-btn vl-btn-secondary vl-btn-sm gap-1.5 disabled:opacity-50 ml-auto">
+          <button onClick={reload} disabled={busy} className="vl-btn vl-btn-secondary vl-btn-sm gap-1.5 disabled:opacity-75 ml-auto">
             <RefreshCw className={`w-3.5 h-3.5 ${busy ? 'animate-spin' : ''}`} /> Tải lại
           </button>
         </div>
@@ -453,7 +453,7 @@ export default function BusinessSummaryDashboard() {
         >
           <div className="flex items-center gap-2">
             <span className={`vl-lamp ${kpis.vndDebt > 0 ? 'trip' : 'on'}`} />
-            <span className="text-[10px] font-semibold tracking-[0.1em] uppercase text-soft flex-1 min-w-0 truncate">Công nợ (trước thuế)</span>
+            <span className="text-[11px] font-semibold tracking-[0.1em] uppercase text-soft flex-1 min-w-0 truncate">Công nợ (trước thuế)</span>
             <AlertTriangle className="w-4 h-4 text-faint shrink-0" />
           </div>
           {loading ? (
@@ -486,8 +486,8 @@ export default function BusinessSummaryDashboard() {
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--surface-inset)" />
                   <XAxis dataKey="label" tickLine={false} axisLine={false} stroke="var(--text-4)" style={{ fontSize: 11 }} />
                   <YAxis
-                    tickFormatter={thousand} tickLine={false} axisLine={false} stroke="var(--text-4)" width={58} style={{ fontSize: 10 }}
-                    label={{ value: 'Sản lượng (nghìn kWh)', angle: -90, position: 'insideLeft', offset: 8, style: { fill: 'var(--text-4)', fontSize: 10, textAnchor: 'middle' } }}
+                    tickFormatter={thousand} tickLine={false} axisLine={false} stroke="var(--text-4)" width={58} style={{ fontSize: 11 }}
+                    label={{ value: 'Sản lượng (nghìn kWh)', angle: -90, position: 'insideLeft', offset: 8, style: { fill: 'var(--text-4)', fontSize: 11, textAnchor: 'middle' } }}
                   />
                   <Tooltip cursor={{ fill: 'var(--accent-soft)' }} content={<ChartTooltip fmt={v => fmtInt(v) + ' kWh'} />} />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
@@ -548,10 +548,10 @@ export default function BusinessSummaryDashboard() {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={stackByZone.data} margin={{ top: 16, right: 12, left: 8, bottom: 4 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--surface-inset)" />
-                    <XAxis dataKey="label" tickLine={false} axisLine={false} stroke="var(--text-4)" style={{ fontSize: 10 }} />
+                    <XAxis dataKey="label" tickLine={false} axisLine={false} stroke="var(--text-4)" style={{ fontSize: 11 }} />
                     <YAxis
-                      tickFormatter={thousand} tickLine={false} axisLine={false} stroke="var(--text-4)" width={58} style={{ fontSize: 10 }}
-                      label={{ value: 'Sản lượng (nghìn kWh)', angle: -90, position: 'insideLeft', offset: 8, style: { fill: 'var(--text-4)', fontSize: 10, textAnchor: 'middle' } }}
+                      tickFormatter={thousand} tickLine={false} axisLine={false} stroke="var(--text-4)" width={58} style={{ fontSize: 11 }}
+                      label={{ value: 'Sản lượng (nghìn kWh)', angle: -90, position: 'insideLeft', offset: 8, style: { fill: 'var(--text-4)', fontSize: 11, textAnchor: 'middle' } }}
                     />
                     <Tooltip cursor={{ fill: 'var(--accent-soft)' }} content={<ChartTooltip fmt={v => fmtInt(v) + ' kWh'} />} />
                     <Legend wrapperStyle={{ fontSize: 12 }} />
@@ -576,10 +576,10 @@ export default function BusinessSummaryDashboard() {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart layout="vertical" data={freqByZone} margin={{ top: 8, right: 8, left: 4, bottom: 4 }} stackOffset="expand">
                     <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--surface-inset)" />
-                    <XAxis type="number" domain={[0, 1]} tickFormatter={(v: number) => `${Math.round(v * 100)}%`} tickLine={false} axisLine={false} stroke="var(--text-4)" style={{ fontSize: 9 }} />
-                    <YAxis type="category" dataKey="name" tickLine={false} axisLine={false} stroke="var(--text-3)" width={92} style={{ fontSize: 10 }} />
+                    <XAxis type="number" domain={[0, 1]} tickFormatter={(v: number) => `${Math.round(v * 100)}%`} tickLine={false} axisLine={false} stroke="var(--text-4)" style={{ fontSize: 11 }} />
+                    <YAxis type="category" dataKey="name" tickLine={false} axisLine={false} stroke="var(--text-3)" width={92} style={{ fontSize: 11 }} />
                     <Tooltip content={<ChartTooltip fmt={v => `${v}%`} />} />
-                    <Legend wrapperStyle={{ fontSize: 10 }} />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
                     <Bar dataKey="btPct" name="Bình thường" stackId="f" maxBarSize={22} fill={PIE_COLORS[0]}>
                       <LabelList dataKey="btPct" content={renderFreqPctLabel} />
                     </Bar>

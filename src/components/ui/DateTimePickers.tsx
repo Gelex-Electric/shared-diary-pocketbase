@@ -197,7 +197,7 @@ export function DatePicker({ value, onChange, label, className = '', usePortal =
   return (
     <div ref={wrapperRef} className={`space-y-1 relative ${className}`}>
       {label && (
-        <label className="text-[10px] font-bold text-faint uppercase flex items-center gap-1 select-none pointer-events-none">
+        <label className="text-[11px] font-bold text-faint uppercase flex items-center gap-1 select-none pointer-events-none">
           <Calendar className="w-3 h-3" /> {label}
         </label>
       )}
@@ -281,7 +281,7 @@ export function DatePicker({ value, onChange, label, className = '', usePortal =
             {/* ── Header ngày trong tuần ── */}
             <div className="grid grid-cols-7 bg-accent-soft px-3 py-1.5">
               {VN_WEEKDAYS.map(wd => (
-                <div key={wd} className="text-center text-[10px] font-extrabold text-accent">{wd}</div>
+                <div key={wd} className="text-center text-[11px] font-extrabold text-accent">{wd}</div>
               ))}
             </div>
 
@@ -298,7 +298,7 @@ export function DatePicker({ value, onChange, label, className = '', usePortal =
                     className={[
                       'mx-auto w-8 h-8 rounded-full text-xs flex items-center justify-center transition-all',
                       cell.kind !== 'cur'
-                        ? 'text-faint cursor-default'
+                        ? 'text-faint opacity-50 cursor-default'
                         : 'cursor-pointer',
                       sel
                         ? 'bg-accent text-white font-bold shadow-md shadow-[var(--accent)]/40'
@@ -450,7 +450,7 @@ export function MonthPicker({
   return (
     <div ref={wrapperRef} className={`space-y-1 relative ${className}`}>
       {label && (
-        <label className="text-[10px] font-bold text-faint uppercase flex items-center gap-1 select-none pointer-events-none">
+        <label className="text-[11px] font-bold text-faint uppercase flex items-center gap-1 select-none pointer-events-none">
           <Calendar className="w-3 h-3" /> {label}
         </label>
       )}
@@ -631,7 +631,7 @@ export function TimePicker({ value, onChange, label, className = '' }: TimePicke
   return (
     <div className={`space-y-1 ${className}`}>
       {label && (
-        <label className="text-[10px] font-bold text-faint uppercase flex items-center gap-1 select-none">
+        <label className="text-[11px] font-bold text-faint uppercase flex items-center gap-1 select-none">
           <Clock className="w-3 h-3" /> {label}
         </label>
       )}

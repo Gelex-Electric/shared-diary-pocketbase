@@ -52,7 +52,7 @@ export function StatTile({
     >
       <div className="flex items-center gap-2">
         <span className={`vl-lamp ${LAMP[tone]}`} />
-        <span className="text-[10px] font-semibold tracking-[0.1em] uppercase text-soft flex-1 min-w-0 truncate">{label}</span>
+        <span className="text-[11px] font-semibold tracking-[0.1em] uppercase text-soft flex-1 min-w-0 truncate">{label}</span>
         {Icon && <Icon className="w-4 h-4 text-faint shrink-0" />}
       </div>
       {loading ? (
@@ -189,7 +189,7 @@ export function TariffBar({ bt = 0, cd = 0, td = 0 }: { bt?: number; cd?: number
         if (p <= 0) return null;
         return (
           <div key={s.key} style={{ width: `${p}%`, background: s.color }}
-            className="flex items-center justify-center text-[10px] font-bold text-white tabular-nums leading-none">
+            className="flex items-center justify-center text-[11px] font-bold text-white tabular-nums leading-none">
             {p >= 12 ? `${Math.round(p)}%` : ''}
           </div>
         );
@@ -291,7 +291,7 @@ export function CustomerZoneCard({
                     {showTariff && (
                       <th className="py-3.5 px-4 text-center border-l border-[var(--border)]">
                         <div>Cơ cấu khung giờ</div>
-                        <div className="flex items-center justify-center gap-2 mt-1 font-normal normal-case text-[9px] text-faint">
+                        <div className="flex items-center justify-center gap-2 mt-1 font-normal normal-case text-[11px] text-faint">
                           {TARIFF_SEG.map(s => (
                             <span key={s.key} className="inline-flex items-center gap-1">
                               <span className="w-2 h-2 rounded-full" style={{ background: s.color }} />{s.label}
@@ -337,7 +337,7 @@ export function CustomerZoneCard({
                             <td className="py-3 px-4 pl-9">
                               <div className="flex flex-col">
                                 <span className="font-mono font-semibold text-dim">CT {m.sct}</span>
-                                {m.addr && <span className="text-[10px] text-faint truncate max-w-[240px]">{m.addr}</span>}
+                                {m.addr && <span className="text-[11px] text-faint truncate max-w-[240px]">{m.addr}</span>}
                               </div>
                             </td>
                             <td className="py-3 px-4 text-right font-semibold text-dim tabular-nums border-l border-[var(--border)]">{fmtInt(m.curKwh)}</td>
@@ -416,7 +416,7 @@ export function ProgressBar({
       aria-valuemax={100}
     >
       <motion.div
-        className="flex items-center justify-center text-[10px] font-bold leading-none text-white tabular-nums"
+        className="flex items-center justify-center text-[11px] font-bold leading-none text-white tabular-nums"
         style={{ background: soft ? `color-mix(in srgb, ${RAIL[tone]} 45%, transparent)` : RAIL[tone] }}
         initial={false}
         animate={{ width: `${pct}%` }}

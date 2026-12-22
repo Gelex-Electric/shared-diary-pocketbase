@@ -445,7 +445,7 @@ function TaskDetail({ task: t, me, onClose, onEdit, onDelete, onComplete, onUndo
 
         {t.checklist.length > 0 && (
           <div>
-            <p className="ml-1 mb-2 text-[10px] font-bold uppercase text-faint">Checklist</p>
+            <p className="ml-1 mb-2 text-[11px] font-bold uppercase text-faint">Checklist</p>
             <ul className="space-y-1">
               {t.checklist.map((c, i) => (
                 <li key={i}>
@@ -461,7 +461,7 @@ function TaskDetail({ task: t, me, onClose, onEdit, onDelete, onComplete, onUndo
         )}
 
         <div>
-          <p className="ml-1 mb-2 text-[10px] font-bold uppercase text-faint">Bình luận ({comments.filter(c => !c.recalled).length})</p>
+          <p className="ml-1 mb-2 text-[11px] font-bold uppercase text-faint">Bình luận ({comments.filter(c => !c.recalled).length})</p>
           {comments.length > 0 && (
             <div className="vl-chat mb-3">
               {comments.map((c, i) => {

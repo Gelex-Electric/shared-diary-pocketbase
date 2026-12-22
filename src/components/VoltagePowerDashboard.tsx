@@ -219,7 +219,7 @@ function LineSwatch({ color }: { color: string }) {
 
 function ChartLegend({ hasOutages }: { hasOutages: boolean }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-3 pt-3 border-t border-[var(--border)] text-[10px] font-semibold text-soft">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-3 pt-3 border-t border-[var(--border)] text-[11px] font-semibold text-soft">
       <span className="inline-flex items-center gap-1"><LineSwatch color={PHASE_COLOR.ua} /> Ua</span>
       <span className="inline-flex items-center gap-1"><LineSwatch color={PHASE_COLOR.ub} /> Ub</span>
       <span className="inline-flex items-center gap-1"><LineSwatch color={PHASE_COLOR.uc} /> Uc</span>
@@ -604,7 +604,7 @@ export default function VoltagePowerDashboard({ zoneFilter, onZoneFilterChange }
         <div className="flex flex-col gap-2.5 mb-4">
           <div className="flex items-center gap-2">
             <meta.Icon className={`w-4 h-4 ${meta.tone}`} />
-            <span className="text-[10px] font-black text-faint tracking-wider uppercase font-mono">
+            <span className="text-[11px] font-black text-faint tracking-wider uppercase font-mono">
               Biểu đồ {i + 1} · {meta.title}
             </span>
           </div>
@@ -658,7 +658,7 @@ export default function VoltagePowerDashboard({ zoneFilter, onZoneFilterChange }
                   {station.outagePeriods.map((op, idx) => {
                     const dur = fmtDuration(op.x1, op.x2);
                     return (
-                      <span key={idx} className="inline-flex items-center gap-1 bg-[var(--danger-soft)] border border-red-200 text-bad text-[10px] font-mono px-1.5 py-0.5 rounded">
+                      <span key={idx} className="inline-flex items-center gap-1 bg-[var(--danger-soft)] border border-red-200 text-bad text-[11px] font-mono px-1.5 py-0.5 rounded">
                         <ZapOff className="w-2.5 h-2.5 shrink-0" />
                         {op.x1}–{op.x2}{dur && <span className="text-red-400 ml-0.5">({dur})</span>}
                       </span>
@@ -747,7 +747,7 @@ export default function VoltagePowerDashboard({ zoneFilter, onZoneFilterChange }
       <div className="flex flex-col gap-2.5 mb-4">
         <div className="flex items-center gap-2">
           <Cable className="w-4 h-4 text-warn" />
-          <span className="text-[10px] font-black text-faint tracking-wider uppercase font-mono">
+          <span className="text-[11px] font-black text-faint tracking-wider uppercase font-mono">
             {HEAD_LABEL} · tính riêng
           </span>
         </div>

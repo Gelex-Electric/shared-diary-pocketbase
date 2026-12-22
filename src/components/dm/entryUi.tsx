@@ -22,14 +22,14 @@ export const INPUT_CLS =
 
 /** Ô tiêu đề cột — dùng chung cho cả 3 bảng. */
 export const TH_CLS =
-  'px-6 py-4 text-[10px] font-bold text-faint uppercase tracking-widest';
+  'px-6 py-4 text-[11px] font-bold text-faint uppercase tracking-widest';
 
 export function Field({ label, required, hint, children }: {
   label: string; required?: boolean; hint?: string; children: ReactNode;
 }) {
   return (
     <div className="space-y-2">
-      <label className="ml-1 block text-[10px] font-bold uppercase text-faint">
+      <label className="ml-1 block text-[11px] font-bold uppercase text-faint">
         {label} {required && <span className="text-bad">*</span>}
       </label>
       {children}
@@ -49,7 +49,7 @@ export function TextInput({ value, onChange, placeholder, disabled, mono }: {
       onChange={e => onChange(e.target.value)}
       placeholder={placeholder}
       disabled={disabled}
-      className={`${INPUT_CLS} ${mono ? 'font-mono' : ''} ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
+      className={`${INPUT_CLS} ${mono ? 'font-mono' : ''} ${disabled ? 'cursor-not-allowed opacity-75' : ''}`}
     />
   );
 }

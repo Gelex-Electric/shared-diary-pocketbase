@@ -285,7 +285,7 @@ export default function BusinessDashboard() {
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0 opacity-50" />
                       <span className="flex-1">Quản lý vận hành</span>
-                      <span className="text-[10px] font-black text-red-500 shrink-0 uppercase tracking-wide">New</span>
+                      <span className="text-[11px] font-black text-red-500 shrink-0 uppercase tracking-wide">New</span>
                     </button>
                   </li>
                 </motion.ul>
@@ -325,7 +325,7 @@ export default function BusinessDashboard() {
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0 opacity-50" />
                       <span className="flex-1">{POINT_TREE_LABEL}</span>
-                      <span className="text-[10px] font-black text-red-500 shrink-0 uppercase tracking-wide">New</span>
+                      <span className="text-[11px] font-black text-red-500 shrink-0 uppercase tracking-wide">New</span>
                     </button>
                   </li>
                   <li>
@@ -394,7 +394,7 @@ export default function BusinessDashboard() {
               <span className="flex-1 text-left">Quản lý vật tư thiết bị điện</span>
               {/* Việc Treo tháo (chưa khai nhu cầu + chờ treo) — hiện cả khi nhóm đang đóng. */}
               {!isAssetExpanded && taskBadge > 0 && (
-                <span className="shrink-0 rounded-full bg-[#ff5b5c] px-1.5 py-0.5 text-[10px] font-black leading-none text-white">
+                <span className="shrink-0 rounded-full bg-[#ff5b5c] px-1.5 py-0.5 text-[11px] font-black leading-none text-white">
                   {taskBadge > 99 ? '99+' : taskBadge}
                 </span>
               )}
@@ -420,7 +420,7 @@ export default function BusinessDashboard() {
                       <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0 opacity-50" />
                       <span className="flex-1">Treo tháo</span>
                       {taskBadge > 0 && (
-                        <span className="shrink-0 rounded-full bg-[#ff5b5c] px-1.5 py-0.5 text-[10px] font-black leading-none text-white">
+                        <span className="shrink-0 rounded-full bg-[#ff5b5c] px-1.5 py-0.5 text-[11px] font-black leading-none text-white">
                           {taskBadge > 99 ? '99+' : taskBadge}
                         </span>
                       )}
@@ -436,7 +436,7 @@ export default function BusinessDashboard() {
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0 opacity-50" />
                       <span className="flex-1">Quản lý chung</span>
-                      <span className="text-[10px] font-black text-red-500 shrink-0 uppercase tracking-wide">New</span>
+                      <span className="text-[11px] font-black text-red-500 shrink-0 uppercase tracking-wide">New</span>
                     </button>
                   </li>
                 </motion.ul>
@@ -462,7 +462,7 @@ export default function BusinessDashboard() {
               <Bell className="w-5 h-5 shrink-0" />
               <span className="flex-1 text-left">Cảnh báo</span>
               {openAlerts > 0 && (
-                <span className="shrink-0 rounded-full bg-[#ff5b5c] px-1.5 py-0.5 text-[10px] font-black leading-none text-white">
+                <span className="shrink-0 rounded-full bg-[#ff5b5c] px-1.5 py-0.5 text-[11px] font-black leading-none text-white">
                   {openAlerts > 99 ? '99+' : openAlerts}
                 </span>
               )}
@@ -490,7 +490,7 @@ export default function BusinessDashboard() {
                         <span className="flex-1">{k.label}</span>
                         {/* Số chưa xử lý của riêng nhóm — biết ngay chỗ nào cần vào. */}
                         {(alertCounts[k.kind] ?? 0) > 0 && (
-                          <span className="shrink-0 text-[10px] font-black text-[#ff5b5c]">
+                          <span className="shrink-0 text-[11px] font-black text-[#ff5b5c]">
                             {alertCounts[k.kind]}
                           </span>
                         )}

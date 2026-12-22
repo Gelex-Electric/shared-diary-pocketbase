@@ -23,7 +23,7 @@ export function SegmentBar({ seg, dim }: { seg: Segment; dim?: boolean }) {
         </span>
       )}
       {seg.isCurrent && (
-        <span className="rounded-full bg-[var(--success-soft)] px-2 py-0.5 text-[10px] font-bold uppercase text-good">
+        <span className="rounded-full bg-[var(--success-soft)] px-2 py-0.5 text-[11px] font-bold uppercase text-good">
           còn phát sinh
         </span>
       )}

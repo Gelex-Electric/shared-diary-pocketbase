@@ -143,7 +143,7 @@ export function MonthCalendar({
                       isToday ? 'bg-accent text-white shadow-sm' : selected ? 'text-accent' : 'text-soft'}`}>
                       {Number(date.slice(8))}
                     </span>
-                    {meta && <span className="hidden sm:inline text-[10px] font-semibold text-faint tabular-nums truncate">{meta}</span>}
+                    {meta && <span className="hidden sm:inline text-[11px] font-semibold text-faint tabular-nums truncate">{meta}</span>}
                   </div>
                   <div className="space-y-1">
                     {list.slice(0, maxPerDay).map(e => {

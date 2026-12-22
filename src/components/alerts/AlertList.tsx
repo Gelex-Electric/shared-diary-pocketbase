@@ -116,7 +116,7 @@ function RegressTable({ rows, fallbackDay }: { rows: AlertDetail[]; fallbackDay:
                       ra ngay chứ không để người đọc tự cộng nhẩm rồi thấy lệch. */}
                   <td className={`px-2.5 py-1.5 text-right font-mono font-bold whitespace-nowrap
                     ${isReactive(r) && nReactive > 0 ? 'text-faint' : 'text-ink'}`}>
-                    {fmtValue(r.value)} <span className="font-sans font-normal text-[10px]">{unitOf(r)}</span>
+                    {fmtValue(r.value)} <span className="font-sans font-normal text-[11px]">{unitOf(r)}</span>
                   </td>
                 </tr>
               ))}
@@ -126,7 +126,7 @@ function RegressTable({ rows, fallbackDay }: { rows: AlertDetail[]; fallbackDay:
                     Cộng {g.zone || 'chưa rõ KCN'}
                   </td>
                   <td className="px-2.5 py-1.5 text-right font-mono font-black text-ink whitespace-nowrap">
-                    {fmtValue(totalOf(g.rows).value)} <span className="font-sans font-normal text-[10px]">{totalOf(g.rows).unit}</span>
+                    {fmtValue(totalOf(g.rows).value)} <span className="font-sans font-normal text-[11px]">{totalOf(g.rows).unit}</span>
                   </td>
                 </tr>
               )}
@@ -143,7 +143,7 @@ function RegressTable({ rows, fallbackDay }: { rows: AlertDetail[]; fallbackDay:
               )}
             </td>
             <td className="px-2.5 py-2 text-right font-mono font-black text-accent whitespace-nowrap">
-              {fmtValue(total.value)} <span className="font-sans font-normal text-[10px]">{total.unit}</span>
+              {fmtValue(total.value)} <span className="font-sans font-normal text-[11px]">{total.unit}</span>
             </td>
           </tr>
         </tbody>
@@ -285,7 +285,7 @@ export function AlertList({ items, loading, empty, onChanged }: {
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-sm font-bold text-ink">{it.title}</span>
                 {it.resolved && (
-                  <span className="rounded-full bg-[var(--success)] px-1.5 py-0.5 text-[9px] font-black text-white">
+                  <span className="rounded-full bg-[var(--success)] px-1.5 py-0.5 text-[11px] font-black text-white">
                     ĐÃ XỬ LÝ
                   </span>
                 )}
@@ -328,7 +328,7 @@ export function AlertList({ items, loading, empty, onChanged }: {
             <button
               onClick={() => toggle(it)}
               disabled={busy === it.id}
-              className="vl-btn vl-btn-secondary vl-btn-sm shrink-0 gap-1.5 disabled:opacity-50"
+              className="vl-btn vl-btn-secondary vl-btn-sm shrink-0 gap-1.5 disabled:opacity-75"
             >
               {busy === it.id
                 ? <RefreshCw className="w-3.5 h-3.5 animate-spin" />

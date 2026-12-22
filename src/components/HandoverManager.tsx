@@ -760,7 +760,7 @@ export default function HandoverManager() {
                   <div className="space-y-3">
                     <div className="flex items-center gap-2 ml-1">
                       <label className="text-xs font-bold text-faint uppercase">Loại ca trực</label>
-                      <span className="text-[10px] text-faint font-medium">(có thể chọn nhiều)</span>
+                      <span className="text-[11px] text-faint font-medium">(có thể chọn nhiều)</span>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {TYPE_SHIFT_OPTIONS.map((key) => {
@@ -809,7 +809,7 @@ export default function HandoverManager() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                       {([['Trực đội QLVH', 'main_duty', 'sub_duty'], ['Trực điều độ điện lực', 'main_power', 'sub_power']] as const).map(([title, main, sub]) => (
                         <div key={title} className="space-y-3">
-                          <div className="text-[10px] font-bold text-faint uppercase tracking-wider">{title}</div>
+                          <div className="text-[11px] font-bold text-faint uppercase tracking-wider">{title}</div>
                           {[main, sub].map((role, i) => (
                             <Select key={role} value={formData[role]} onChange={() => {}} disabled
                               placeholder={rosterSlot === undefined ? 'Đang tra lịch…' : i === 0 ? 'Trực chính' : 'Trực phụ'}
@@ -900,14 +900,14 @@ export default function HandoverManager() {
                   <button 
                     onClick={() => void requestClose()} 
                     disabled={isSaving}
-                    className="vl-btn vl-btn-secondary px-8 py-3 font-bold transition-all disabled:opacity-50"
+                    className="vl-btn vl-btn-secondary px-8 py-3 font-bold transition-all disabled:opacity-75"
                   >
                     Hủy bỏ
                   </button>
                   <button 
                     onClick={saveLog} 
                     disabled={isSaving}
-                    className="vl-btn vl-btn-primary px-8 py-3 font-bold transition-all shadow-lg shadow-blue-600/20 disabled:opacity-50 flex items-center gap-2"
+                    className="vl-btn vl-btn-primary px-8 py-3 font-bold transition-all shadow-lg shadow-blue-600/20 disabled:opacity-75 flex items-center gap-2"
                   >
                     {isSaving ? (
                       <>
@@ -979,11 +979,11 @@ export default function HandoverManager() {
                     <h4 className="text-xs font-bold text-blue-600 uppercase tracking-widest flex items-center gap-2 mb-4"><Clock className="w-4 h-4" /> Thời gian giao nhận ca</h4>
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1">
-                        <div className="text-[10px] font-bold text-blue-500 uppercase">Bắt đầu (Nhận ca)</div>
+                        <div className="text-[11px] font-bold text-blue-500 uppercase">Bắt đầu (Nhận ca)</div>
                         <p className="text-sm font-bold text-dim">{formatFullDateTime(selectedLog.startdate)}</p>
                       </div>
                       <div className="space-y-1">
-                        <div className="text-[10px] font-bold text-blue-500 uppercase">Kết thúc (Giao ca)</div>
+                        <div className="text-[11px] font-bold text-blue-500 uppercase">Kết thúc (Giao ca)</div>
                         <p className="text-sm font-bold text-dim">{formatFullDateTime(selectedLog.enddate)}</p>
                       </div>
                     </div>
@@ -994,27 +994,27 @@ export default function HandoverManager() {
                     <h4 className="text-xs font-bold text-faint uppercase tracking-widest flex items-center gap-2 mb-4"><Users className="w-4 h-4" /> Nhân viên vận hành các đơn vị</h4>
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
-                        <div className="text-[10px] font-bold text-faint uppercase">Trực đội QLVH</div>
+                        <div className="text-[11px] font-bold text-faint uppercase">Trực đội QLVH</div>
                         <div className="flex flex-col gap-1.5">
                           <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-bold text-faint w-10">Chính</span>
+                            <span className="text-[11px] font-bold text-faint w-10">Chính</span>
                             <span className="px-2.5 py-1 vl-badge-primary rounded text-xs font-bold">{selectedLog.main_duty || '—'}</span>
                           </div>
                           <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-bold text-faint w-10">Phụ</span>
+                            <span className="text-[11px] font-bold text-faint w-10">Phụ</span>
                             <span className="px-2.5 py-1 vl-badge-primary rounded text-xs font-semibold">{selectedLog.sub_duty || '—'}</span>
                           </div>
                         </div>
                       </div>
                       <div className="space-y-2">
-                        <div className="text-[10px] font-bold text-faint uppercase">Trực điều độ điện lực</div>
+                        <div className="text-[11px] font-bold text-faint uppercase">Trực điều độ điện lực</div>
                         <div className="flex flex-col gap-1.5">
                           <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-bold text-faint w-10">Chính</span>
+                            <span className="text-[11px] font-bold text-faint w-10">Chính</span>
                             <span className="px-2.5 py-1 vl-badge-primary rounded text-xs font-bold">{selectedLog.main_power || '—'}</span>
                           </div>
                           <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-bold text-faint w-10">Phụ</span>
+                            <span className="text-[11px] font-bold text-faint w-10">Phụ</span>
                             <span className="px-2.5 py-1 vl-badge-primary rounded text-xs font-semibold">{selectedLog.sub_power || '—'}</span>
                           </div>
                         </div>
@@ -1082,14 +1082,14 @@ export default function HandoverManager() {
             <button
               onClick={expandAll}
               disabled={logs.length === 0}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-soft border border-[var(--border)] hover:bg-subtle transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-soft border border-[var(--border)] hover:bg-subtle transition-colors disabled:opacity-75"
             >
               <ChevronDown className="w-3.5 h-3.5" /> Mở tất cả
             </button>
             <button
               onClick={collapseAll}
               disabled={logs.length === 0}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-soft border border-[var(--border)] hover:bg-subtle transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-soft border border-[var(--border)] hover:bg-subtle transition-colors disabled:opacity-75"
             >
               <ChevronRight className="w-3.5 h-3.5" /> Thu tất cả
             </button>
@@ -1098,21 +1098,21 @@ export default function HandoverManager() {
             <button
               onClick={selectAllInMonth}
               disabled={logs.length === 0}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-soft border border-[var(--border)] hover:bg-subtle transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-soft border border-[var(--border)] hover:bg-subtle transition-colors disabled:opacity-75"
             >
               <CheckSquare className="w-3.5 h-3.5" /> Chọn hết
             </button>
             <button
               onClick={deselectAll}
               disabled={selectedIds.size === 0}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-soft border border-[var(--border)] hover:bg-subtle transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-soft border border-[var(--border)] hover:bg-subtle transition-colors disabled:opacity-75"
             >
               <Square className="w-3.5 h-3.5" /> Bỏ chọn {selectedIds.size > 0 && `(${selectedIds.size})`}
             </button>
             <button
               onClick={exportMultipleToPDF}
               disabled={selectedIds.size === 0 || isExportingPdf}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors disabled:opacity-50 disabled:bg-[var(--border-strong)]"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors disabled:opacity-75 disabled:bg-[var(--border-strong)]"
             >
               {isExportingPdf ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
               {isExportingPdf ? 'Đang xuất...' : `Tải PDF${selectedIds.size > 0 ? ` (${selectedIds.size})` : ''}`}
@@ -1154,7 +1154,7 @@ export default function HandoverManager() {
                     </div>
                     <div>
                       <h3 className="font-bold text-[15px]">{formatGroupHeaderDate(group.date)}</h3>
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-accent-soft text-blue-600 rounded-full font-bold text-[10px] uppercase tracking-wider mt-1">{group.area}</span>
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-accent-soft text-blue-600 rounded-full font-bold text-[11px] uppercase tracking-wider mt-1">{group.area}</span>
                     </div>
                     {/* Checkbox ở cuối — stopPropagation để không trigger toggle card */}
                     <div className="flex items-center gap-3 ml-auto" onClick={e => e.stopPropagation()}>

@@ -60,9 +60,9 @@ export function StationTable(props: CatalogState) {
                     cố ý nằm ngoài bảng tổn thất — nếu không thì ba thứ trông như một. */}
                 <td className="px-6 py-4 text-sm text-soft">
                   {s.mv_metering
-                    ? <span className="vl-badge-info text-[10px]">Trung thế</span>
+                    ? <span className="vl-badge-info text-[11px]">Trung thế</span>
                     : s.auto_loss_param
-                      ? <span className="vl-badge-warning text-[10px]">Tự tính</span>
+                      ? <span className="vl-badge-warning text-[11px]">Tự tính</span>
                       : <>{s.p0_w ?? '—'} / {s.pk_w ?? '—'}</>}
                 </td>
                 <td className="px-6 py-4 text-sm font-semibold text-dim">{pointsOfStation(s.id)}</td>

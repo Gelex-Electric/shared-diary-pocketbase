@@ -399,7 +399,7 @@ function PointDetail({ point, d }: { point: Point; d: CatalogData }) {
                     </td>
                     <td className="px-3 py-2">
                       {a.active
-                        ? <span className="rounded-full bg-[var(--success-soft)] px-2 py-0.5 text-[10px] font-bold uppercase text-good">Có</span>
+                        ? <span className="rounded-full bg-[var(--success-soft)] px-2 py-0.5 text-[11px] font-bold uppercase text-good">Có</span>
                         : <span className="text-[11px] text-faint">ngưng</span>}
                     </td>
                   </tr>
@@ -463,7 +463,7 @@ function PointDetail({ point, d }: { point: Point; d: CatalogData }) {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-[13px] font-bold text-ink">{asset.serial}</span>
                   {asset.active && (
-                    <span className="rounded-full bg-[var(--success-soft)] px-2 py-0.5 text-[10px] font-bold uppercase text-good">
+                    <span className="rounded-full bg-[var(--success-soft)] px-2 py-0.5 text-[11px] font-bold uppercase text-good">
                       đang treo
                     </span>
                   )}

@@ -525,12 +525,12 @@ export default function PowerOutageManager() {
             <table className="vl-table w-full text-left border-collapse">
               <thead>
                 <tr>
-                  <th className="px-6 py-4 text-[10px] font-bold text-faint uppercase tracking-widest">Ngày TB</th>
-                  <th className="px-6 py-4 text-[10px] font-bold text-faint uppercase tracking-widest">Loại</th>
-                  <th className="px-6 py-4 text-[10px] font-bold text-faint uppercase tracking-widest">Khung giờ đầu</th>
-                  <th className="px-6 py-4 text-[10px] font-bold text-faint uppercase tracking-widest">Khu vực</th>
-                  <th className="px-6 py-4 text-[10px] font-bold text-faint uppercase tracking-widest text-center">Khung / Phụ lục / KH</th>
-                  <th className="px-6 py-4 text-[10px] font-bold text-faint uppercase tracking-widest text-right">Thao tác</th>
+                  <th className="px-6 py-4 text-[11px] font-bold text-faint uppercase tracking-widest">Ngày TB</th>
+                  <th className="px-6 py-4 text-[11px] font-bold text-faint uppercase tracking-widest">Loại</th>
+                  <th className="px-6 py-4 text-[11px] font-bold text-faint uppercase tracking-widest">Khung giờ đầu</th>
+                  <th className="px-6 py-4 text-[11px] font-bold text-faint uppercase tracking-widest">Khu vực</th>
+                  <th className="px-6 py-4 text-[11px] font-bold text-faint uppercase tracking-widest text-center">Khung / Phụ lục / KH</th>
+                  <th className="px-6 py-4 text-[11px] font-bold text-faint uppercase tracking-widest text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
@@ -555,7 +555,7 @@ export default function PowerOutageManager() {
                         ) : '---'}
                       </td>
                       <td className="px-6 py-4 text-xs">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-accent-soft text-blue-600 rounded-full font-bold text-[10px] uppercase tracking-wide">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-accent-soft text-blue-600 rounded-full font-bold text-[11px] uppercase tracking-wide">
                           <MapPin className="w-3 h-3" /> {n.area}
                         </span>
                       </td>
@@ -571,7 +571,7 @@ export default function PowerOutageManager() {
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-end gap-2">
                           <button onClick={() => exportDocx(n)} disabled={isExporting}
-                            className="p-2 hover:bg-subtle hover:text-blue-600 text-faint rounded border border-[var(--border)] transition-all disabled:opacity-50"
+                            className="p-2 hover:bg-subtle hover:text-blue-600 text-faint rounded border border-[var(--border)] transition-all disabled:opacity-75"
                             title="Tải file Word"><Download className="w-4 h-4" /></button>
                           <button onClick={() => startEdit(n)}
                             className="p-2 hover:bg-subtle hover:text-blue-600 text-faint rounded border border-[var(--border)] transition-all"
@@ -694,14 +694,14 @@ export default function PowerOutageManager() {
                           <td className="border border-black px-2 py-3">
                             <div className="space-y-2">
                               <div>
-                                <div className="text-[10px] font-bold text-faint uppercase mb-1">Bắt đầu ngừng</div>
+                                <div className="text-[11px] font-bold text-faint uppercase mb-1">Bắt đầu ngừng</div>
                                 <div className="flex items-center gap-1.5">
                                   <DatePicker value={s.startDate} onChange={v => updateSlot(i, { startDate: v })} />
                                   <TimePicker value={s.startTime} onChange={v => updateSlot(i, { startTime: v })} />
                                 </div>
                               </div>
                               <div>
-                                <div className="text-[10px] font-bold text-faint uppercase mb-1">Cấp điện trở lại</div>
+                                <div className="text-[11px] font-bold text-faint uppercase mb-1">Cấp điện trở lại</div>
                                 <div className="flex items-center gap-1.5">
                                   <DatePicker value={s.endDate} onChange={v => updateSlot(i, { endDate: v })} />
                                   <TimePicker value={s.endTime} onChange={v => updateSlot(i, { endTime: v })} />
@@ -773,7 +773,7 @@ export default function PowerOutageManager() {
                         </div>
                         <div className="flex items-center gap-2">
                           {refSlots.length > 0 && (
-                            <span className="text-[10px] text-faint italic">
+                            <span className="text-[11px] text-faint italic">
                               Khung giờ: {refSlots.join(', ')}
                             </span>
                           )}
@@ -800,7 +800,7 @@ export default function PowerOutageManager() {
                             className={`${inputCls} pl-9`} />
                         </div>
                         <button type="button" onClick={() => toggleAll(ai)} disabled={filtered.length === 0}
-                          className="flex items-center gap-1.5 px-3 py-1.5 bg-surface border border-[var(--border)] text-dim rounded text-xs font-bold hover:bg-subtle transition-all disabled:opacity-50 shrink-0">
+                          className="flex items-center gap-1.5 px-3 py-1.5 bg-surface border border-[var(--border)] text-dim rounded text-xs font-bold hover:bg-subtle transition-all disabled:opacity-75 shrink-0">
                           {allSel ? <Square className="w-3.5 h-3.5" /> : <CheckSquare className="w-3.5 h-3.5" />}
                           {allSel ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
                         </button>
@@ -868,11 +868,11 @@ export default function PowerOutageManager() {
               {/* Footer */}
               <div className="px-6 py-4 border-t border-[var(--border)] flex justify-end gap-3 bg-subtle/50 shrink-0">
                 <button onClick={() => void requestClose()} disabled={isSaving}
-                  className="vl-btn vl-btn-secondary px-6 py-2.5 font-bold disabled:opacity-50">
+                  className="vl-btn vl-btn-secondary px-6 py-2.5 font-bold disabled:opacity-75">
                   Hủy bỏ
                 </button>
                 <button onClick={saveNotice} disabled={isSaving}
-                  className="vl-btn vl-btn-primary px-6 py-2.5 font-bold shadow-lg shadow-blue-600/20 disabled:opacity-50 flex items-center gap-2">
+                  className="vl-btn vl-btn-primary px-6 py-2.5 font-bold shadow-lg shadow-blue-600/20 disabled:opacity-75 flex items-center gap-2">
                   {isSaving ? (<><RefreshCw className="w-5 h-5 animate-spin" /> Đang lưu...</>) : 'Lưu thông báo'}
                 </button>
               </div>

@@ -104,7 +104,7 @@ function ZoneCard({ kcn, count, capacity, loss, lossPct, collapsed, onToggle, ch
             <div className="flex items-center gap-2 min-w-0">
               <h3 className="text-base font-black tracking-tight leading-tight truncate">{kcn}</h3>
               {warn && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/90 text-[10px] font-black uppercase tracking-wide shrink-0" style={{ color: 'var(--danger)' }}>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/90 text-[11px] font-black uppercase tracking-wide shrink-0" style={{ color: 'var(--danger)' }}>
                   <AlertTriangle className="w-3 h-3" /> Vượt {fmt(ZONE_WARN_PCT, 1)}%
                 </span>
               )}
@@ -206,7 +206,7 @@ function LineTable({ lines }: { lines: LineAgg[] }) {
             </td>
             <td className="py-3 px-4 text-right tabular-nums text-soft">
               {l.nActive}/{l.nStations}
-              <div className="text-[10px] text-faint">có số / tổng</div>
+              <div className="text-[11px] text-faint">có số / tổng</div>
             </td>
             <td className="py-3 px-4 text-right tabular-nums text-soft">{fmt(l.capacity, 0)}</td>
             <td className="py-3 px-4 text-right tabular-nums text-ink">{fmt(l.output)}</td>
@@ -774,11 +774,11 @@ function LossLoadChart({ data, xKey, showLoad = true }: { data: { lossPct: numbe
     <ResponsiveContainer width="100%" height="100%">
       <ComposedChart data={data} margin={{ top: 8, right: 4, left: 4, bottom: 4 }}>
         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--surface-inset)" />
-        <XAxis dataKey={xKey} tickLine={false} stroke="var(--text-4)" style={{ fontSize: 9 }} interval="preserveStartEnd" minTickGap={20} />
+        <XAxis dataKey={xKey} tickLine={false} stroke="var(--text-4)" style={{ fontSize: 11 }} interval="preserveStartEnd" minTickGap={20} />
         {showLoad && (
-          <YAxis yAxisId="load" domain={[0, 100]} width={28} tickLine={false} axisLine={false} stroke={CHART.cd} style={{ fontSize: 9 }} />
+          <YAxis yAxisId="load" domain={[0, 100]} width={28} tickLine={false} axisLine={false} stroke={CHART.cd} style={{ fontSize: 11 }} />
         )}
-        <YAxis yAxisId="pct" orientation={showLoad ? 'right' : 'left'} domain={domain} ticks={ticks} allowDecimals width={52} tickLine={false} axisLine={false} stroke={CHART.vc} style={{ fontSize: 9 }} tickFormatter={(v: number) => `${fmt(v, 2)}%`} />
+        <YAxis yAxisId="pct" orientation={showLoad ? 'right' : 'left'} domain={domain} ticks={ticks} allowDecimals width={52} tickLine={false} axisLine={false} stroke={CHART.vc} style={{ fontSize: 11 }} tickFormatter={(v: number) => `${fmt(v, 2)}%`} />
         <Tooltip content={<ChartTooltip fmt={(v, n) => (n === 'Mức tải' ? `${fmt(v, 1)}%` : `${fmt(v, 2)}%`)} />} />
         {showLoad && (
           <Line yAxisId="load" type="monotone" dataKey="load" name="Mức tải" stroke={CHART.cd} strokeWidth={2} dot={false} />

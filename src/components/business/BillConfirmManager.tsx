@@ -606,7 +606,7 @@ export default function BillConfirmManager({ readOnly = false, onOpenDebt }: {
             onClick={getToken}
             disabled={isGettingToken || !hesAccount}
             title={hesAccount?.Token ? `Token: ${hesAccount.Token.slice(0, 16)}…` : 'Chưa có token'}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-soft border border-[var(--border)] hover:bg-subtle transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-soft border border-[var(--border)] hover:bg-subtle transition-colors disabled:opacity-75"
           >
             {isGettingToken ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <CreditCard className="w-3.5 h-3.5" />}
             {isGettingToken ? 'Đang lấy...' : 'Lấy Token'}
@@ -615,7 +615,7 @@ export default function BillConfirmManager({ readOnly = false, onOpenDebt }: {
             onClick={syncNKyTimes}
             disabled={isSyncing || !hesAccount?.Token || selectedIds.size === 0}
             title={selectedIds.size === 0 ? 'Hãy tích chọn công tơ cần đồng bộ' : `Đồng bộ ${selectedIds.size} công tơ đã chọn`}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-white bg-accent hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-white bg-accent hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-75"
           >
             {isSyncing ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
             {isSyncing
@@ -626,21 +626,21 @@ export default function BillConfirmManager({ readOnly = false, onOpenDebt }: {
           <button
             onClick={selectAllFiltered}
             disabled={filteredRecords.length === 0}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-soft border border-[var(--border)] hover:bg-subtle transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-soft border border-[var(--border)] hover:bg-subtle transition-colors disabled:opacity-75"
           >
             <CheckSquare className="w-3.5 h-3.5" /> Chọn hết
           </button>
           <button
             onClick={deselectAll}
             disabled={selectedIds.size === 0}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-soft border border-[var(--border)] hover:bg-subtle transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-soft border border-[var(--border)] hover:bg-subtle transition-colors disabled:opacity-75"
           >
             <Square className="w-3.5 h-3.5" /> Bỏ chọn {selectedIds.size > 0 && `(${selectedIds.size})`}
           </button>
           <button
             onClick={bulkExportZip}
             disabled={selectedIds.size === 0 || isBulkExporting}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors disabled:opacity-50 disabled:bg-[var(--border-strong)]"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors disabled:opacity-75 disabled:bg-[var(--border-strong)]"
           >
             {isBulkExporting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Archive className="w-3.5 h-3.5" />}
             {isBulkExporting ? 'Đang nén...' : `Tải hàng loạt${selectedIds.size > 0 ? ` (${selectedIds.size})` : ''}`}
@@ -740,7 +740,7 @@ export default function BillConfirmManager({ readOnly = false, onOpenDebt }: {
                                       <span>{fmtDate(r.StartDate)} – {fmtDate(r.EndDate)}</span>
                                       {isPriceChange(row) && (
                                         <span title={`Hóa đơn đổi giá — gộp ${row.ids.length} khoảng`}
-                                          className="px-1.5 py-0.5 rounded bg-[var(--warning-soft)] text-warn text-[10px] font-bold uppercase tracking-wide">
+                                          className="px-1.5 py-0.5 rounded bg-[var(--warning-soft)] text-warn text-[11px] font-bold uppercase tracking-wide">
                                           đổi giá điện
                                         </span>
                                       )}

@@ -22,7 +22,7 @@ const pctVN = (v: number) => v.toLocaleString('vi-VN', { minimumFractionDigits: 
 
 const MONTHS = ['T1','T2','T3','T4','T5','T6','T7','T8','T9','T10','T11','T12'];
 const MONTH_OPTS = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: `Tháng ${i + 1}` }));
-const YEAR_BARS = ['var(--text-4)', '#22b8c4', 'var(--accent)'];
+const YEAR_BARS = ['var(--lamp-off)', '#22b8c4', 'var(--accent)'];
 const PIE_COLORS = [CHART.bt, CHART.cd, CHART.td];
 const axisNum = (v: number) => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
 
@@ -265,8 +265,8 @@ export default function SummaryDashboard({ onOpenTasks }: { onOpenTasks?: () => 
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--surface-inset)" />
               <XAxis dataKey="label" tickLine={false} axisLine={false} stroke="var(--text-4)" style={{ fontSize: 11 }} />
               <YAxis
-                tickFormatter={thousand} tickLine={false} axisLine={false} stroke="var(--text-4)" width={58} style={{ fontSize: 10 }}
-                label={{ value: 'Sản lượng (nghìn kWh)', angle: -90, position: 'insideLeft', offset: 8, style: { fill: 'var(--text-4)', fontSize: 10, textAnchor: 'middle' } }}
+                tickFormatter={thousand} tickLine={false} axisLine={false} stroke="var(--text-4)" width={58} style={{ fontSize: 11 }}
+                label={{ value: 'Sản lượng (nghìn kWh)', angle: -90, position: 'insideLeft', offset: 8, style: { fill: 'var(--text-4)', fontSize: 11, textAnchor: 'middle' } }}
               />
               <Tooltip cursor={{ fill: 'var(--accent-soft)' }} content={<ChartTooltip fmt={v => fmtInt(v) + ' kWh'} />} />
               <Legend wrapperStyle={{ fontSize: 12 }} />
@@ -295,7 +295,7 @@ export default function SummaryDashboard({ onOpenTasks }: { onOpenTasks?: () => 
         <div className="flex items-center gap-2">
           <Select value={String(year)} onChange={v => setYear(Number(v))}
             options={years.map(y => ({ value: String(y), label: `Năm ${y}` }))} className="min-w-[130px]" />
-          <button onClick={reload} disabled={busy} className="vl-btn vl-btn-secondary vl-btn-sm gap-1.5 disabled:opacity-50">
+          <button onClick={reload} disabled={busy} className="vl-btn vl-btn-secondary vl-btn-sm gap-1.5 disabled:opacity-75">
             <RefreshCw className={`w-3.5 h-3.5 ${busy ? 'animate-spin' : ''}`} /> Tải lại
           </button>
         </div>
@@ -331,8 +331,8 @@ export default function SummaryDashboard({ onOpenTasks }: { onOpenTasks?: () => 
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--surface-inset)" />
                   <XAxis dataKey="label" tickLine={false} axisLine={false} stroke="var(--text-4)" style={{ fontSize: 11 }} />
                   <YAxis
-                    tickFormatter={thousand} tickLine={false} axisLine={false} stroke="var(--text-4)" width={58} style={{ fontSize: 10 }}
-                    label={{ value: 'Sản lượng (nghìn kWh)', angle: -90, position: 'insideLeft', offset: 8, style: { fill: 'var(--text-4)', fontSize: 10, textAnchor: 'middle' } }}
+                    tickFormatter={thousand} tickLine={false} axisLine={false} stroke="var(--text-4)" width={58} style={{ fontSize: 11 }}
+                    label={{ value: 'Sản lượng (nghìn kWh)', angle: -90, position: 'insideLeft', offset: 8, style: { fill: 'var(--text-4)', fontSize: 11, textAnchor: 'middle' } }}
                   />
                   <Tooltip cursor={{ fill: 'var(--accent-soft)' }} content={<ChartTooltip fmt={v => fmtInt(v) + ' kWh'} />} />
                   <Legend wrapperStyle={{ fontSize: 12 }} />

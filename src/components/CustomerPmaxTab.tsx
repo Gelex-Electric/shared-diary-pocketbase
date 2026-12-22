@@ -198,7 +198,7 @@ export default function CustomerPmaxTab({ customers }: Props) {
     return (
       <div key={i} className="rounded-[var(--radius)] border border-[var(--border)] p-4 bg-surface">
         <div className="flex items-center justify-between gap-2 mb-1">
-          <span className="text-[10px] font-semibold tracking-[0.1em] uppercase text-soft">
+          <span className="text-[11px] font-semibold tracking-[0.1em] uppercase text-soft">
             {i === 0 ? 'Pmax tháng cao nhất' : 'Pmax tháng cao thứ 2'}
           </span>
           {rank && (
@@ -226,7 +226,7 @@ export default function CustomerPmaxTab({ customers }: Props) {
                   tickLine={false}
                   axisLine={false}
                   stroke="var(--text-4)"
-                  style={{ fontSize: 10 }}
+                  style={{ fontSize: 11 }}
                   interval={0}
                   minTickGap={0}
                 />
@@ -236,10 +236,10 @@ export default function CustomerPmaxTab({ customers }: Props) {
                   axisLine={false}
                   stroke="var(--text-4)"
                   width={56}
-                  style={{ fontSize: 10 }}
+                  style={{ fontSize: 11 }}
                   label={{
                     value: 'Pmax (kW)', angle: -90, position: 'insideLeft', offset: 8,
-                    style: { fill: 'var(--text-4)', fontSize: 10, textAnchor: 'middle' },
+                    style: { fill: 'var(--text-4)', fontSize: 11, textAnchor: 'middle' },
                   }}
                 />
                 <Tooltip

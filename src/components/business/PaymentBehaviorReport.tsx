@@ -214,7 +214,7 @@ export default function PaymentBehaviorReport({
                       <td className="py-2.5 px-4 text-ink font-semibold leading-snug">
                         {r.nMua || '(Chưa có tên)'}
                         {r.owing > 0 && (
-                          <div className="text-[10px] font-bold text-rose-600 font-mono mt-0.5">Đang trễ {fmtVND(r.owing)} đ</div>
+                          <div className="text-[11px] font-bold text-rose-600 font-mono mt-0.5">Đang trễ {fmtVND(r.owing)} đ</div>
                         )}
                       </td>
                       <td className="py-2.5 px-4 text-center font-mono text-xs">

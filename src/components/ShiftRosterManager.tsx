@@ -334,10 +334,10 @@ export default function ShiftRosterManager() {
           <table className="vl-table w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[var(--border)]">
-                <th className="px-4 py-3 text-[10px] font-bold text-faint uppercase tracking-widest w-24">Ngày</th>
-                <th className="px-4 py-3 text-[10px] font-bold text-faint uppercase tracking-widest w-20">Ca</th>
+                <th className="px-4 py-3 text-[11px] font-bold text-faint uppercase tracking-widest w-24">Ngày</th>
+                <th className="px-4 py-3 text-[11px] font-bold text-faint uppercase tracking-widest w-20">Ca</th>
                 {ROLES.map(r => (
-                  <th key={r} className="px-4 py-3 text-[10px] font-bold text-faint uppercase tracking-widest">
+                  <th key={r} className="px-4 py-3 text-[11px] font-bold text-faint uppercase tracking-widest">
                     {(DUTY_ROLES as readonly string[]).includes(r) ? 'QLVH · ' : 'Điều độ · '}{ROLE_LABEL[r].replace('Điều độ ', '').replace('Trực ', '')}
                   </th>
                 ))}
@@ -369,7 +369,7 @@ export default function ShiftRosterManager() {
                       <td key={role} className="px-2 py-1.5 min-w-[170px]" title={errs?.join('\n')}>
                         <Select value={s[role]} onChange={v => setCell(s.date, s.shift, role, v)} options={options(role, s[role])}
                           placeholder="—" searchable className={errs ? 'ring-2 ring-[var(--danger)] rounded' : ''} />
-                        {errs && <div className="vl-badge-danger rounded px-1.5 py-0.5 mt-1 text-[10px] font-semibold inline-block">{errs[0]}</div>}
+                        {errs && <div className="vl-badge-danger rounded px-1.5 py-0.5 mt-1 text-[11px] font-semibold inline-block">{errs[0]}</div>}
                       </td>
                     );
                   })}

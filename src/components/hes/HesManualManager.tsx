@@ -60,7 +60,7 @@ export default function HesManualManager({ scope = 'doi' }: { scope?: Scope }) {
         <button
           onClick={getToken}
           disabled={isGettingToken || !hesAccount}
-          className="vl-btn vl-btn-secondary vl-btn-sm gap-1.5 disabled:opacity-50"
+          className="vl-btn vl-btn-secondary vl-btn-sm gap-1.5 disabled:opacity-75"
         >
           {isGettingToken
             ? <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -88,14 +88,14 @@ export default function HesManualManager({ scope = 'doi' }: { scope?: Scope }) {
             </div>
             <div>
               <h3 className="text-base font-bold text-ink">Chi tiết sản lượng</h3>
-              <p className="text-[10px] text-faint mt-0.5">Tiêu thụ = (Cuối kỳ − Đầu kỳ) × Hệ số nhân</p>
+              <p className="text-[11px] text-faint mt-0.5">Tiêu thụ = (Cuối kỳ − Đầu kỳ) × Hệ số nhân</p>
             </div>
           </div>
           <div className="flex items-center gap-3 w-full sm:w-auto">
             <button
               onClick={exportToExcel}
               disabled={meters.length === 0}
-              className="vl-btn vl-btn-primary vl-btn-sm gap-1.5 disabled:opacity-50"
+              className="vl-btn vl-btn-primary vl-btn-sm gap-1.5 disabled:opacity-75"
             >
               <Download className="w-3.5 h-3.5" />
               Xuất Excel

@@ -731,7 +731,7 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
           <td className="py-3.5 px-4 font-semibold text-ink whitespace-normal break-words leading-snug">
             <div className="flex flex-col">
               <span>{c.nMua || '(Chưa có tên)'}</span>
-              <span className="text-[10px] font-bold text-accent mt-1 uppercase tracking-wider bg-accent-soft/70 px-1.5 py-0.5 rounded-md w-fit">
+              <span className="text-[11px] font-bold text-accent mt-1 uppercase tracking-wider bg-accent-soft/70 px-1.5 py-0.5 rounded-md w-fit">
                 {c.kyList.length} hóa đơn
               </span>
             </div>
@@ -748,10 +748,10 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
           </td>
           <td className="py-3.5 px-4 text-right font-mono text-xs">
             {(c.slHC > 0 || c.slVC === 0) && (
-              <div className="font-bold text-warn">{fmtKWh(c.slHC)} <span className="text-[9px] text-warn/60">kWh</span></div>
+              <div className="font-bold text-warn">{fmtKWh(c.slHC)} <span className="text-[11px] text-warn">kWh</span></div>
             )}
             {c.slVC > 0 && (
-              <div className="text-[10px] text-faint font-semibold">{fmtKWh(c.slVC)} kVarh</div>
+              <div className="text-[11px] text-faint font-semibold">{fmtKWh(c.slVC)} kVarh</div>
             )}
           </td>
           <td className="py-3.5 px-4 text-right font-mono text-xs">
@@ -759,7 +759,7 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
           </td>
           <td className="py-3.5 px-4 text-right font-mono text-xs">
             <div className="text-ink font-bold">{fmtVND(c.dtVAT)}</div>
-            {c.vat > 0 && <div className="text-[9px] text-faint font-semibold">VAT {Math.round(c.vat * 100)}%</div>}
+            {c.vat > 0 && <div className="text-[11px] text-faint font-semibold">VAT {Math.round(c.vat * 100)}%</div>}
           </td>
           <td className="py-3.5 px-4 text-center">
             {c.isPaid ? (
@@ -870,10 +870,10 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
               </td>
               <td className="py-3 px-4 text-right font-mono text-[11px]">
                 {(ky.slHC > 0 || ky.slVC === 0) && (
-                  <div className="text-warn/80 font-bold">{fmtKWh(ky.slHC)} <span className="text-[9px] text-warn/50">kWh</span></div>
+                  <div className="text-warn font-bold">{fmtKWh(ky.slHC)} <span className="text-[11px] text-warn">kWh</span></div>
                 )}
                 {ky.slVC > 0 && (
-                  <div className="text-[10px] text-faint font-semibold">{fmtKWh(ky.slVC)} kVarh</div>
+                  <div className="text-[11px] text-faint font-semibold">{fmtKWh(ky.slVC)} kVarh</div>
                 )}
               </td>
               <td className="py-3 px-4 text-right font-mono text-[11px]">
@@ -881,15 +881,15 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
               </td>
               <td className="py-3 px-4 text-right font-mono text-[11px]">
                 <div className="text-accent font-bold">{fmtVND(ky.dtVAT)}</div>
-                {ky.vat > 0 && <div className="text-[9px] text-faint font-semibold">VAT {Math.round(ky.vat * 100)}%</div>}
+                {ky.vat > 0 && <div className="text-[11px] text-faint font-semibold">VAT {Math.round(ky.vat * 100)}%</div>}
               </td>
               <td className="py-3 px-4 text-center">
                 {ky.nTToan ? (
-                  <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold rounded bg-[var(--success-soft)] text-ok">
+                  <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-bold rounded bg-[var(--success-soft)] text-ok">
                     Đã xong
                   </span>
                 ) : (
-                  <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold rounded bg-[var(--danger-soft)] text-bad animate-pulse">
+                  <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-bold rounded bg-[var(--danger-soft)] text-bad animate-pulse">
                     Còn nợ
                   </span>
                 )}
@@ -960,7 +960,7 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
         <div className="vl-card p-6 md:p-7 hover:-translate-y-1 transition-all group">
           <div className="flex items-center justify-between mb-4">
-            <span className="text-[10px] font-bold text-rose-500 uppercase tracking-wider">Số khách hàng chưa thanh toán</span>
+            <span className="text-[11px] font-bold text-rose-500 uppercase tracking-wider">Số khách hàng chưa thanh toán</span>
             <div className="p-2.5 bg-[var(--danger-soft)] rounded-2xl text-rose-500 group-hover:scale-110 transition-transform">
               <UserX className="w-5 h-5" />
             </div>
@@ -972,32 +972,32 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
             trong cả năm đang chọn (không đổi theo ô tìm kiếm). */}
         <div className="vl-card p-6 md:p-7 hover:-translate-y-1 transition-all group">
           <div className="flex items-center justify-between mb-4">
-            <span className="text-[10px] font-bold text-rose-500 uppercase tracking-wider">Số tiền chưa thanh toán</span>
+            <span className="text-[11px] font-bold text-rose-500 uppercase tracking-wider">Số tiền chưa thanh toán</span>
             <div className="p-2.5 bg-[var(--danger-soft)] rounded-2xl text-rose-500 group-hover:scale-110 transition-transform">
               <Banknote className="w-5 h-5" />
             </div>
           </div>
           <h3 className="text-2xl font-black text-rose-600 tracking-tight leading-none font-mono">{fmtVND(kpis.unpaidVAT)}</h3>
           <p className="text-[11px] font-bold text-soft mt-1 font-mono">
-            {fmtVND(kpis.unpaidPre)} <span className="text-[9px] text-faint font-semibold">trước thuế</span>
+            {fmtVND(kpis.unpaidPre)} <span className="text-[11px] text-faint font-semibold">trước thuế</span>
             <span className="text-faint font-semibold"> · {kpis.unpaidKyCount} kỳ</span>
           </p>
         </div>
 
         <div className="vl-card p-6 md:p-7 hover:-translate-y-1 transition-all group">
           <div className="flex items-center justify-between mb-4">
-            <span className="text-[10px] font-bold text-warn uppercase tracking-wider">Tổng sản lượng</span>
+            <span className="text-[11px] font-bold text-warn uppercase tracking-wider">Tổng sản lượng</span>
             <div className="p-2.5 bg-[var(--warning-soft)] rounded-2xl text-amber-500 group-hover:scale-110 transition-transform">
               <Zap className="w-5 h-5" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <p className="text-[9px] font-bold text-warn/70 uppercase tracking-wider mb-0.5">Hữu công (kWh)</p>
+              <p className="text-[11px] font-bold text-warn uppercase tracking-wider mb-0.5">Hữu công (kWh)</p>
               <h3 className="text-xl font-black text-ink tracking-tight leading-none font-mono">{fmtKWh(kpis.slHC)}</h3>
             </div>
             <div className="pl-3 border-l border-[var(--border)]">
-              <p className="text-[9px] font-bold text-faint uppercase tracking-wider mb-0.5">Vô công (kVarh)</p>
+              <p className="text-[11px] font-bold text-faint uppercase tracking-wider mb-0.5">Vô công (kVarh)</p>
               <h3 className="text-xl font-black text-soft tracking-tight leading-none font-mono">{fmtKWh(kpis.slVC)}</h3>
             </div>
           </div>
@@ -1005,13 +1005,13 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
 
         <div className="vl-card p-6 md:p-7 hover:-translate-y-1 transition-all group">
           <div className="flex items-center justify-between mb-4">
-            <span className="text-[10px] font-bold text-accent uppercase tracking-wider">Doanh thu (đồng)</span>
+            <span className="text-[11px] font-bold text-accent uppercase tracking-wider">Doanh thu (đồng)</span>
             <div className="p-2.5 bg-accent-soft rounded-2xl text-accent group-hover:scale-110 transition-transform">
               <DollarSign className="w-5 h-5" />
             </div>
           </div>
           <h3 className="text-2xl font-black text-ink tracking-tight leading-none font-mono">{fmtVND(kpis.dtHC + kpis.dtVC)}</h3>
-          <p className="text-[11px] font-bold text-accent mt-1 font-mono">{fmtVND(kpis.dtVAT)} <span className="text-[9px] text-faint font-semibold">sau thuế</span></p>
+          <p className="text-[11px] font-bold text-accent mt-1 font-mono">{fmtVND(kpis.dtVAT)} <span className="text-[11px] text-faint font-semibold">sau thuế</span></p>
         </div>
       </div>
 
@@ -1108,7 +1108,7 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
                                   <span className={done ? '' : 'font-bold text-ink'}>{fmtDate(g.date)}</span>
                                   {overdue && (
                                     <span
-                                      className={`ml-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-black align-middle ${
+                                      className={`ml-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-black align-middle ${
                                         tone === 'bad' ? 'vl-badge-danger' : 'vl-badge-warning'
                                       }`}
                                       title={`Hạn cảnh báo ${DUE_WARN_DAYS} ngày, trễ hạn ${DUE_LATE_DAYS} ngày kể từ ngày chốt`}
@@ -1237,7 +1237,7 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
           <button
             onClick={saveChanges}
             disabled={saving || pendingCount === 0}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-bold text-white bg-accent hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-bold text-white bg-accent hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-75 disabled:cursor-not-allowed"
           >
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
             {saving
@@ -1258,7 +1258,7 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
           <button
             onClick={() => { setPending({}); loadRecords(monthFilter); loadYearRecords(year); }}
             disabled={loading || saving}
-            className="flex items-center gap-1.5 px-3 py-2 bg-surface border border-[var(--border)] rounded-lg text-sm font-bold text-dim hover:bg-subtle transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-2 bg-surface border border-[var(--border)] rounded-lg text-sm font-bold text-dim hover:bg-subtle transition-colors disabled:opacity-75"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Tải lại
           </button>
@@ -1364,8 +1364,8 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
                       Tổng cộng
                     </td>
                     <td className="py-3.5 px-4 text-right font-mono text-warn">
-                      <div>{fmtKWh(zone.slHC)} <span className="text-[9px] text-warn/60">kWh</span></div>
-                      {zone.slVC > 0 && <div className="text-[10px] text-soft font-bold">{fmtKWh(zone.slVC)} kVarh</div>}
+                      <div>{fmtKWh(zone.slHC)} <span className="text-[11px] text-warn">kWh</span></div>
+                      {zone.slVC > 0 && <div className="text-[11px] text-soft font-bold">{fmtKWh(zone.slVC)} kVarh</div>}
                     </td>
                     <td className="py-3.5 px-4 text-right font-mono text-dim">{fmtVND(zone.dtHC + zone.dtVC)}</td>
                     <td className="py-3.5 px-4 text-right font-mono text-accent">{fmtVND(zone.dtVAT)}</td>
