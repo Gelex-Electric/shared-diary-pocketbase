@@ -29,7 +29,7 @@
  * giữa danh sách 45 điểm đo mà đầu KCN đã trôi khỏi màn hình thì màu là thứ
  * duy nhất còn nói cho biết đang đứng ở KCN nào.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Building2, Factory, Gauge, ChevronRight, RefreshCw, Search,
@@ -137,11 +137,52 @@ export default function DataTree() {
 
   /* --------- lọc theo ô tìm kiếm, giữ nguyên cấu trúc cha-con --------- */
   const q = query.trim().toLowerCase();
+  /**
+   * Số chế tạo mọi vật tư từng treo ở điểm đo (cả đã tháo) — để tra "công tơ này của ai"
+   * ngay trên cây, thay màn "Thông tin khách hàng & Công tơ" đã bỏ ở khối Kinh Doanh (22/12/2026).
+   */
+  const serialsOf = useMemo(() => {
+    const m = new Map<string, string[]>();
+    for (const a of data?.assets ?? []) {
+      if (!a.point || !a.serial) continue;
+      const list = m.get(a.point);
+      if (list) list.push(a.serial.toLowerCase()); else m.set(a.point, [a.serial.toLowerCase()]);
+    }
+    return m;
+  }, [data]);
   const matchPoint = (p: Point) => {
     if (!q) return true;
     const c = customerOf(p);
-    return [p.line_id, p.line_name, c?.mkh, c?.name].some(x => x?.toLowerCase().includes(q));
+    return [p.line_id, p.line_name, c?.mkh, c?.name].some(x => x?.toLowerCase().includes(q))
+      || (serialsOf.get(p.id) ?? []).some(x => x.includes(q));
   };
+  /** Nhánh đang mở TRƯỚC khi tìm — xoá ô tìm thì trả cây về như cũ. */
+  const openBeforeSearch = useRef<Set<string> | null>(null);
+  /* Gõ tìm thì tự mở tới điểm đo khớp: lọc xong mà nhánh vẫn đóng thì không thấy kết quả đâu. */
+  useEffect(() => {
+    if (!data) return;
+    if (!q) {
+      if (openBeforeSearch.current) setOpenIds(openBeforeSearch.current);
+      openBeforeSearch.current = null;
+      return;
+    }
+    openBeforeSearch.current ??= openIds;
+    const next = new Set(openBeforeSearch.current);
+    const lineById = new Map(data.lines.map(l => [l.id, l]));
+    const stationById = new Map(data.stations.map(s => [s.id, s]));
+    for (const p of data.points) {
+      if (!matchPoint(p)) continue;
+      const st = p.station ? stationById.get(p.station) : undefined;
+      const line = lineById.get((isHeadPoint(p) ? p.line : st?.line) ?? '');
+      const zone = st?.zone ?? line?.zone;
+      if (zone) next.add(zone);
+      if (st) next.add(st.id);
+      if (line) next.add(line.id);
+      else if (zone) next.add(`loose-${zone}`);
+    }
+    setOpenIds(next);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, data]);
   const matchStation = (s: Station) => !q || s.code.toLowerCase().includes(q);
   const matchLine = (l: Line) =>
     !q || l.code.toLowerCase().includes(q) || (l.name ?? '').toLowerCase().includes(q);
@@ -291,7 +332,7 @@ export default function DataTree() {
           <input
             value={query}
             onChange={e => setQuery(e.target.value)}
-            placeholder="Tìm KCN, lộ, trạm, điểm đo, khách hàng…"
+            placeholder="Tìm KCN, lộ, trạm, điểm đo, khách hàng, số công tơ…"
             className="w-full rounded-lg border border-[var(--border)] bg-surface py-2.5 pl-10 pr-3 text-sm outline-none transition-all focus:border-accent focus:ring-2 focus:ring-accent placeholder:text-faint"
           />
         </div>

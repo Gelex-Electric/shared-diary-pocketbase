@@ -13,7 +13,6 @@ import BillConfirmManager from './BillConfirmManager';
 import QuickImportManager from './QuickImportManager';
 import InvoiceExportManager from './InvoiceExportManager';
 import CustomerDebtManager, { type DebtFocus } from './CustomerDebtManager';
-import CustomerManager from '../CustomerManager';
 import HesReadingManager from '../hes/HesReadingManager';
 import OfficeVoltagePowerDashboard from './OfficeVoltagePowerDashboard';
 import TransformerLossManager from '../TransformerLossManager';
@@ -35,7 +34,7 @@ import { GROUP_LABEL } from '../../lib/userGroup';
 
 type Tab =
   | 'summary' | 'work' | 'tasks' | 'alerts' | 'tou' | 'bill-confirm' | 'quick-import' | 'customer-debt' | 'customers' | 'invoice-export'
-  | 'operating' | 'hes' | 'opchart' | 'loss' | 'sld'
+  | 'hes' | 'opchart' | 'loss' | 'sld'
   | 'dm-general' | 'dm-catalog'
   | 'qlvh';
 
@@ -50,7 +49,6 @@ const TAB_LABEL: Record<Tab, string> = {
   'customer-debt': 'Công nợ khách hàng',
   customers:       'Khách hàng',
   'invoice-export': 'Xuất dữ liệu',
-  operating:       'Thông số vận hành',
   hes:             'Lấy chỉ số HES',
   opchart:         'Đồ thị điện áp & công suất',
   loss:            'Tổn thất tính toán',
@@ -69,7 +67,7 @@ const BUSINESS_TABS: Tab[] = ['bill-confirm', 'quick-import', 'customer-debt', '
 const CATALOG_TABS: CatTab[] = ['zone', 'line', 'station', 'point', 'stock', 'lifecycle'];
 const CUSTOMER_TABS: CatTab[] = ['customer'];
 /** Các tab con thuộc nhóm "Thông số vận hành". */
-const OPERATING_TABS: Tab[] = (['operating', 'hes', 'opchart', 'loss', 'sld'] as Tab[])
+const OPERATING_TABS: Tab[] = (['hes', 'opchart', 'loss', 'sld'] as Tab[])
   .filter(t => !(LOSS_DISABLED && t === 'loss'));
 /** Các tab con thuộc nhóm "Quản lý vật tư thiết bị điện". */
 const ASSET_TABS: Tab[] = ['tasks', 'dm-general', 'dm-catalog'];
@@ -317,18 +315,6 @@ export default function BusinessDashboard() {
                   transition={{ duration: 0.22 }}
                   className="overflow-hidden list-none px-0"
                 >
-                  <li>
-                    <button
-                      id="nav-operating-sub"
-                      onClick={() => { setTopTab('operating'); onNavigate?.(); }}
-                      className={`w-full text-left flex items-center gap-2 px-9 py-[.7rem] text-[.78rem] font-medium tracking-wide transition-all hover:translate-x-1 ${
-                        topTab === 'operating' ? 'text-accent' : 'text-soft hover:text-dim'
-                      }`}
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0 opacity-50" />
-                      <span className="flex-1">Thông tin khách hàng &amp; Công tơ</span>
-                    </button>
-                  </li>
                   <li>
                     <button
                       id="nav-hes-sub"
@@ -652,8 +638,6 @@ export default function BusinessDashboard() {
               <InvoiceExportManager />
             ) : topTab === 'customer-debt' ? (
               <CustomerDebtManager focus={debtFocus} />
-            ) : topTab === 'operating' ? (
-              <CustomerManager scope="vanphong" />
             ) : topTab === 'hes' ? (
               <HesReadingManager scope="vanphong" />
             ) : topTab === 'opchart' ? (
