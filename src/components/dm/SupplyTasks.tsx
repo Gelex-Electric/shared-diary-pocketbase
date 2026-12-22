@@ -48,8 +48,8 @@ export default function SupplyTasks({ group, tasks, data, onNavigate, onChanged 
           tone={t?.chuaKhai.length ? 'warn' : 'neutral'} loading={!t} sub="Kinh Doanh" />
         <StatTile label="Thiếu vật tư" value={t?.thieu.length ?? '…'} icon={PackageSearch}
           tone={t?.thieu.length ? 'warn' : 'neutral'} loading={!t} sub="Vật Tư (kể cả treo bổ sung)" />
-        <StatTile label="Chờ treo" value={t?.choTreo.length ?? '…'} icon={Wrench} tone="neutral"
-          loading={!t} sub="Kinh Doanh + Vận Hành" />
+        <StatTile label="Chờ treo" value={t?.coTheTreo.length ?? '…'} icon={Wrench} tone="neutral"
+          loading={!t} sub={t ? `Kinh Doanh + Vận Hành · ${t.choTreo.length} điểm đã đủ vật tư` : 'Kinh Doanh + Vận Hành'} />
       </div>
 
       {t && group === 'kinh_doanh' && (<>

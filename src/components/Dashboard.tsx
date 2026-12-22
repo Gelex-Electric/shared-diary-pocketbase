@@ -30,6 +30,7 @@ import { TouNavItem } from './alerts/TouNavItem';
 import { useTouCheck, countOldStrict } from './alerts/useTouCheck';
 import { useUnresolvedAlerts } from './alerts/useUnresolvedAlerts';
 import { ALERT_KINDS } from '../lib/alerts';
+import { ErrorBoundary } from './ui/ErrorBoundary';
 import ThemeToggle from './ui/ThemeToggle';
 
 type Tab = 'summary' | 'alerts' | 'tou' | 'journal' | 'outage' | 'handover-record' | 'billconfirm' | 'debt' | 'qlvh' | 'operating' | 'hes' | 'opchart' | 'loss' | 'sld' | 'work' | 'later';
@@ -650,6 +651,7 @@ export default function Dashboard() {
         {/* Page content */}
         <div className="flex-1 px-4 py-6 md:px-6 md:py-8">
           <section>
+            <ErrorBoundary key={topTab}>
             {topTab === 'summary' ? (
               <SummaryDashboard onOpenTasks={() => setTopTab('work')} />
             ) : topTab === 'operating' ? (
@@ -695,6 +697,7 @@ export default function Dashboard() {
                 </p>
               </div>
             )}
+            </ErrorBoundary>
           </section>
         </div>
 

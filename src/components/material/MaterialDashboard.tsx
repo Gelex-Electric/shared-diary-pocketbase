@@ -21,6 +21,7 @@ import { LogOut, X, Menu, ChevronDown, FileText, Package } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import GeneralManagement from '../dm/GeneralManagement';
 import CatalogEntry, { type CatTab } from '../dm/CatalogEntry';
+import { ErrorBoundary } from '../ui/ErrorBoundary';
 import ThemeToggle from '../ui/ThemeToggle';
 import { GROUP_LABEL } from '../../lib/userGroup';
 
@@ -211,11 +212,13 @@ export default function MaterialDashboard() {
 
         <div className="flex-1 px-4 py-6 md:px-6 md:py-8">
           <section>
+            <ErrorBoundary key={topTab}>
             {topTab === 'dm-general' ? (
               <GeneralManagement scope="vanphong" />
             ) : (
               <CatalogEntry key="dm-catalog" scope="vanphong" tabs={CATALOG_TABS} />
             )}
+            </ErrorBoundary>
           </section>
         </div>
 

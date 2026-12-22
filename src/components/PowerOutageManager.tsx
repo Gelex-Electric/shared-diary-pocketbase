@@ -12,6 +12,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Select } from './ui/Select';
 import { DatePicker, TimePicker, MonthPicker } from './ui/DateTimePickers';
 import { useConfirm } from './ui/ConfirmDialog';
+import { useDiscardGuard } from './ui/useDiscardGuard';
 import { generateOutageDocx, defaultAreaText } from '../lib/outageDocx';
 import { loadLowNameMap, withLowNames } from '../lib/outageNames';
 import type { LowNameMap } from '../lib/outageNames';
@@ -329,6 +330,7 @@ export default function PowerOutageManager() {
   };
 
   const closeModal = () => { setIsModalOpen(false); setEditingId(null); };
+  const { track, requestClose, dialog: discardDialog } = useDiscardGuard(isModalOpen, closeModal);
 
   /* ── save ── */
   const saveNotice = async () => {
@@ -342,6 +344,17 @@ export default function PowerOutageManager() {
         return;
       }
     }
+    // Văn bản gửi khách: thiếu một trong các mục này là in ra thông báo trống chỗ.
+    const nth = (list: number[]) => (list.length ? ` ${list.join(', ')}` : '');
+    const noScope = slots.flatMap((s, i) => (s.scope.trim() ? [] : [i + 1]));
+    const noCustomer = appendices.flatMap((a, i) =>
+      (allCustomers.some(c => a.selectedIds.includes(c.id)) ? [] : [i + 1]));
+    const missing = [
+      noScope.length ? `phạm vi ngừng điện (khung giờ${nth(noScope)})` : '',
+      reason.trim() ? '' : 'lý do ngừng cấp điện',
+      noCustomer.length ? `khách hàng (phụ lục${nth(noCustomer)})` : '',
+    ].filter(Boolean);
+    if (missing.length) { showToast(`Còn thiếu: ${missing.join('; ')}`, 'warning'); return; }
     setIsSaving(true);
     try {
       const outageSlots: OutageSlot[] = slots.map(s => ({
@@ -455,6 +468,7 @@ export default function PowerOutageManager() {
   return (
     <div className="space-y-8 relative">
       {confirmDialog}
+      {discardDialog}
 
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -581,7 +595,7 @@ export default function PowerOutageManager() {
         {isModalOpen && (
           <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              onClick={closeModal} className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" />
+              onClick={() => void requestClose()} className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" />
             <motion.div
               initial={{ scale: 0.95, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
@@ -599,13 +613,13 @@ export default function PowerOutageManager() {
                     <p className="text-soft text-xs mt-0.5">Điền thông tin, phân khung giờ và chọn khách hàng theo phụ lục</p>
                   </div>
                 </div>
-                <button onClick={closeModal} className="p-2 hover:bg-subtle rounded transition-colors">
+                <button aria-label="Đóng" onClick={() => void requestClose()} className="p-2 hover:bg-subtle rounded transition-colors">
                   <X className="w-6 h-6 text-faint" />
                 </button>
               </div>
 
               {/* Modal body */}
-              <div className="flex-1 overflow-y-auto bg-subtle p-4 space-y-4">
+              <div className="flex-1 overflow-y-auto bg-subtle p-4 space-y-4" {...track}>
 
                 {/* KCN + Ngày TB */}
                 <div className="mx-auto max-w-3xl grid grid-cols-2 gap-4">
@@ -853,7 +867,7 @@ export default function PowerOutageManager() {
 
               {/* Footer */}
               <div className="px-6 py-4 border-t border-[var(--border)] flex justify-end gap-3 bg-subtle/50 shrink-0">
-                <button onClick={closeModal} disabled={isSaving}
+                <button onClick={() => void requestClose()} disabled={isSaving}
                   className="vl-btn vl-btn-secondary px-6 py-2.5 font-bold disabled:opacity-50">
                   Hủy bỏ
                 </button>

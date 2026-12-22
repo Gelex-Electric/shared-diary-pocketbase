@@ -118,12 +118,13 @@ export function useConfirm() {
     title: string;
     message?: string;
     confirmLabel?: string;
+    cancelLabel?: string;
     variant?: ConfirmVariant;
     resolve?: (v: boolean) => void;
   }>({ open: false, title: '' });
 
   const confirm = React.useCallback(
-    (opts: { title: string; message?: string; confirmLabel?: string; variant?: ConfirmVariant }) =>
+    (opts: { title: string; message?: string; confirmLabel?: string; cancelLabel?: string; variant?: ConfirmVariant }) =>
       new Promise<boolean>(resolve => {
         setState({ ...opts, open: true, resolve });
       }),
@@ -145,6 +146,7 @@ export function useConfirm() {
       title={state.title}
       message={state.message}
       confirmLabel={state.confirmLabel}
+      cancelLabel={state.cancelLabel}
       variant={state.variant}
       onConfirm={handleConfirm}
       onCancel={handleCancel}

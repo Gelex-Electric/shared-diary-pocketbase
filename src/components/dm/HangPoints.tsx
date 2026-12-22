@@ -27,7 +27,7 @@ import { EmptyState } from '../ui/dashboard';
 import { toast } from '../../lib/toast';
 import { freshCatalog, getCatalog, useCatalogSync } from '../../lib/dm/catalogStore';
 import { isAbortError, pbErrorMessage, points as pointRepo, assets as assetRepo, devices as deviceRepo, type CatalogData } from '../../lib/dm/repo';
-import { SUPPLY_STATE_LABEL, allocatedAssets, pointSupply, spareDevices } from '../../lib/dm/supply';
+import { SUPPLY_STATE_LABEL, allocatedAssets, hasUnhungPlan, pointSupply, spareDevices } from '../../lib/dm/supply';
 import { countAssets, derivePointStatus, overCap, type CapExcess } from '../../lib/dm/pointStatus';
 import { formatRatio } from '../../lib/dm/hsn';
 import { inAreas, isHeadPoint, pointZoneId } from '../../lib/dm/pointScope';
@@ -94,9 +94,8 @@ export default function HangPoints({ scope = 'doi', onChanged }: {
    */
   const rows = useMemo(() => (d ? d.points
     .filter(p => scope === 'vanphong' || inAreas(zoneName(p), areas))
-    .filter(p => allocatedAssets(d.assets, p.id).some(isPlan))
+    .filter(p => hasUnhungPlan(p, d))
     .map(p => ({ p, s: pointSupply(p, d) }))
-    .filter(x => x.s.state !== 'du')
     .sort((a, b) => Number(b.s.state === 'cho_treo') - Number(a.s.state === 'cho_treo')
       || (a.p.code ?? '').localeCompare(b.p.code ?? ''))
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -202,7 +201,7 @@ export default function HangPoints({ scope = 'doi', onChanged }: {
     });
     const borrows = plan.moves.filter(m => !swaps.some(x => x.move === m));
     const ok = await confirm({
-      title: 'Ghi treo',
+      title: 'Ghi treo', confirmLabel: 'Ghi treo', variant: 'info',
       message: `Ghi ngày treo ${dmy(date)} cho ${rs.length} thiết bị của ${p.code}`
         + (fresh.length ? ` (${fresh.length} thiết bị khác nhu cầu)` : '') + '?'
         + (offAssets.length ? ` Tháo xuống cùng ngày: ${offAssets.map(a => a.serial).join(', ')}.` : '')

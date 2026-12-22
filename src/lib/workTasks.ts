@@ -168,7 +168,7 @@ export async function recallComment(id: string) {
 
 export const canEdit = (t: WorkTask, me: Me) => t.created_by === me.id;
 /** Việc giao cho khối/TVH của mình (không tính việc giao đích danh người khác). */
-export const isForMyTeam = (t: WorkTask, me: Me) =>
+export const isForMyTeam = (t: Pick<WorkTask, 'assignee_group' | 'assignee_area'>, me: Me) =>
   t.assignee_group === me.group && (!t.assignee_area || me.areas.includes(t.assignee_area));
 export const isForMe = (t: WorkTask, me: Me) => t.assignee === me.id || (!t.assignee && isForMyTeam(t, me));
 export const canWork = (t: WorkTask, me: Me) => canEdit(t, me) || isForMe(t, me);

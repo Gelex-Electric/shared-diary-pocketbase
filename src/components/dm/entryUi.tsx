@@ -14,6 +14,7 @@ import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Check } from 'lucide-react';
+import { useDiscardGuard } from '../ui/useDiscardGuard';
 
 export const INPUT_CLS =
   'w-full bg-subtle border border-[var(--border)] px-4 py-3 rounded focus:outline-none ' +
@@ -132,7 +133,8 @@ export function DerivedValue({ value, placeholder }: { value: string; placeholde
 
 /**
  * Modal nhập liệu — bấm "Thêm …" mới hiện, dùng lại cho cả thêm mới lẫn sửa.
- * Nền mờ bấm ra ngoài để đóng, hệt các modal sẵn có trong app.
+ * Nền mờ bấm ra ngoài để đóng, hệt các modal sẵn có trong app; đã nhập dở thì hỏi lại
+ * (`useDiscardGuard`). `onClose` vẫn được gọi thẳng từ nơi dùng sau khi lưu xong.
  */
 export function FormModal({ open, title, onClose, onSubmit, saving, wide, submitLabel, children }: {
   open: boolean; title: string; onClose: () => void;
@@ -147,14 +149,16 @@ export function FormModal({ open, title, onClose, onSubmit, saving, wide, submit
   children: ReactNode;
 }) {
   const submit = (e: FormEvent) => { e.preventDefault(); onSubmit(); };
+  const { track, requestClose, dialog } = useDiscardGuard(open, onClose);
 
   return (
+    <>
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            onClick={onClose}
+            onClick={() => void requestClose()}
             className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
           />
           <motion.div
@@ -167,15 +171,15 @@ export function FormModal({ open, title, onClose, onSubmit, saving, wide, submit
           >
             <div className="mb-6 flex items-center justify-between border-b border-[var(--border)] pb-4">
               <h3 className="text-xl font-bold text-ink">{title}</h3>
-              <button onClick={onClose} className="rounded-lg p-1 transition-colors hover:bg-subtle">
+              <button type="button" aria-label="Đóng" onClick={() => void requestClose()} className="rounded-lg p-1 transition-colors hover:bg-subtle">
                 <X className="h-6 w-6 text-faint" />
               </button>
             </div>
 
             <form onSubmit={submit} className="space-y-6">
-              {children}
+              <div className="space-y-6" {...track}>{children}</div>
               <div className="flex justify-end gap-3 border-t border-[var(--border)] pt-4">
-                <button type="button" onClick={onClose} className="vl-btn vl-btn-secondary">Hủy</button>
+                <button type="button" onClick={() => void requestClose()} className="vl-btn vl-btn-secondary">Hủy</button>
                 <button type="submit" disabled={saving} className="vl-btn vl-btn-primary flex items-center gap-2">
                   <Check className="h-4 w-4" />
                   {saving ? 'Đang lưu…' : (submitLabel ?? 'Lưu lại')}
@@ -186,6 +190,8 @@ export function FormModal({ open, title, onClose, onSubmit, saving, wide, submit
         </div>
       )}
     </AnimatePresence>
+    {dialog}
+    </>
   );
 }
 

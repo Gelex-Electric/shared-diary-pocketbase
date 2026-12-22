@@ -29,6 +29,7 @@ import { TouNavItem } from '../alerts/TouNavItem';
 import { useTouCheck, countOldStrict } from '../alerts/useTouCheck';
 import { useUnresolvedAlerts } from '../alerts/useUnresolvedAlerts';
 import { ALERT_KINDS } from '../../lib/alerts';
+import { ErrorBoundary } from '../ui/ErrorBoundary';
 import ThemeToggle from '../ui/ThemeToggle';
 import { GROUP_LABEL } from '../../lib/userGroup';
 
@@ -633,6 +634,7 @@ export default function BusinessDashboard() {
         {/* Page content */}
         <div className="flex-1 px-4 py-6 md:px-6 md:py-8">
           <section>
+            <ErrorBoundary key={topTab}>
             {topTab === 'summary' ? (
               <BusinessSummaryDashboard />
             ) : topTab === 'work' ? (
@@ -673,6 +675,7 @@ export default function BusinessDashboard() {
             ) : (
               <BillConfirmManager onOpenDebt={openDebt} />
             )}
+            </ErrorBoundary>
           </section>
         </div>
 

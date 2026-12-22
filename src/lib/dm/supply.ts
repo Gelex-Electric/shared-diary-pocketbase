@@ -275,6 +275,15 @@ export function pointSupply(p: Point, ctx: SupplyContext): PointSupply {
   return { state: 'thieu', ...base };
 }
 
+/**
+ * Điểm đo CÓ GÌ ĐỂ TREO: còn dòng dự kiến chưa treo và chưa treo đủ — kể cả khi còn thiếu vật tư
+ * (treo được phần đã có). Một luật cho cả danh sách "điểm đo chờ treo" (`HangPoints`) lẫn ô số
+ * "Chờ treo"; trước 22/12/2026 ô số chỉ đếm điểm ĐỦ vật tư nên ghi 0 trong khi danh sách có 24.
+ */
+export function hasUnhungPlan(p: Point, ctx: SupplyContext): boolean {
+  return allocatedAssets(ctx.assets, p.id).some(isPlanRow) && pointSupply(p, ctx).state !== 'du';
+}
+
 /* ------------------- đối chiếu nhu cầu ↔ treo thực tế ------------------- */
 
 export interface ReconcileResult {
@@ -439,6 +448,8 @@ export interface SupplyTasks {
   thieu: Point[];
   /** Kinh Doanh + Vận Hành: điểm đo đủ quy cách, còn dòng chưa treo. */
   choTreo: Point[];
+  /** Mọi điểm đo có vật tư dự kiến chưa treo, gồm cả điểm còn thiếu — đúng bằng danh sách chờ treo. */
+  coTheTreo: Point[];
   /** TI còn dùng được chưa khai hình dạng — chỉ để nhắc, KHÔNG đếm vào badge. */
   tiNoShape: number;
 }
@@ -451,13 +462,14 @@ export interface SupplyTasks {
 export function supplyTasks(
   points: Point[], ctx: SupplyContext, _today: string, inScope: (p: Point) => boolean = () => true,
 ): SupplyTasks {
-  const t: SupplyTasks = { chuaKhai: [], thieu: [], choTreo: [], tiNoShape: 0 };
+  const t: SupplyTasks = { chuaKhai: [], thieu: [], choTreo: [], coTheTreo: [], tiNoShape: 0 };
   for (const p of points) {
     if (!inScope(p)) continue;
     const st = pointSupply(p, ctx).state;
     if (st === 'chua_khai') t.chuaKhai.push(p);
     else if (st === 'thieu') t.thieu.push(p);
     else if (st === 'cho_treo') t.choTreo.push(p);
+    if (hasUnhungPlan(p, ctx)) t.coTheTreo.push(p);
   }
   const byCode = (a: Point, b: Point) => (a.code ?? '').localeCompare(b.code ?? '');
   for (const k of ['chuaKhai', 'thieu', 'choTreo'] as const) t[k].sort(byCode);

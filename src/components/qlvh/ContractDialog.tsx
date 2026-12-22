@@ -17,6 +17,7 @@ import {
 import { Select } from '../ui/Select';
 import { DatePicker } from '../ui/DateTimePickers';
 import { useConfirm } from '../ui/ConfirmDialog';
+import { useDiscardGuard } from '../ui/useDiscardGuard';
 import { toast as notify } from '../../lib/toast';
 import {
   CONTRACT_STATUS_LABEL, buildSchedule, computeVat, durationMonths, fetchContract,
@@ -129,6 +130,7 @@ export default function ContractDialog({
   onSaved: () => void;
 }) {
   const { confirm, dialog } = useConfirm();
+  const { track, requestClose, dialog: discardDialog } = useDiscardGuard(open, onClose);
 
   const [customers, setCustomers] = useState<DmCustomer[]>([]);
   const [zones, setZones] = useState<DmZone[]>([]);
@@ -502,7 +504,7 @@ export default function ContractDialog({
           <div className="fixed inset-0 z-[60] flex items-start md:items-center justify-center p-4 overflow-y-auto">
             <motion.div
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              onClick={onClose}
+              onClick={() => void requestClose()}
               className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
             />
             <motion.div
@@ -520,13 +522,13 @@ export default function ContractDialog({
                 <h3 className="flex-1 text-lg font-black text-ink tracking-tight">
                   {contractId ? 'Sửa hợp đồng' : 'Thêm hợp đồng'}
                 </h3>
-                <button onClick={onClose} className="p-2 rounded-lg text-faint hover:bg-subtle hover:text-dim transition-colors">
+                <button type="button" aria-label="Đóng" onClick={() => void requestClose()} className="p-2 rounded-lg text-faint hover:bg-subtle hover:text-dim transition-colors">
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               {/* Body */}
-              <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              <div className="flex-1 overflow-y-auto p-6 space-y-6" {...track}>
                 {loading ? (
                   <div className="flex items-center justify-center py-16 text-faint gap-2">
                     <RefreshCw className="w-5 h-5 animate-spin" /> Đang tải hợp đồng…
@@ -764,7 +766,7 @@ export default function ContractDialog({
 
               {/* Footer */}
               <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-[var(--border)] bg-subtle/40 shrink-0">
-                <button onClick={onClose} className="vl-btn vl-btn-secondary" type="button">Huỷ</button>
+                <button onClick={() => void requestClose()} className="vl-btn vl-btn-secondary" type="button">Huỷ</button>
                 <button onClick={save} disabled={saving || loading} className="vl-btn vl-btn-primary" type="button">
                   {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : null}
                   {contractId ? 'Lưu thay đổi' : 'Thêm hợp đồng'}
@@ -775,6 +777,7 @@ export default function ContractDialog({
         )}
       </AnimatePresence>
       {dialog}
+      {discardDialog}
     </>
   );
 }

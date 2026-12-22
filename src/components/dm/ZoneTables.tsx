@@ -142,8 +142,8 @@ export function ZoneTables<T>({
                     {g.zone ? g.zone.name : 'Chưa gắn khu công nghiệp'}
                   </h3>
                   <p className="text-[11px] font-semibold text-white/80">
-                    {g.zone ? `${g.zone.code} · ` : ''}{total} {unit}
-                    {pageCount > 1 && ` · ${pageCount} trang`}
+                    {/* Màn HES chỉ có tên KCN, không có mã. */}
+                    {[g.zone?.code, `${total} ${unit}`, pageCount > 1 && `${pageCount} trang`].filter(Boolean).join(' · ')}
                   </p>
                 </div>
               </div>

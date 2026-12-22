@@ -30,16 +30,17 @@ export function PointTable(props: CatalogState) {
           )}
           <ZoneTables groups={pointGroupsShown} unit="điểm đo" loading={loading}
             empty={emptyText('điểm đo', 'Chưa có điểm đo nào được khai.')}
-            rowKey={r => r.point.id}
+            rowKey={r => r.point.id} minWidth={1120}
             columns={<>
-              <th className={`${TH_CLS} w-[26%] pl-10`}>Mã điểm đo</th>
-              <th className={`${TH_CLS} w-[22%]`}>Trạm</th>
-              <th className={`${TH_CLS} w-[13%]`}>Khách hàng</th>
-              <th className={`${TH_CLS} w-[10%]`}>Loại</th>
+              <th className={`${TH_CLS} w-[24%] pl-10`}>Mã điểm đo</th>
+              <th className={`${TH_CLS} w-[17%]`}>Trạm</th>
+              <th className={`${TH_CLS} w-[11%]`}>Khách hàng</th>
+              <th className={`${TH_CLS} w-[12%]`}>Loại</th>
               {/* 15%: đủ chỗ cho tag "Vận hành không tải" (nowrap trong bảng) dưới tag trạng thái. */}
-              <th className={`${TH_CLS} w-[15%]`}>Trạng thái</th>
-              <th className={`${TH_CLS} w-[6%]`}>HSN</th>
-              <th className={`${TH_CLS} w-[8%] pr-10 text-right`}>Thao tác</th>
+              <th className={`${TH_CLS} w-[14%]`}>Trạng thái</th>
+              <th className={`${TH_CLS} w-[7%]`}>HSN</th>
+              {/* 15%: đủ chỗ cho 3 nút — hẹp hơn thì nút đè lên số HSN. */}
+              <th className={`${TH_CLS} w-[15%] pr-10 text-right`}>Thao tác</th>
             </>}
             renderRow={({ point: p, isChild }) => (
               <tr className="transition-colors hover:bg-subtle/50">

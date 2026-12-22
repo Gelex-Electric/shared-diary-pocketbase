@@ -165,7 +165,7 @@ export default function ShiftRosterManager() {
       const ok = await confirm({
         title: 'Phân ca lại cả tháng?',
         message: `Tháng ${month.slice(5)}/${month.slice(0, 4)} đã có lịch. Phân ca tự động sẽ thay toàn bộ người trực trong bảng (chưa lưu cho tới khi bấm "Lưu lịch tháng").`,
-        confirmLabel: 'Phân ca lại',
+        confirmLabel: 'Phân ca lại', variant: 'warning',
       });
       if (!ok) return;
     }
@@ -198,7 +198,7 @@ export default function ShiftRosterManager() {
       const ok = await confirm({
         title: 'Lịch còn lỗi',
         message: `Còn ${parts.join('; ')}. Vẫn lưu?`,
-        confirmLabel: 'Vẫn lưu', variant: 'danger',
+        confirmLabel: 'Vẫn lưu', variant: 'warning',
       });
       if (!ok) return;
     }

@@ -510,25 +510,6 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
     [pending, kyIndex],
   );
 
-  /* ── KPI tổng quan (theo phạm vi tháng đang chọn, không phụ thuộc tìm kiếm/lọc) ──
-     "Chưa thanh toán" tính ở CẤP KỲ: chỉ cộng các kỳ chưa có NTToan, nên khách trả
-     một phần chỉ góp phần tiền còn thiếu (không cộng cả các kỳ đã trả). */
-  const kpis = useMemo(() => {
-    const unpaidKy = effectiveCustomers.flatMap(c => c.kyList.filter(ky => !ky.nTToan));
-    const unpaid = sumTotals(unpaidKy);
-    return {
-      unpaidCustomers: effectiveCustomers.filter(c => !c.isPaid).length,
-      slHC: effectiveCustomers.reduce((s, c) => s + c.slHC, 0),
-      slVC: effectiveCustomers.reduce((s, c) => s + c.slVC, 0),
-      dtHC: effectiveCustomers.reduce((s, c) => s + c.dtHC, 0),
-      dtVC: effectiveCustomers.reduce((s, c) => s + c.dtVC, 0),
-      dtVAT: effectiveCustomers.reduce((s, c) => s + c.dtVAT, 0),
-      unpaidKyCount: unpaidKy.length,
-      unpaidPre: unpaid.dtHC + unpaid.dtVC,
-      unpaidVAT: unpaid.dtVAT,
-    };
-  }, [effectiveCustomers]);
-
   /* ── tiến trình thanh toán theo NGÀY CHỐT CHỈ SỐ ──
      Gom mọi kỳ trong tháng đang xem theo `endDate`; mỗi ngày chốt là một nhóm
      khách hàng. Một khách được tính "đã thanh toán" của ngày đó khi MỌI kỳ chốt
@@ -538,6 +519,26 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
     () => applyScopeAndPending(buildCustomers(yearRecords), pending, zoneLock),
     [buildCustomers, yearRecords, pending, zoneLock],
   );
+
+  /* ── KPI tổng quan của tab Tổng hợp — CẢ NĂM đang chọn, cùng nguồn với bảng tiến trình bên dưới ──
+     (trước 22/12/2026 tính theo THÁNG của tab Chi tiết nên bỏ sót nợ các tháng trước).
+     "Chưa thanh toán" tính ở CẤP KỲ: chỉ cộng các kỳ chưa có NTToan, nên khách trả
+     một phần chỉ góp phần tiền còn thiếu (không cộng cả các kỳ đã trả). */
+  const kpis = useMemo(() => {
+    const unpaidKy = effectiveYearCustomers.flatMap(c => c.kyList.filter(ky => !ky.nTToan));
+    const unpaid = sumTotals(unpaidKy);
+    return {
+      unpaidCustomers: effectiveYearCustomers.filter(c => !c.isPaid).length,
+      slHC: effectiveYearCustomers.reduce((s, c) => s + c.slHC, 0),
+      slVC: effectiveYearCustomers.reduce((s, c) => s + c.slVC, 0),
+      dtHC: effectiveYearCustomers.reduce((s, c) => s + c.dtHC, 0),
+      dtVC: effectiveYearCustomers.reduce((s, c) => s + c.dtVC, 0),
+      dtVAT: effectiveYearCustomers.reduce((s, c) => s + c.dtVAT, 0),
+      unpaidKyCount: unpaidKy.length,
+      unpaidPre: unpaid.dtHC + unpaid.dtVC,
+      unpaidVAT: unpaid.dtVAT,
+    };
+  }, [effectiveYearCustomers]);
 
   const dateProgress = useMemo(() => {
     const map = new Map<string, { date: string; paid: number; total: number; unpaidVAT: number; dtVAT: number }>();
@@ -714,7 +715,7 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
           className={`transition-colors text-sm cursor-pointer ${
             c.isPaid
               ? 'bg-[var(--success-soft)]/40 border-l-4 border-l-emerald-400 text-dim hover:bg-[var(--success-soft)]/80'
-              : 'bg-rose-50/70 border-l-4 border-l-rose-500 text-rose-950 font-semibold hover:bg-rose-100/50'
+              : 'bg-[var(--danger-soft)]/60 border-l-4 border-l-rose-500 text-ink font-semibold hover:bg-[var(--danger-soft)]'
           }`}
         >
           <td className="py-3.5 px-4 font-mono font-bold text-[11px] text-soft">
@@ -742,7 +743,7 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
             {latestKy?.nTToan ? (
               <span className="text-ok font-bold">{fmtDate(latestKy.nTToan)}</span>
             ) : (
-              <span className="text-rose-500/80 font-semibold text-[11px] bg-rose-50/40 px-1.5 py-0.5 rounded border border-rose-100/50">Chưa xong</span>
+              <span className="text-bad font-semibold text-[11px] bg-[var(--danger-soft)] px-1.5 py-0.5 rounded">Chưa xong</span>
             )}
           </td>
           <td className="py-3.5 px-4 text-right font-mono text-xs">
@@ -762,12 +763,12 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
           </td>
           <td className="py-3.5 px-4 text-center">
             {c.isPaid ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-md bg-emerald-100 text-ok">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-md bg-[var(--success-soft)] text-ok">
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                 Đã thanh toán
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-md bg-rose-100 text-rose-700">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-md bg-[var(--danger-soft)] text-bad">
                 <XCircle className="w-3.5 h-3.5 shrink-0 animate-pulse" />
                 Còn nợ ({c.unpaidCount} kỳ)
               </span>
@@ -785,7 +786,7 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
               className={`transition-colors text-xs border-l-[3px] ${
                 ky.nTToan
                   ? 'bg-[var(--success-soft)]/30 border-l-emerald-300 hover:bg-[var(--success-soft)]/60'
-                  : 'bg-rose-50/30 border-l-rose-300 hover:bg-rose-50/60'
+                  : 'bg-[var(--danger-soft)]/30 border-l-rose-300 hover:bg-[var(--danger-soft)]/60'
               }`}
               onClick={e => e.stopPropagation()}
             >
@@ -884,11 +885,11 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
               </td>
               <td className="py-3 px-4 text-center">
                 {ky.nTToan ? (
-                  <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-100 text-ok">
+                  <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold rounded bg-[var(--success-soft)] text-ok">
                     Đã xong
                   </span>
                 ) : (
-                  <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold rounded bg-rose-100 text-rose-700 animate-pulse">
+                  <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold rounded bg-[var(--danger-soft)] text-bad animate-pulse">
                     Còn nợ
                   </span>
                 )}
@@ -960,7 +961,7 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
         <div className="vl-card p-6 md:p-7 hover:-translate-y-1 transition-all group">
           <div className="flex items-center justify-between mb-4">
             <span className="text-[10px] font-bold text-rose-500 uppercase tracking-wider">Số khách hàng chưa thanh toán</span>
-            <div className="p-2.5 bg-rose-50 rounded-2xl text-rose-500 group-hover:scale-110 transition-transform">
+            <div className="p-2.5 bg-[var(--danger-soft)] rounded-2xl text-rose-500 group-hover:scale-110 transition-transform">
               <UserX className="w-5 h-5" />
             </div>
           </div>
@@ -968,11 +969,11 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
         </div>
 
         {/* Số tiền còn chưa thanh toán — cộng theo KỲ chưa có ngày thanh toán,
-            trong phạm vi tháng đang chọn (không đổi theo tab / ô tìm kiếm). */}
+            trong cả năm đang chọn (không đổi theo ô tìm kiếm). */}
         <div className="vl-card p-6 md:p-7 hover:-translate-y-1 transition-all group">
           <div className="flex items-center justify-between mb-4">
             <span className="text-[10px] font-bold text-rose-500 uppercase tracking-wider">Số tiền chưa thanh toán</span>
-            <div className="p-2.5 bg-rose-50 rounded-2xl text-rose-500 group-hover:scale-110 transition-transform">
+            <div className="p-2.5 bg-[var(--danger-soft)] rounded-2xl text-rose-500 group-hover:scale-110 transition-transform">
               <Banknote className="w-5 h-5" />
             </div>
           </div>
@@ -1209,10 +1210,10 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
       <div className="vl-card p-4 md:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-4 text-[11px] font-semibold text-soft flex-wrap">
           <span className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded bg-emerald-100 border-l-4 border-l-emerald-400 shrink-0" /> Đã thanh toán
+            <span className="w-3 h-3 rounded bg-[var(--success-soft)] border-l-4 border-l-emerald-400 shrink-0" /> Đã thanh toán
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded bg-rose-100 border-l-4 border-l-rose-500 shrink-0" /> Còn nợ
+            <span className="w-3 h-3 rounded bg-[var(--danger-soft)] border-l-4 border-l-rose-500 shrink-0" /> Còn nợ
           </span>
           {/* Đang ghim một đợt chốt (mở từ bảng tiến trình) — bấm X để xem cả tháng */}
           {focusDate && (

@@ -22,7 +22,7 @@ import { DatePicker } from '../ui/DateTimePickers';
 import { useConfirm } from '../ui/ConfirmDialog';
 import { toast } from '../../lib/toast';
 import {
-  CellInput, Field, FormModal, INPUT_CLS, TextInput, TH_CLS,
+  CellInput, Field, FormModal, TextInput, TH_CLS,
 } from './entryUi';
 import { ZoneTables } from './ZoneTables';
 import AddStockModal, { SHAPE_OPTS } from './AddStockModal';
@@ -298,6 +298,8 @@ export default function StockEntry() {
       message: r.device.liquidated_at
         ? `Đưa ${r.device.serial} trở lại kho?`
         : `Đánh dấu ${r.device.serial} đã thanh lý? Lịch sử lắp đặt vẫn giữ nguyên.`,
+      confirmLabel: r.device.liquidated_at ? 'Đưa trở lại kho' : 'Thanh lý',
+      variant: r.device.liquidated_at ? 'info' : 'warning',
     });
     if (!ok) return;
     try {
@@ -581,8 +583,7 @@ export default function StockEntry() {
             <TextInput value={form.model_desc} onChange={v => setForm(f => ({ ...f, model_desc: v }))} />
           </Field>
           <Field label="Ngày nhập kho">
-            <input type="date" value={form.date_in}
-              onChange={e => setForm(f => ({ ...f, date_in: e.target.value }))} className={INPUT_CLS} />
+            <DatePicker value={form.date_in} onChange={v => setForm(f => ({ ...f, date_in: v }))} usePortal />
           </Field>
           <Field label="Mã lô">
             <TextInput value={form.batch} onChange={v => setForm(f => ({ ...f, batch: v }))} />

@@ -12,6 +12,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Select } from './ui/Select';
 import { DatePicker, TimePicker, MonthPicker } from './ui/DateTimePickers';
 import { useConfirm } from './ui/ConfirmDialog';
+import { useDiscardGuard } from './ui/useDiscardGuard';
 import { toast as notify } from '../lib/toast';
 import { pdfMake, loadFontsToVfs } from '../lib/pdfFonts';
 import { today as localToday } from '../lib/format';
@@ -262,6 +263,8 @@ export default function HandoverManager() {
     setSelectedLog(null);
   };
 
+  const { track, requestClose, dialog: discardDialog } = useDiscardGuard(isModalOpen, closeModal);
+
   const openDetail = (log: Handover) => {
     setSelectedLog(log);
     setIsDetailOpen(true);
@@ -284,12 +287,42 @@ export default function HandoverManager() {
       const ok = await confirm({
         title: `Ca kéo dài ${h} giờ`,
         message: `Thời gian ca (kể cả làm thêm) vượt 12 giờ/ngày theo Bộ luật Lao động 2019 Điều 107 và TT 75/2026/TT-BCT. Kiểm tra lại giờ bắt đầu/kết thúc, hoặc lưu nếu đúng là trường hợp đặc biệt (sự cố, Điều 108 BLLĐ).`,
-        confirmLabel: 'Vẫn lưu', variant: 'danger',
+        confirmLabel: 'Vẫn lưu', variant: 'warning',
       });
       if (!ok) return;
     }
     setIsSaving(true);
     try {
+      // Mỗi KCN + ngày + ca chỉ một bản nhật ký. Sửa bản cũ mà không đổi ngày/ca thì bỏ qua,
+      // để bản trùng lưu từ trước vẫn sửa được.
+      const old = editingLogId ? logs.find(l => l.id === editingLogId) : undefined;
+      const sameSlot = !!old && old.area === formData.area && old.shift === formData.shift
+        && old.startdate.slice(0, 10) === formData.startDate;
+      if (!sameSlot) {
+        const dup = await pb.collection('handovers').getList<Handover>(1, 1, {
+          filter: pb.filter('area = {:a} && shift = {:s} && startdate >= {:from} && startdate <= {:to} && id != {:id}', {
+            a: formData.area, s: formData.shift, id: editingLogId ?? '',
+            from: `${formData.startDate} 00:00:00`, to: `${formData.startDate} 23:59:59`,
+          }),
+          requestKey: null,
+        });
+        if (dup.items.length) {
+          notify.warning('Ca này đã có nhật ký',
+            `${formData.shift} ngày ${formData.startDate.split('-').reverse().join('/')} của ${formData.area} đã được lưu. Hãy sửa bản đã có thay vì tạo thêm.`);
+          return;
+        }
+      }
+      // Ca trống vẫn có thể là chủ ý (ca yên tĩnh) nên hỏi lại chứ không cấm.
+      const hasContent = [formData.notes, formData.equipment, formData.opinions].some(t => t?.trim())
+        || situationRows.some(r => r.content?.trim());
+      if (!hasContent) {
+        const ok = await confirm({
+          title: 'Ca chưa có nội dung',
+          message: 'Chưa ghi tình hình vận hành, thiết bị, lưu ý hay ý kiến nào. Vẫn lưu ca trống?',
+          confirmLabel: 'Lưu ca trống', cancelLabel: 'Ghi thêm', variant: 'warning',
+        });
+        if (!ok) return;
+      }
       // Save as "wall clock" time strings to avoid timezone shifts in filtering
       const startdate = `${formData.startDate} ${formData.startTime}:00`;
       const enddate = `${formData.endDate} ${formData.endTime}:00`;
@@ -318,6 +351,8 @@ export default function HandoverManager() {
       }
       closeModal();
       loadLogs();
+      notify.success(editingLogId ? 'Đã cập nhật ca trực' : 'Đã lưu ca trực',
+        `${formData.shift} · ${formData.startDate.split('-').reverse().join('/')} · ${formData.area}`);
     } catch (err) {
       console.error('Save log error:', err);
       notify.error('Lỗi', 'Lỗi khi lưu lịch trực. Vui lòng thử lại.');
@@ -549,6 +584,7 @@ export default function HandoverManager() {
   return (
     <div className="space-y-6 relative">
       {confirmDialog}
+      {discardDialog}
       {/* Header Card — bố cục giống trang Biên bản xác nhận chỉ số */}
       <div className="vl-card p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
@@ -603,7 +639,7 @@ export default function HandoverManager() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                onClick={closeModal}
+                onClick={() => void requestClose()}
                 className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
               />
               <motion.div 
@@ -622,12 +658,12 @@ export default function HandoverManager() {
                       <p className="text-soft text-xs mt-0.5">Vui lòng điền đầy đủ thông tin vận hành trong ca</p>
                     </div>
                   </div>
-                  <button onClick={closeModal} className="p-2 hover:bg-subtle rounded transition-colors">
+                  <button aria-label="Đóng" onClick={() => void requestClose()} className="p-2 hover:bg-subtle rounded transition-colors">
                     <X className="w-6 h-6 text-faint" />
                   </button>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-8 space-y-8">
+                <div className="flex-1 overflow-y-auto p-8 space-y-8" {...track}>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-faint uppercase ml-1">Khu vực</label>
@@ -862,7 +898,7 @@ export default function HandoverManager() {
 
                 <div className="p-8 border-t border-[var(--border)] flex justify-end gap-3 bg-subtle/50">
                   <button 
-                    onClick={closeModal} 
+                    onClick={() => void requestClose()} 
                     disabled={isSaving}
                     className="vl-btn vl-btn-secondary px-8 py-3 font-bold transition-all disabled:opacity-50"
                   >

@@ -102,9 +102,9 @@ export default function WorkTasks() {
 
   useEffect(() => { void reload(); }, [reload]);
 
-  /** Chạy một thao tác ghi rồi nạp lại; lỗi hiện ở thanh đỏ đầu màn. */
+  /** Chạy một thao tác ghi rồi nạp lại; lỗi hiện bằng thông báo nổi để thấy được cả khi đang mở hộp thoại. */
   const run = async (fn: () => Promise<unknown>) => {
-    try { await fn(); await reload(); return true; } catch (e) { setError(errMsg(e)); return false; }
+    try { await fn(); await reload(); return true; } catch (e) { toast.error('Không lưu được', errMsg(e)); return false; }
   };
 
   const visible = tasks.filter(t =>
@@ -124,14 +124,23 @@ export default function WorkTasks() {
     });
   };
 
+  /** Giao cho nhóm khác thì việc không nằm ở tab nhóm mình — chuyển sang "Tôi giao" để thấy ngay. */
+  const announceNew = (input: TaskInput) => {
+    toast.success(`Đã giao cho ${targetLabel(input)}`, input.title);
+    if (filter === 'group' && !isForMyTeam(input, me)) setFilter('created');
+  };
+
   const submit = async () => {
-    if (!form || !form.title.trim()) { setError('Nhập tiêu đề việc.'); return; }
-    if (form.description.length > DESCRIPTION_MAX) { setError('Mô tả quá dài, hãy rút gọn.'); return; }
+    if (!form || !form.title.trim()) { toast.warning('Chưa có tiêu đề', 'Nhập tiêu đề trước khi giao việc.'); return; }
+    if (form.description.length > DESCRIPTION_MAX) { toast.warning('Mô tả quá dài', 'Hãy rút gọn mô tả rồi lưu lại.'); return; }
     setSaving(true);
     const input = { ...form, title: form.title.trim(), checklist: form.checklist.filter(c => c.text.trim()) };
-    await run(() => (editingId ? updateTask(editingId, input) : createTask(input, me)));
+    const ok = await run(() => (editingId ? updateTask(editingId, input) : createTask(input, me)));
     setSaving(false);
+    if (!ok) return; // giữ nguyên form để không mất nội dung vừa nhập
     setForm(null);
+    if (editingId) toast.success('Đã lưu việc', input.title);
+    else announceNew(input);
   };
 
   const remove = async (t: WorkTask) => {
@@ -141,10 +150,13 @@ export default function WorkTasks() {
 
   const quickAdd = async () => {
     if (!quick.trim()) return;
+    const input = { ...emptyForm(me), title: quick.trim() };
     setSaving(true);
-    await run(() => createTask({ ...emptyForm(me), title: quick.trim() }, me));
+    const ok = await run(() => createTask(input, me));
     setSaving(false);
+    if (!ok) return;
     setQuick('');
+    announceNew(input);
   };
 
   /** Nhóm theo hạn kiểu To Do; trong nhóm: Gấp trước, rồi hạn gần trước. */
