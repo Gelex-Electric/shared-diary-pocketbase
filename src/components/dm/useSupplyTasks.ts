@@ -13,7 +13,7 @@ import { today } from '../../lib/format';
 import { useScopeAreas, type Scope } from '../../lib/scope';
 import type { UserGroup } from '../../lib/userGroup';
 
-export function useSupplyTasks(group: UserGroup) {
+export function useSupplyTasks(group: Exclude<UserGroup, 'van_thu'>) {
   // Vận Hành chỉ thấy việc ở KCN của mình; hai nhóm kia xem toàn bộ.
   const scope: Scope = group === 'van_hanh' ? 'doi' : 'vanphong';
   const { areas } = useScopeAreas(scope);

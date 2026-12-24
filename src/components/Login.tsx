@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { pb } from '../lib/pocketbase';
 import { toast } from '../lib/toast';
 import { motion, AnimatePresence } from 'motion/react';
-import { User, Lock, Eye, EyeOff, AlertCircle, Zap, Activity, Briefcase, Package, ArrowRight } from 'lucide-react';
+import { User, Lock, Eye, EyeOff, AlertCircle, Zap, Activity, Briefcase, Package, Stamp, ArrowRight } from 'lucide-react';
 import { Tabs, type TabItem } from './ui/Tabs';
 import ThemeToggle from './ui/ThemeToggle';
 import { GROUP_LABEL, GROUP_SHORT, userGroupOf, type UserGroup } from '../lib/userGroup';
@@ -25,12 +25,17 @@ const MODE_CONFIG: Record<LoginMode, { subtitle: string; footer: string }> = {
     subtitle: 'Khu vực dành cho nhóm vật tư — khai vật tư vào danh mục',
     footer: 'Chỉ dành cho tài khoản nhóm vật tư',
   },
+  van_thu: {
+    subtitle: 'Khu vực dành cho văn thư — cấp số văn bản GETC, GETCHY',
+    footer: 'Chỉ dành cho tài khoản nhóm văn thư',
+  },
 };
 
 const MODE_TABS: TabItem<LoginMode>[] = [
   { id: 'van_hanh',   label: GROUP_SHORT.van_hanh,   icon: Activity },
   { id: 'kinh_doanh', label: GROUP_SHORT.kinh_doanh, icon: Briefcase },
   { id: 'vat_tu',     label: GROUP_SHORT.vat_tu,     icon: Package },
+  { id: 'van_thu',    label: GROUP_SHORT.van_thu,    icon: Stamp },
 ];
 
 export default function Login() {
@@ -98,7 +103,7 @@ export default function Login() {
         initial={{ opacity: 0, y: 22 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
-        className="w-full max-w-[520px]"
+        className="w-full max-w-[620px]"
       >
         {/* Card */}
         <div
@@ -131,7 +136,7 @@ export default function Login() {
               <p className="mt-1 text-sm text-soft">{cfg.subtitle}</p>
             </div>
 
-            {/* Tabs: Vận Hành / Kinh Doanh / Vật Tư */}
+            {/* Tabs: Vận Hành / Kinh Doanh / Vật Tư / Văn Thư */}
             <Tabs
               tabs={MODE_TABS}
               value={mode}

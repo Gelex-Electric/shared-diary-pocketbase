@@ -15,7 +15,7 @@ import type { Point } from '../../lib/dm/types';
 import type { UserGroup } from '../../lib/userGroup';
 
 export default function SupplyTasks({ group, tasks, data, onNavigate, onChanged }: {
-  group: UserGroup;
+  group: Exclude<UserGroup, 'van_thu'>;
   tasks: Tasks | null;
   data: CatalogData | null;
   /** Mở màn xử lý (mã tab của dashboard đang chứa màn này). */

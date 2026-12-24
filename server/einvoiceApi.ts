@@ -26,7 +26,7 @@ const PB = () =>
   (process.env.PB_INTERNAL_URL || process.env.VITE_PB_URL || 'https://getc.up.railway.app/pb').replace(/\/$/, '');
 const ID_RE = /^[a-z0-9]{15}$/; // id bản ghi PocketBase
 
-type Group = 'van_hanh' | 'kinh_doanh' | 'vat_tu';
+type Group = 'van_hanh' | 'kinh_doanh' | 'vat_tu' | 'van_thu';
 interface Authed extends Request { pbToken?: string; group?: Group }
 
 async function pb(path: string, token: string, init: RequestInit = {}) {
@@ -48,7 +48,7 @@ async function requireAuth(req: Authed, res: Response, next: NextFunction) {
     // Cùng luật `src/lib/userGroup.ts`: `nhom` có giá trị thì theo nó, trống thì theo `area`.
     const nhom = String(r.body?.record?.nhom ?? '').trim();
     const area = String(r.body?.record?.area ?? '').trim();
-    const known: Group[] = ['van_hanh', 'kinh_doanh', 'vat_tu'];
+    const known: Group[] = ['van_hanh', 'kinh_doanh', 'vat_tu', 'van_thu'];
     req.group = (known as string[]).includes(nhom) ? nhom as Group : (area ? 'van_hanh' : 'kinh_doanh');
     req.pbToken = token;
     next();

@@ -4,6 +4,7 @@ import Login from './components/Login';
 import Dashboard from './components/Dashboard';
 import BusinessDashboard from './components/business/BusinessDashboard';
 import MaterialDashboard from './components/material/MaterialDashboard';
+import VanThuDashboard from './components/vanthu/VanThuDashboard';
 import { userGroupOf } from './lib/userGroup';
 import { Toaster } from './lib/toast';
 import { RefreshCw } from 'lucide-react';
@@ -47,6 +48,8 @@ export default function App() {
         <BusinessDashboard />
       ) : group === 'vat_tu' ? (
         <MaterialDashboard />
+      ) : group === 'van_thu' ? (
+        <VanThuDashboard />
       ) : (
         <Dashboard />
       )}
