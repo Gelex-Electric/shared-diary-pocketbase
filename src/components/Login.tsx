@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { pb } from '../lib/pocketbase';
 import { toast } from '../lib/toast';
 import { motion } from 'motion/react';
-import { User, Lock, Eye, EyeOff, AlertCircle, Zap, Activity, Briefcase, Package, Stamp, LoaderCircle, type LucideIcon } from 'lucide-react';
+import { User, Lock, Eye, EyeOff, AlertCircle, Activity, Briefcase, Package, Stamp, LoaderCircle, type LucideIcon } from 'lucide-react';
 import ThemeToggle from './ui/ThemeToggle';
 import { LoginArt } from './LoginArt';
+import logo from '../assets/logo-getc.svg';
 import { GROUP_SHORT, userGroupOf, type UserGroup } from '../lib/userGroup';
 
 const APP_NAME = 'Phần mềm hệ thống GETC';
@@ -34,20 +35,17 @@ const O_NHAP =
   'focus:border-accent focus:ring-2 focus:ring-[var(--focus-ring)]';
 const NHAN = 'mb-1.5 block text-sm font-semibold text-dim';
 
+/** Logo có chữ xám, đặt thẳng lên nền xanh đậm thì chìm ⇒ luôn nằm trên nền trắng, giữ nguyên màu gốc. */
 function ThuongHieu({ gon = false }: { gon?: boolean }) {
   return (
-    <div className="flex items-center gap-3.5">
-      <div className={`flex shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/10 ${gon ? 'h-10 w-10' : 'h-12 w-12'}`}>
-        <Zap className={gon ? 'h-5 w-5' : 'h-6 w-6'} />
+    <div className={`flex items-center ${gon ? 'gap-3' : 'gap-4'}`}>
+      <div className={`shrink-0 rounded-lg bg-white ${gon ? 'px-3 py-2' : 'px-4 py-3'}`}>
+        <img src={logo} alt="GELEX GETC" width={428} height={76} className={`w-auto ${gon ? 'h-5' : 'h-8'}`} />
       </div>
-      <div className="min-w-0">
-        <p className={`font-bold leading-tight ${gon ? 'text-base' : 'text-lg'}`}>GETC</p>
-        <p className="text-xs text-white/80">{CONG_TY}</p>
-      </div>
+      <p className={`min-w-0 font-semibold leading-snug ${gon ? 'text-xs' : 'text-sm'}`}>{CONG_TY}</p>
     </div>
   );
 }
-
 export default function Login() {
   const [mode, setMode] = useState<UserGroup>(nhomLanTruoc);
   const [username, setUsername] = useState('');
