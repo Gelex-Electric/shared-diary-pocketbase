@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { DatePicker } from '../ui/DateTimePickers';
+import { toast } from '../../lib/toast';
 import type { ThongTinVanBan } from '../../lib/vanThuRules';
 
 export const O_NHAP =
@@ -69,6 +70,7 @@ export function ThongTinFields({ value: v, onChange, canLyDo = '' }: {
   );
 }
 
-export async function saoChep(text: string): Promise<boolean> {
-  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+export async function chepSo(so: string) {
+  try { await navigator.clipboard.writeText(so); toast.success('Đã sao chép', so); }
+  catch { toast.warning('Trình duyệt không cho sao chép', so); }
 }

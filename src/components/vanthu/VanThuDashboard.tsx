@@ -160,7 +160,7 @@ export default function VanThuDashboard() {
         <div className="flex-1 px-4 py-6 md:px-6 md:py-8">
           <section>
             {/* Cấp số luôn giữ sẵn để sang xem sổ rồi quay lại không mất phần đang nhập. */}
-            <div className={topTab === 'cap-so' ? '' : 'hidden'}><ErrorBoundary><CapSoPage /></ErrorBoundary></div>
+            <div className={topTab === 'cap-so' ? '' : 'hidden'}><ErrorBoundary><CapSoPage active={topTab === 'cap-so'} /></ErrorBoundary></div>
             {topTab === 'so-van-ban' && <ErrorBoundary><SoVanBanPage /></ErrorBoundary>}
           </section>
         </div>

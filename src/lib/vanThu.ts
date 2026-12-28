@@ -5,7 +5,7 @@
 import { pb } from './pocketbase';
 import { today } from './format';
 import {
-  COT_SO, CONG_TY, LoiCanLyDo, LoiCapSo, capSo, dongSo, loiThongTin, loiThuTuNgay,
+  COT_SO, CONG_TY, LoiCanLyDo, LoiCapSo, capSo, daySoCua, dongSo, loiThongTin, loiThuTuNgay,
   type CongTy, type DaySo, type KhoVanBan, type ThongTinVanBan, type VanBanDi, type YeuCauCapSo,
 } from './vanThuRules';
 
@@ -30,6 +30,11 @@ export const capSoVanBan = (yc: YeuCauCapSo) => capSo(kho, yc, nguoiDung(), toda
 
 export const docSo = (cong_ty: CongTy, nam: number) => col().getFullList<VanBanDi>({
   filter: pb.filter('cong_ty = {:c} && nam = {:n}', { c: cong_ty, n: nam }), sort: '-ngay_vb,-created', requestKey: null,
+});
+
+/** Mọi số đã cấp của một loại văn bản, mới nhất trước (gồm các năm trước và số đã hủy). */
+export const docLoai = (cong_ty: CongTy, loai: string) => col().getFullList<VanBanDi>({
+  filter: pb.filter('cong_ty = {:c} && day_so = {:d}', { c: cong_ty, d: daySoCua(loai) }), sort: '-nam,-so', requestKey: null,
 });
 
 /** Sửa thông tin đi kèm. Công ty, năm, loại, số không sửa được (rule PocketBase cũng chặn). */
