@@ -59,7 +59,6 @@ export const tenLoai = (ma: string) => LOAI_VAN_BAN.find(l => l.ma === ma)?.ten 
 
 /** Cấp trình ký, đứng cuối ký hiệu — danh sách cố định (user chốt 28/12/2026). Thêm cấp mới thì thêm ở đây. */
 export const CAP_TRINH_KY = ['GĐ', 'HĐQT', 'ĐHĐCĐ', 'KT-KD', 'KH-TC-TH', 'CĐCS'];
-export const donViMacDinh = (ct: CongTy) => (ct === 'CĐGETC' ? 'CĐCS' : 'GĐ');
 
 /** Sổ trong app mở từ năm này; văn bản năm trước vẫn lấy số ở file cũ của Văn thư. */
 export const NAM_MO_SO = 2027;
@@ -185,6 +184,7 @@ export async function capSo(kho: KhoVanBan, yc: YeuCauCapSo, nguoiCap: string, h
   if (!CONG_TY[yc.cong_ty]) throw new LoiCapSo('Chưa chọn công ty.');
   if (!LOAI_VAN_BAN.some(l => l.ma === yc.loai)) throw new LoiCapSo('Chưa chọn loại văn bản.');
   const don_vi = chuanDonVi(yc.don_vi);
+  if (!don_vi) throw new LoiCapSo('Chưa chọn cấp trình ký.');
   const batDau = yc.so_bat_dau ?? 1;
   if (!Number.isInteger(batDau) || batDau < 1) throw new LoiCapSo('Số bắt đầu phải là số nguyên từ 1 trở lên.');
 

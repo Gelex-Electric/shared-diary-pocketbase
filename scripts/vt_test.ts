@@ -70,6 +70,7 @@ async function main() {
   eq((await capSo(khoGia().k, yc({ nguoi_ky: '' }), 'VT', HN)).so, 1, 'để trống người ký vẫn cấp được số');
   await loi(cap({ so_ban: 0 }), 'Số lượng bản', 'số bản = 0');
   await loi(cap({ loai: 'XX' }), 'loại văn bản', 'loại lạ');
+  await loi(cap({ don_vi: '' }), 'cấp trình ký', 'chưa chọn cấp trình ký');
   await loi(cap({ link: 'javascript:alert(1)' }), 'http', 'link không phải http');
 
   eq(await cap({ loai: 'BC', so_bat_dau: 38 }), '38/2027/GETC/BC-KT-KD', 'bắt đầu giữa năm');
