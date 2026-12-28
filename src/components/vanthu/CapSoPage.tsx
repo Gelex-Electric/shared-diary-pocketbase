@@ -58,9 +58,15 @@ export default function CapSoPage({ active = true }: { active?: boolean }) {
   }, [ds, nam]);
 
   const daChon = !!congTy && !!loai;
-  const duKien = !daChon || cuoi === undefined ? '' : soKyHieu({ so: soTiepTheo(cuoi, batDau || 1), nam, cong_ty: congTy, loai, don_vi: donVi || '…' });
+  const duKien = !daChon || cuoi === undefined ? '' : soKyHieu({ so: soTiepTheo(cuoi, batDau || 1), nam, cong_ty: congTy, loai, don_vi: donVi });
 
-  const loiNgay = loiThuTuNgay(tt.ngay_vb, moc);
+  const loiNgay = tt.ngay_vb ? loiThuTuNgay(tt.ngay_vb, moc) : '';
+  /** Ô bắt buộc còn trống — đủ hết mới hiện số tiếp theo (user chốt 28/12/2026). */
+  const thieu = [
+    !congTy && 'công ty', !loai && 'loại văn bản', !donVi && 'cấp trình ký', !tt.trich_yeu.trim() && 'trích yếu nội dung',
+    !tt.ngay_vb && 'ngày văn bản', loiNgay && !tt.ly_do_bu.trim() && 'lý do lấy số bù',
+  ].filter(Boolean).join(', ');
+  const chuaHien = thieu ? `Còn thiếu: ${thieu}.` : loiThongTin(tt, today());
   const nhamCongTy = congTy ? canhBaoCongTy(congTy, tt.trich_yeu) : '';
   const doiCongTy = (c: CongTy) => {
     if (c === 'CĐGETC') setDonVi('CĐCS');            // Công đoàn chỉ có một cấp
@@ -69,9 +75,7 @@ export default function CapSoPage({ active = true }: { active?: boolean }) {
   };
 
   const cap = async () => {
-    const sai = !congTy ? 'Chưa chọn công ty.' : !loai ? 'Chưa chọn loại văn bản.' : !donVi ? 'Chưa chọn cấp trình ký.' : loiThongTin(tt, today());
-    if (sai || !congTy) { toast.warning('Chưa cấp được số', sai); return; }
-    if (loiNgay && !tt.ly_do_bu.trim()) { toast.warning('Chưa cấp được số', 'Ngày văn bản lùi so với số trước. Ghi lý do lấy số bù rồi bấm lại.'); return; }
+    if (chuaHien || !congTy) { toast.warning('Chưa cấp được số', chuaHien); return; }
     const ok = await confirm({
       title: nhamCongTy ? `Có đúng văn bản của ${congTy} không?` : `Cấp số ${duKien}?`,
       message: `${nhamCongTy ? `${nhamCongTy} Số sắp cấp: ${duKien}. ` : ''}${loiNgay ? 'Đây là số bù. ' : ''}${tenLoai(loai)} của ${congTy}, ngày ${ngayVN(tt.ngay_vb)}. Số đã cấp không xóa được, cấp nhầm chỉ hủy kèm lý do.`,
@@ -113,7 +117,7 @@ export default function CapSoPage({ active = true }: { active?: boolean }) {
                 <Select value={donVi} onChange={setDonVi} options={CAP_TRINH_KY.map(d => ({ value: d, label: d }))} />
               </Field>
             </div>
-            <ThongTinFields value={tt} onChange={p => setTt(t => ({ ...t, ...p }))} canLyDo={loiNgay} />
+            <ThongTinFields value={loiNgay ? tt : { ...tt, ly_do_bu: '' }} onChange={p => setTt(t => ({ ...t, ...p }))} canLyDo={loiNgay} />
             {nhamCongTy && <div className="vl-alert vl-alert-light-warning text-sm">{nhamCongTy}</div>}
           </div>
         </Panel>
@@ -121,10 +125,10 @@ export default function CapSoPage({ active = true }: { active?: boolean }) {
         <Panel title="Số tiếp theo" sub={daChon ? `${tenLoai(loai)} · ${congTy} · năm ${nam}` : `Năm ${nam}`} icon={Stamp}>
           <div className="p-5 space-y-4">
             <div className="rounded-lg bg-accent-soft px-4 py-5 text-center">
-              {daChon
-                ? <p id="vt-so-tiep" className="text-2xl font-bold text-accent break-words">{loi ? '—' : duKien || 'Đang đọc sổ…'}</p>
-                : <p id="vt-so-tiep" className="text-sm text-soft">Chọn công ty và loại văn bản để xem số tiếp theo.</p>}
-              {cuoi && <p className="text-xs text-soft mt-2">Số trước: {cuoi.so_ky_hieu}, ngày {ngayVN(cuoi.ngay_vb)}{cuoi.trang_thai === 'huy' ? ' (đã hủy)' : ''}</p>}
+              {chuaHien
+                ? <p id="vt-so-tiep" className="text-sm text-soft">{thieu && <span className="block mb-1">Nhập đủ các ô bắt buộc để xem số.</span>}{chuaHien}</p>
+                : <p id="vt-so-tiep" className="text-2xl font-bold text-accent break-words">{loi ? '—' : duKien || 'Đang đọc sổ…'}</p>}
+              {!chuaHien && cuoi && <p className="text-xs text-soft mt-2">Số trước: {cuoi.so_ky_hieu}, ngày {ngayVN(cuoi.ngay_vb)}{cuoi.trang_thai === 'huy' ? ' (đã hủy)' : ''}</p>}
             </div>
             {loi && <div className="vl-alert vl-alert-light-danger text-sm">{loi}</div>}
             {daChon && cuoi === null && !loi && (
