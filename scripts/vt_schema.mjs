@@ -46,6 +46,7 @@ const DEF = {
     text('ghi_chu'),
     { name: 'trang_thai', type: 'select', required: true, maxSelect: 1, values: ['da_cap', 'huy'] },
     text('ly_do_huy'),
+    text('nguoi_huy', { max: 200 }),
     text('ly_do_bu'),
     text('nguoi_cap', { max: 200 }),
     text('ma_yc', { required: true, max: 60 }),

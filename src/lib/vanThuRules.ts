@@ -124,11 +124,13 @@ export interface VanBanDi extends ThongTinVanBan {
   don_vi: string;
   trang_thai: TrangThai;
   ly_do_huy: string;
+  nguoi_huy: string;
   nguoi_cap: string;
   ma_yc: string;
   created: string;
+  updated: string;
 }
-export type VanBanMoi = Omit<VanBanDi, 'id' | 'created'>;
+export type VanBanMoi = Omit<VanBanDi, 'id' | 'created' | 'updated'>;
 
 export class LoiCapSo extends Error {}
 /** Ngày không theo thứ tự số: chỉ đi tiếp được khi ghi lý do. */
@@ -137,10 +139,16 @@ export class LoiCanLyDo extends LoiCapSo {}
 const NGAY = /^\d{4}-\d{2}-\d{2}$/;
 export const ngayVN = (d?: string) => (d && NGAY.test(d) ? d.split('-').reverse().join('/') : '');
 /** Ngày bấm cấp số (giờ Việt Nam, YYYY-MM-DD) — PocketBase tự ghi, không sửa được qua app. */
-export function ngayCap(v: { created: string }): string {
-  const t = Date.parse((v.created || '').replace(' ', 'T'));
+export const ngayCap = (v: { created: string }) => ngayGhi(v.created);
+/** Số đã hủy thì khoá, không sửa được nữa ⇒ lần ghi cuối chính là lúc hủy. */
+export const ngayHuy = (v: { updated: string }) => ngayGhi(v.updated);
+function ngayGhi(luc: string): string {
+  const t = Date.parse((luc || '').replace(' ', 'T'));
   return Number.isNaN(t) ? '' : new Date(t + 7 * 3600e3).toISOString().slice(0, 10);
 }
+/** `"Nhầm loại (Lan hủy ngày 28/12/2026)"` */
+export const thongTinHuy = (v: { ly_do_huy: string; nguoi_huy: string; updated: string }) =>
+  `${v.ly_do_huy} (${v.nguoi_huy ? `${v.nguoi_huy} hủy` : 'hủy'} ngày ${ngayVN(ngayHuy(v))})`;
 
 /** Câu báo lỗi của phần thông tin, `''` = hợp lệ. */
 export function loiThongTin(v: ThongTinVanBan, homNay: string): string {
@@ -199,7 +207,7 @@ export async function capSo(kho: KhoVanBan, yc: YeuCauCapSo, nguoiCap: string, h
     const moi: VanBanMoi = {
       ...tt, ...day, so, don_vi, trich_yeu: yc.trich_yeu.trim(), nguoi_ky: yc.nguoi_ky.trim(), link: yc.link.trim(),
       so_ky_hieu: soKyHieu({ so, nam: day.nam, cong_ty: yc.cong_ty, loai: yc.loai, don_vi }),
-      trang_thai: 'da_cap', ly_do_huy: '', ly_do_bu, nguoi_cap: nguoiCap,
+      trang_thai: 'da_cap', ly_do_huy: '', nguoi_huy: '', ly_do_bu, nguoi_cap: nguoiCap,
     };
     try {
       return await kho.tao(moi);
@@ -221,5 +229,5 @@ export const COT_SO = [
 export const dongSo = (v: VanBanDi): (string | number)[] => [
   v.so_ky_hieu, ngayVN(v.ngay_vb), `${tenLoai(v.loai)}: ${v.trich_yeu}`, v.nguoi_ky, v.noi_nhan, v.nguoi_nhan_luu,
   v.so_ban, ngayVN(v.ngay_chuyen), v.ky_nhan,
-  [v.trang_thai === 'huy' ? `ĐÃ HỦY: ${v.ly_do_huy}` : '', v.ly_do_bu ? `SỐ BÙ, cấp ngày ${ngayVN(ngayCap(v))}: ${v.ly_do_bu}` : '', v.ghi_chu].filter(Boolean).join('. '),
+  [v.trang_thai === 'huy' ? `ĐÃ HỦY: ${thongTinHuy(v)}` : '', v.ly_do_bu ? `SỐ BÙ, cấp ngày ${ngayVN(ngayCap(v))}: ${v.ly_do_bu}` : '', v.ghi_chu].filter(Boolean).join('. '),
 ];

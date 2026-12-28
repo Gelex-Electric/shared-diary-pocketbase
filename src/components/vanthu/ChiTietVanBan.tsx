@@ -5,7 +5,7 @@ import { SideSheet } from '../ui/SideSheet';
 import { useDiscardGuard } from '../ui/useDiscardGuard';
 import { toast } from '../../lib/toast';
 import { huySo, loiVanThu, suaVanBan } from '../../lib/vanThu';
-import { CONG_TY, LoiCanLyDo, ngayCap, ngayVN, tenLoai, type ThongTinVanBan, type VanBanDi } from '../../lib/vanThuRules';
+import { CONG_TY, LoiCanLyDo, ngayCap, ngayVN, tenLoai, thongTinHuy, type ThongTinVanBan, type VanBanDi } from '../../lib/vanThuRules';
 import { Field, O_NHAP, ThongTinFields, chepSo } from './ThongTinFields';
 
 const thongTin = (v: VanBanDi): ThongTinVanBan => ({
@@ -50,7 +50,7 @@ export function ChiTietVanBan({ van, onClose, onDoi }: { van: VanBanDi | null; o
       >
         {van && tt && (
           <div className="p-5 space-y-4" {...track}>
-            {daHuy && <div className="vl-alert vl-alert-light-danger text-sm">Số đã hủy: {van.ly_do_huy}</div>}
+            {daHuy && <div className="vl-alert vl-alert-light-danger text-sm">Số đã hủy: {thongTinHuy(van)}</div>}
             {lyDo !== null ? (
               <Field label="Lý do hủy" required hint="Số vẫn nằm trong sổ, không cấp lại và không khôi phục được trong app.">
                 <textarea rows={3} autoFocus value={lyDo} onChange={e => setLyDo(e.target.value)} className={O_NHAP} />

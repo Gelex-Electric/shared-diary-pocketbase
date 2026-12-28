@@ -28,7 +28,7 @@ function khoGia() {
     async tao(v) {
       await nghi();
       if (db.some(x => (cung(x, v) && x.so === v.so) || x.ma_yc === v.ma_yc)) throw new Error('not unique');
-      const r = { ...v, id: `v${db.length}`, created: '' }; db.push(r);
+      const r = { ...v, id: `v${db.length}`, created: '', updated: '' }; db.push(r);
       if (rotMang > 0) { rotMang--; throw new Error('mất mạng'); }
       return r;
     },
@@ -113,7 +113,7 @@ async function main() {
   eq(loiThuTuNgay('2027-01-05', db[0], db[0]), '', 'cùng ngày với hai số kề thì được');
   eq(loiThuTuNgay('2027-01-06', null, db[0]) !== '', true, 'sửa ngày vượt số sau thì chặn');
   eq(dongSo(db[0]).length, COT_SO.length, 'dòng Excel đủ 10 cột');
-  eq(dongSo({ ...db[0], trang_thai: 'huy', ly_do_huy: 'nhầm', ghi_chu: 'x' }).at(-1), 'ĐÃ HỦY: nhầm. x', 'số hủy ghi trong cột ghi chú');
+  eq(dongSo({ ...db[0], trang_thai: 'huy', ly_do_huy: 'nhầm', nguoi_huy: 'Lan', updated: '2027-01-08 18:00:00.000Z', ghi_chu: 'x' }).at(-1), 'ĐÃ HỦY: nhầm (Lan hủy ngày 09/01/2027). x', 'số hủy ghi trong cột ghi chú');
 
   console.log(`${pass} đạt, ${fails.length} hỏng`); fails.forEach(f => console.log('✗', f));
   if (fails.length) process.exit(1);

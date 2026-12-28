@@ -1,6 +1,6 @@
 /** Bảng số văn bản đã cấp — `gon` là bản ở màn Cấp số (một loại, ít cột, có nút chép số). */
 import { Copy } from 'lucide-react';
-import { ngayCap, ngayVN, tenLoai, type VanBanDi } from '../../lib/vanThuRules';
+import { ngayCap, ngayVN, tenLoai, thongTinHuy, type VanBanDi } from '../../lib/vanThuRules';
 import { chepSo } from './ThongTinFields';
 
 export function BangVanBan({ rows, onMo, gon = false, moiCap }: {
@@ -30,7 +30,7 @@ export function BangVanBan({ rows, onMo, gon = false, moiCap }: {
               </td>
               <td>{!gon && <span className="text-soft">{tenLoai(v.loai)}: </span>}{v.trich_yeu}</td>
               {!gon && <><td>{v.nguoi_ky || '—'}</td><td>{v.noi_nhan || '—'}</td><td className="text-right">{v.so_ban}</td></>}
-              <td>{v.trang_thai === 'huy' ? <span className="vl-badge vl-badge-danger">Đã hủy</span>
+              <td>{v.trang_thai === 'huy' ? <span className="vl-badge vl-badge-danger" title={thongTinHuy(v)}>Đã hủy</span>
                 : v.ly_do_bu ? <span className="vl-badge vl-badge-warning" title={v.ly_do_bu}>Số bù</span>
                   : <span className="vl-badge vl-badge-success">Đã cấp</span>}</td>
               {gon && (

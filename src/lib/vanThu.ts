@@ -55,7 +55,7 @@ export async function suaVanBan(v: VanBanDi, tt: ThongTinVanBan) {
 /** Hủy số: giữ trong sổ kèm lý do, không cấp lại. */
 export function huySo(v: VanBanDi, lyDo: string) {
   if (!lyDo.trim()) throw new LoiCapSo('Chưa nhập lý do hủy.');
-  return col().update<VanBanDi>(v.id, { trang_thai: 'huy', ly_do_huy: lyDo.trim() }, { requestKey: null });
+  return col().update<VanBanDi>(v.id, { trang_thai: 'huy', ly_do_huy: lyDo.trim(), nguoi_huy: nguoiDung() }, { requestKey: null });
 }
 
 export async function xuatSo(cong_ty: CongTy, nam: number, rows: VanBanDi[]) {
