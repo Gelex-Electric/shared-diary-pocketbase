@@ -1,6 +1,6 @@
 /** Bộ thử luật cấp số văn bản — chạy: npx tsx scripts/vt_test.ts (trong bộ nhớ, không đụng dữ liệu thật). */
 import {
-  COT_SO, LoiCapSo, capSo, chuanDonVi, dongSo, loiThuTuNgay, soKyHieu,
+  COT_SO, LoiCanLyDo, LoiCapSo, canhBaoCongTy, capSo, chuanDonVi, dongSo, loiThuTuNgay, soKyHieu,
   type DaySo, type KhoVanBan, type VanBanDi, type YeuCauCapSo,
 } from '../src/lib/vanThuRules';
 
@@ -21,7 +21,7 @@ function khoGia() {
     async cuoi(d) { await nghi(); return db.filter(v => cung(v, d)).sort((a, b) => b.so - a.so)[0] ?? null; },
     async lienKe(d, so, h) {
       await nghi();
-      const r = db.filter(v => cung(v, d) && v.trang_thai === 'da_cap' && (h === 'truoc' ? v.so < so : v.so > so)).sort((a, b) => a.so - b.so);
+      const r = db.filter(v => cung(v, d) && v.trang_thai === 'da_cap' && !v.ly_do_bu && (h === 'truoc' ? v.so < so : v.so > so)).sort((a, b) => a.so - b.so);
       return (h === 'truoc' ? r.at(-1) : r[0]) ?? null;
     },
     async theoYeuCau(m) { return db.find(v => v.ma_yc === m) ?? null; },
@@ -38,7 +38,7 @@ function khoGia() {
 let n = 0;
 const yc = (o: Partial<YeuCauCapSo> = {}): YeuCauCapSo => ({
   cong_ty: 'GETC', loai: 'TTr', don_vi: 'KT-KD', ngay_vb: '2027-01-05', trich_yeu: 'Thử', nguoi_ky: 'A', noi_nhan: '', nguoi_nhan_luu: '',
-  so_ban: 1, ngay_chuyen: '', ky_nhan: '', link: '', ghi_chu: '', ma_yc: `yc${++n}`, ...o,
+  so_ban: 1, ngay_chuyen: '', ky_nhan: '', link: '', ghi_chu: '', ly_do_bu: '', ma_yc: `yc${++n}`, ...o,
 });
 const HN = '2028-12-31';
 
@@ -74,6 +74,28 @@ async function main() {
 
   eq(await cap({ loai: 'BC', so_bat_dau: 38 }), '38/2027/GETC/BC-KT-KD', 'bắt đầu giữa năm');
   eq(await cap({ loai: 'BC', so_bat_dau: 5 }), '39/2027/GETC/BC-KT-KD', 'đã có số thì bỏ qua số bắt đầu');
+
+  const b = khoGia();
+  const bu = (o: Partial<YeuCauCapSo>) => capSo(b.k, yc({ loai: 'QĐ', ...o }), 'VT', HN);
+  await bu({ ngay_vb: '2027-03-10' });
+  await loi(bu({ ngay_vb: '2027-01-15' }), '10/03/2027', 'lùi ngày mà không ghi lý do thì chặn');
+  try { await bu({ ngay_vb: '2027-01-15', ly_do_bu: '  ' }); fails.push('lý do toàn dấu cách vẫn lọt'); } catch (e) { eq(e instanceof LoiCanLyDo, true, 'báo đúng loại lỗi cần lý do'); }
+  const sb = await bu({ ngay_vb: '2027-01-15', ly_do_bu: ' gửi muộn ' });
+  eq([sb.so, sb.ngay_vb, sb.ly_do_bu], [2, '2027-01-15', 'gửi muộn'], 'số bù: vẫn lấy số kế tiếp, giữ lý do');
+  await loi(bu({ ngay_vb: '2027-02-01' }), '10/03/2027', 'số bù không làm lùi mốc ngày của dãy');
+  eq((await bu({ ngay_vb: '2027-03-11', ly_do_bu: 'thừa' })).ly_do_bu, '', 'ngày đúng thứ tự thì không thành số bù');
+  eq(dongSo({ ...sb, created: '2027-03-12 18:30:00.000Z' }).at(-1), 'SỐ BÙ, cấp ngày 13/03/2027: gửi muộn', 'Excel ghi số bù kèm ngày cấp thật theo giờ Việt Nam');
+
+  eq(await cap({ cong_ty: 'CĐGETC', loai: 'NQ', don_vi: 'cđcs' }), '01/2027/CĐGETC/NQ-CĐCS', 'Công đoàn có dãy riêng');
+  eq(await cap({ loai: 'BBKP', don_vi: 'HĐQT' }), '01/2027/GETC/BBKP-HĐQT', 'biên bản kiểm phiếu');
+  eq(await cap({ loai: 'CV', don_vi: 'GĐ' }), '01/2027/GETC/CV-GĐ', 'công văn dùng CV');
+  await loi(cap({ loai: 'VB' }), 'loại văn bản', 'không còn loại VB');
+
+  const nham = (c: YeuCauCapSo['cong_ty'], t: string) => canhBaoCongTy(c, t) !== '';
+  eq([nham('GETC', 'Thông báo cắt điện KCN Yên Mỹ'), nham('GETCHY', 'Thông báo cắt điện KCN Tiền Hải'), nham('GETC', 'cài đặt công tơ KCNYM'), nham('GETCHY', 'Sự cố KCNTTI'), nham('GETCHY', 'cắt điện KCN03')],
+    [true, true, true, true, true], 'nhắc KCN của công ty kia thì hỏi lại');
+  eq([nham('GETC', 'Thông báo KCN số 3'), nham('GETCHY', 'KCN Yên Mỹ'), nham('GETC', 'KCN Yên Mỹ và KCN Tiền Hải'), nham('CĐGETC', 'KCN Yên Mỹ'), nham('GETCHY', 'Cấp điện TITAN'), nham('GETC', 'KCN Số 01')],
+    [false, false, false, false, false, false], 'không có gì lạ thì im');
 
   const s = khoGia();
   const kq = await Promise.all(Array.from({ length: 6 }, () => capSo(s.k, yc(), 'VT', HN)));

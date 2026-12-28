@@ -1,5 +1,6 @@
 /** Các ô thông tin đi kèm số văn bản — dùng chung cho màn Cấp số và khung sửa trong Sổ văn bản đi. */
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { DatePicker } from '../ui/DateTimePickers';
 import type { ThongTinVanBan } from '../../lib/vanThuRules';
 
@@ -21,7 +22,15 @@ export function Field({ label, hint, required, className = '', children }: {
   );
 }
 
-export function ThongTinFields({ value: v, onChange }: { value: ThongTinVanBan; onChange: (p: Partial<ThongTinVanBan>) => void }) {
+/** Các ô sổ cũ không dùng — thu gọn, chỉ tự mở khi văn bản đã có dữ liệu ở đó. */
+const coThem = (v: ThongTinVanBan) => !!(v.noi_nhan || v.nguoi_nhan_luu || v.ngay_chuyen || v.ky_nhan || v.link || v.ghi_chu || v.so_ban !== 1);
+
+export function ThongTinFields({ value: v, onChange, canLyDo = '' }: {
+  value: ThongTinVanBan; onChange: (p: Partial<ThongTinVanBan>) => void;
+  /** Khác rỗng = ngày không theo thứ tự số ⇒ hiện câu này và ô ghi lý do. */
+  canLyDo?: string;
+}) {
+  const [mo, setMo] = useState(() => coThem(v));
   const chu = (k: 'nguoi_ky' | 'noi_nhan' | 'nguoi_nhan_luu' | 'ky_nhan' | 'link' | 'ghi_chu', placeholder: string) => (
     <input type="text" value={v[k]} onChange={e => onChange({ [k]: e.target.value })} placeholder={placeholder} className={O_NHAP} />
   );
@@ -33,15 +42,29 @@ export function ThongTinFields({ value: v, onChange }: { value: ThongTinVanBan; 
       </Field>
       <Field label="Ngày văn bản" required><DatePicker value={v.ngay_vb} onChange={d => onChange({ ngay_vb: d })} usePortal /></Field>
       <Field label="Người ký" required>{chu('nguoi_ky', 'Họ tên người ký')}</Field>
-      <Field label="Nơi nhận">{chu('noi_nhan', 'Như trên; Lưu VT')}</Field>
-      <Field label="Đơn vị, người nhận bản lưu">{chu('nguoi_nhan_luu', 'Văn thư')}</Field>
-      <Field label="Số lượng bản" required>
-        <input type="number" min={1} value={v.so_ban || ''} onChange={e => onChange({ so_ban: Number(e.target.value) })} className={O_NHAP} />
-      </Field>
-      <Field label="Ngày chuyển"><DatePicker value={v.ngay_chuyen} onChange={d => onChange({ ngay_chuyen: d })} usePortal /></Field>
-      <Field label="Ký nhận">{chu('ky_nhan', 'Người nhận văn bản')}</Field>
-      <Field label="Link bản scan" hint="Dán đường dẫn SharePoint, app không lưu file.">{chu('link', 'https://…')}</Field>
-      <Field label="Ghi chú" className="sm:col-span-2">{chu('ghi_chu', '')}</Field>
+      {(canLyDo || v.ly_do_bu) && (
+        <div className="sm:col-span-2 space-y-3">
+          {canLyDo && <div className="vl-alert vl-alert-light-warning text-sm">{canLyDo} Văn bản ký trước mà nay mới lấy số thì ghi lý do bên dưới.</div>}
+          <Field label="Lý do lấy số bù" required hint="Sổ và Excel sẽ ghi rõ đây là số bù, kèm ngày cấp thật.">
+            <input type="text" value={v.ly_do_bu} onChange={e => onChange({ ly_do_bu: e.target.value })} placeholder="Ví dụ: ký ngày 15/01, phòng gửi lấy số muộn" className={O_NHAP} />
+          </Field>
+        </div>
+      )}
+      <button type="button" aria-expanded={mo} onClick={() => setMo(m => !m)}
+        className="sm:col-span-2 justify-self-start inline-flex items-center gap-1.5 text-left text-sm font-semibold text-accent hover:underline">
+        <ChevronDown className={`w-4 h-4 transition-transform ${mo ? 'rotate-180' : ''}`} /> Thông tin thêm (nơi nhận, số bản, link scan…)
+      </button>
+      {mo && <>
+        <Field label="Nơi nhận">{chu('noi_nhan', 'Như trên; Lưu VT')}</Field>
+        <Field label="Đơn vị, người nhận bản lưu">{chu('nguoi_nhan_luu', 'Văn thư')}</Field>
+        <Field label="Số lượng bản" required>
+          <input type="number" min={1} value={v.so_ban || ''} onChange={e => onChange({ so_ban: Number(e.target.value) })} className={O_NHAP} />
+        </Field>
+        <Field label="Ngày chuyển"><DatePicker value={v.ngay_chuyen} onChange={d => onChange({ ngay_chuyen: d })} usePortal /></Field>
+        <Field label="Ký nhận">{chu('ky_nhan', 'Người nhận văn bản')}</Field>
+        <Field label="Link bản scan" hint="Dán đường dẫn SharePoint, app không lưu file.">{chu('link', 'https://…')}</Field>
+        <Field label="Ghi chú" className="sm:col-span-2">{chu('ghi_chu', '')}</Field>
+      </>}
     </div>
   );
 }

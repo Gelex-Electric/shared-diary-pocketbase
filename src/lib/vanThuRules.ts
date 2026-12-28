@@ -1,5 +1,5 @@
 /**
- * Luật cấp số văn bản đi (GETC, GETCHY) — module thuần, không đụng PocketBase.
+ * Luật cấp số văn bản đi (GETC, GETCHY, Công đoàn GETC) — module thuần, không đụng PocketBase.
  * Plan `plans/2026-12-22-van-thu-cap-so-van-ban.md`; thử: `npx tsx scripts/vt_test.ts`.
  *
  * Căn cứ tham khảo: Nghị định 30/2020/NĐ-CP — Điều 15 (đếm từ 01 ngày 01/01 đến hết 31/12, theo thứ tự
@@ -7,16 +7,21 @@
  * số 0; "/" giữa số và ký hiệu, "-" giữa các nhóm chữ), Phụ lục III (chữ viết tắt), Phụ lục IV (sổ 10 cột).
  */
 import { pad2 } from './format';
+import { normalizeSearch } from './dm/search';
 
-export type CongTy = 'GETC' | 'GETCHY';
+export type CongTy = 'GETC' | 'GETCHY' | 'CĐGETC';
 export type TrangThai = 'da_cap' | 'huy';
 
 export const CONG_TY: Record<CongTy, string> = {
   GETC: 'Công ty Cổ phần Mua bán điện GELEX',
   GETCHY: 'Công ty Cổ phần Mua bán điện GELEX Hưng Yên',
+  'CĐGETC': 'Công đoàn cơ sở Công ty Cổ phần Mua bán điện GELEX',
 };
 
-/** Phụ lục III Nghị định 30 + Công văn (nghị định không cho chữ viết tắt; công ty đang dùng "CV"). */
+/**
+ * Phụ lục III Nghị định 30 + ba loại công ty tự đặt: CV, BBKP, BQ (thấy trong sổ 2026).
+ * Sổ 2026 ghi công văn là "VB"; từ 2027 gộp hết về "CV" (user chốt 28/12/2026).
+ */
 export const LOAI_VAN_BAN: { ma: string; ten: string }[] = [
   { ma: 'CV', ten: 'Công văn' },
   { ma: 'TTr', ten: 'Tờ trình' },
@@ -24,6 +29,8 @@ export const LOAI_VAN_BAN: { ma: string; ten: string }[] = [
   { ma: 'QĐ', ten: 'Quyết định' },
   { ma: 'BC', ten: 'Báo cáo' },
   { ma: 'BB', ten: 'Biên bản' },
+  { ma: 'BBKP', ten: 'Biên bản kiểm phiếu' },
+  { ma: 'BQ', ten: 'Phiếu xin ý kiến' },
   { ma: 'KH', ten: 'Kế hoạch' },
   { ma: 'NQ', ten: 'Nghị quyết' },
   { ma: 'GUQ', ten: 'Giấy ủy quyền' },
@@ -49,8 +56,28 @@ export const LOAI_VAN_BAN: { ma: string; ten: string }[] = [
 ];
 export const tenLoai = (ma: string) => LOAI_VAN_BAN.find(l => l.ma === ma)?.ten ?? ma;
 
-/** Đơn vị soạn / chức danh ký thấy trong văn bản đang dùng — chỉ là gợi ý, gõ khác được. */
-export const DON_VI_GOI_Y = ['KT-KD', 'GĐ', 'HĐQT'];
+/** Đơn vị soạn / chức danh ký thấy trong sổ 2026, dùng nhiều đứng trước — chỉ là gợi ý, gõ khác được. */
+export const DON_VI_GOI_Y = ['GĐ', 'KT-KD', 'HĐQT', 'KH-TC-TH', 'ĐHĐCĐ', 'CĐCS'];
+export const donViMacDinh = (ct: CongTy) => (ct === 'CĐGETC' ? 'CĐCS' : 'GĐ');
+
+/** Sổ trong app mở từ năm này; văn bản năm trước vẫn lấy số ở file cũ của Văn thư. */
+export const NAM_MO_SO = 2027;
+
+/** KCN thuộc công ty nào — chữ viết tắt lấy từ cách Văn thư ghi trong sổ 2026. */
+const KCN: { cong_ty: CongTy; ten: string; mau: RegExp }[] = [
+  { cong_ty: 'GETCHY', ten: 'KCN Yên Mỹ', mau: /\byen my\b|\bkcn\s*ym\b|\bym\s?\d\b/ },
+  { cong_ty: 'GETC', ten: 'KCN Tiền Hải', mau: /\btien hai\b|\bkcn\s*th\b/ },
+  { cong_ty: 'GETC', ten: 'KCN Thuận Thành I', mau: /\bthuan thanh\b|\b(kcn\s*)?tti\b/ },
+  { cong_ty: 'GETC', ten: 'KCN Phong Điền', mau: /\bphong dien\b|\bkcn\s*pd\b/ },
+  { cong_ty: 'GETC', ten: 'KCN số 3', mau: /\bkcn\s*(so\s*)?0?3\b/ },
+];
+/** Nội dung chỉ nhắc KCN của công ty kia ⇒ câu hỏi lại; `''` = không có gì lạ. Chỉ nhắc, không chặn. */
+export function canhBaoCongTy(ct: CongTy, trichYeu: string): string {
+  if (ct === 'CĐGETC') return '';
+  const chu = normalizeSearch(trichYeu), nhac = KCN.filter(k => k.mau.test(chu));
+  if (!nhac.length || nhac.some(k => k.cong_ty === ct)) return '';
+  return `Nội dung nhắc ${nhac.map(k => k.ten).join(', ')} thuộc ${nhac[0].cong_ty}, nhưng đang chọn ${ct}.`;
+}
 
 /** Mỗi loại văn bản một dãy số riêng. Muốn mọi loại đếm chung: trả về 'CHUNG' (đổi TRƯỚC khi cấp số đầu tiên của năm). */
 export const daySoCua = (loai: string) => loai;
@@ -74,6 +101,8 @@ export interface ThongTinVanBan {
   ky_nhan: string;
   link: string;
   ghi_chu: string;
+  /** Khác rỗng = số bù: ngày văn bản lùi so với số đã cấp trước đó, Văn thư ghi vì sao. */
+  ly_do_bu: string;
 }
 export interface YeuCauCapSo extends ThongTinVanBan {
   cong_ty: CongTy;
@@ -102,9 +131,16 @@ export interface VanBanDi extends ThongTinVanBan {
 export type VanBanMoi = Omit<VanBanDi, 'id' | 'created'>;
 
 export class LoiCapSo extends Error {}
+/** Ngày không theo thứ tự số: chỉ đi tiếp được khi ghi lý do. */
+export class LoiCanLyDo extends LoiCapSo {}
 
 const NGAY = /^\d{4}-\d{2}-\d{2}$/;
 export const ngayVN = (d?: string) => (d && NGAY.test(d) ? d.split('-').reverse().join('/') : '');
+/** Ngày bấm cấp số (giờ Việt Nam, YYYY-MM-DD) — PocketBase tự ghi, không sửa được qua app. */
+export function ngayCap(v: { created: string }): string {
+  const t = Date.parse((v.created || '').replace(' ', 'T'));
+  return Number.isNaN(t) ? '' : new Date(t + 7 * 3600e3).toISOString().slice(0, 10);
+}
 
 /** Câu báo lỗi của phần thông tin, `''` = hợp lệ. */
 export function loiThongTin(v: ThongTinVanBan, homNay: string): string {
@@ -118,7 +154,7 @@ export function loiThongTin(v: ThongTinVanBan, homNay: string): string {
   return '';
 }
 
-/** Số nhỏ đi trước, số lớn đi sau: ngày phải nằm giữa hai số liền kề còn hiệu lực. */
+/** Số nhỏ đi trước, số lớn đi sau: ngày phải nằm giữa hai số liền kề còn hiệu lực (không tính số bù). */
 export function loiThuTuNgay(ngay: string, truoc?: VanBanDi | null, sau?: VanBanDi | null): string {
   if (truoc && ngay < truoc.ngay_vb) return `Số ${truoc.so_ky_hieu} đã cấp cho văn bản ngày ${ngayVN(truoc.ngay_vb)}. Số sau phải có ngày từ hôm đó trở đi.`;
   if (sau && ngay > sau.ngay_vb) return `Số ${sau.so_ky_hieu} đã cấp cho văn bản ngày ${ngayVN(sau.ngay_vb)}. Số trước không được có ngày sau hôm đó.`;
@@ -130,7 +166,7 @@ export interface DaySo { cong_ty: CongTy; nam: number; day_so: string }
 export interface KhoVanBan {
   /** Số lớn nhất của dãy, kể cả số đã hủy. */
   cuoi(d: DaySo): Promise<VanBanDi | null>;
-  /** Số còn hiệu lực liền trước / liền sau `so`. */
+  /** Số còn hiệu lực liền trước / liền sau `so`, BỎ QUA số bù (ngày của số bù vốn không theo thứ tự). */
   lienKe(d: DaySo, so: number, huong: 'truoc' | 'sau'): Promise<VanBanDi | null>;
   theoYeuCau(ma_yc: string): Promise<VanBanDi | null>;
   /** Phải từ chối khi trùng (công ty, năm, dãy, số) hoặc trùng `ma_yc`. */
@@ -157,12 +193,13 @@ export async function capSo(kho: KhoVanBan, yc: YeuCauCapSo, nguoiCap: string, h
     const cuoi = await kho.cuoi(day);
     const so = soTiepTheo(cuoi, batDau);
     const loiNgay = loiThuTuNgay(yc.ngay_vb, await kho.lienKe(day, so, 'truoc'));
-    if (loiNgay) throw new LoiCapSo(loiNgay);
+    const ly_do_bu = loiNgay ? yc.ly_do_bu.trim() : '';
+    if (loiNgay && !ly_do_bu) throw new LoiCanLyDo(loiNgay);
     const { so_bat_dau: _bo, ...tt } = yc;
     const moi: VanBanMoi = {
       ...tt, ...day, so, don_vi, trich_yeu: yc.trich_yeu.trim(), nguoi_ky: yc.nguoi_ky.trim(), link: yc.link.trim(),
       so_ky_hieu: soKyHieu({ so, nam: day.nam, cong_ty: yc.cong_ty, loai: yc.loai, don_vi }),
-      trang_thai: 'da_cap', ly_do_huy: '', nguoi_cap: nguoiCap,
+      trang_thai: 'da_cap', ly_do_huy: '', ly_do_bu, nguoi_cap: nguoiCap,
     };
     try {
       return await kho.tao(moi);
@@ -184,5 +221,5 @@ export const COT_SO = [
 export const dongSo = (v: VanBanDi): (string | number)[] => [
   v.so_ky_hieu, ngayVN(v.ngay_vb), `${tenLoai(v.loai)}: ${v.trich_yeu}`, v.nguoi_ky, v.noi_nhan, v.nguoi_nhan_luu,
   v.so_ban, ngayVN(v.ngay_chuyen), v.ky_nhan,
-  [v.trang_thai === 'huy' ? `ĐÃ HỦY: ${v.ly_do_huy}` : '', v.ghi_chu].filter(Boolean).join('. '),
+  [v.trang_thai === 'huy' ? `ĐÃ HỦY: ${v.ly_do_huy}` : '', v.ly_do_bu ? `SỐ BÙ, cấp ngày ${ngayVN(ngayCap(v))}: ${v.ly_do_bu}` : '', v.ghi_chu].filter(Boolean).join('. '),
 ];

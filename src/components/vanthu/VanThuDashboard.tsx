@@ -129,7 +129,7 @@ export default function VanThuDashboard() {
               {NAV.find(n => n.id === topTab)?.label}
             </h2>
             <p className="text-[11px] font-semibold text-faint uppercase tracking-wider leading-tight hidden sm:block">
-              Văn thư GETC, GETCHY
+              Văn thư GETC, GETCHY, Công đoàn GETC
             </p>
           </div>
 

@@ -7,23 +7,25 @@ import { toast } from '../../lib/toast';
 import { today } from '../../lib/format';
 import { capSoVanBan, kho, loiVanThu } from '../../lib/vanThu';
 import {
-  CONG_TY, DON_VI_GOI_Y, LOAI_VAN_BAN, chuanDonVi, daySoCua, loiThongTin, ngayVN, soKyHieu, soTiepTheo, tenLoai,
-  type CongTy, type ThongTinVanBan, type VanBanDi,
+  CONG_TY, DON_VI_GOI_Y, LOAI_VAN_BAN, NAM_MO_SO, canhBaoCongTy, chuanDonVi, daySoCua, donViMacDinh, loiThongTin, loiThuTuNgay, ngayVN, soKyHieu, soTiepTheo, tenLoai,
+  LoiCanLyDo, type CongTy, type ThongTinVanBan, type VanBanDi,
 } from '../../lib/vanThuRules';
 import { Field, O_NHAP, ThongTinFields, saoChep } from './ThongTinFields';
 
 const TRONG = (): ThongTinVanBan => ({
-  ngay_vb: today(), trich_yeu: '', nguoi_ky: '', noi_nhan: '', nguoi_nhan_luu: '', so_ban: 1, ngay_chuyen: '', ky_nhan: '', link: '', ghi_chu: '',
+  ngay_vb: today(), trich_yeu: '', nguoi_ky: '', noi_nhan: '', nguoi_nhan_luu: '', so_ban: 1, ngay_chuyen: '', ky_nhan: '', link: '', ghi_chu: '', ly_do_bu: '',
 });
 const maMoi = () => crypto.randomUUID();
 
 export default function CapSoPage() {
   const [congTy, setCongTy] = useState<CongTy>('GETC');
   const [loai, setLoai] = useState('TTr');
-  const [donVi, setDonVi] = useState('KT-KD');
+  const [donVi, setDonVi] = useState(donViMacDinh('GETC'));
   const [tt, setTt] = useState<ThongTinVanBan>(TRONG);
   /** `undefined` = đang đọc, `null` = dãy chưa có số nào. */
   const [cuoi, setCuoi] = useState<VanBanDi | null | undefined>(undefined);
+  /** Số còn hiệu lực gần nhất (không tính số bù) — mốc để biết ngày có bị lùi không. */
+  const [moc, setMoc] = useState<VanBanDi | null>(null);
   const [batDau, setBatDau] = useState(1);
   const [loi, setLoi] = useState('');
   const [dangCap, setDangCap] = useState(false);
@@ -35,23 +37,33 @@ export default function CapSoPage() {
   const nam = Number(tt.ngay_vb.slice(0, 4)) || new Date().getFullYear();
   const docCuoi = useCallback(async () => {
     const l = ++luot.current;
-    setCuoi(undefined); setLoi('');
+    setCuoi(undefined); setMoc(null); setLoi('');
     try {
-      const c = await kho.cuoi({ cong_ty: congTy, nam, day_so: daySoCua(loai) });
-      if (l === luot.current) setCuoi(c);
+      const day = { cong_ty: congTy, nam, day_so: daySoCua(loai) };
+      const c = await kho.cuoi(day);
+      const m = c && (c.trang_thai === 'huy' || c.ly_do_bu) ? await kho.lienKe(day, c.so, 'truoc') : c;
+      if (l === luot.current) { setCuoi(c); setMoc(m); }
     } catch (e) { if (l === luot.current) setLoi(loiVanThu(e)); }
   }, [congTy, nam, loai]);
   useEffect(() => { setBatDau(1); void docCuoi(); }, [docCuoi]);
 
   const duKien = cuoi === undefined ? '' : soKyHieu({ so: soTiepTheo(cuoi, batDau || 1), nam, cong_ty: congTy, loai, don_vi: chuanDonVi(donVi) });
 
+  const loiNgay = loiThuTuNgay(tt.ngay_vb, moc);
+  const nhamCongTy = canhBaoCongTy(congTy, tt.trich_yeu);
+  const doiCongTy = (c: CongTy) => {
+    if (donVi === donViMacDinh(congTy)) setDonVi(donViMacDinh(c));
+    setCongTy(c);
+  };
+
   const cap = async () => {
     const sai = loiThongTin(tt, today());
     if (sai) { toast.warning('Chưa cấp được số', sai); return; }
+    if (loiNgay && !tt.ly_do_bu.trim()) { toast.warning('Chưa cấp được số', 'Ngày văn bản lùi so với số trước. Ghi lý do lấy số bù rồi bấm lại.'); return; }
     const ok = await confirm({
-      title: `Cấp số ${duKien}?`,
-      message: `${tenLoai(loai)} của ${congTy}, ngày ${ngayVN(tt.ngay_vb)}. Số đã cấp không xóa được, cấp nhầm chỉ hủy kèm lý do.`,
-      confirmLabel: 'Cấp số', cancelLabel: 'Quay lại', variant: 'info',
+      title: nhamCongTy ? `Có đúng văn bản của ${congTy} không?` : `Cấp số ${duKien}?`,
+      message: `${nhamCongTy ? `${nhamCongTy} Số sắp cấp: ${duKien}. ` : ''}${loiNgay ? 'Đây là số bù. ' : ''}${tenLoai(loai)} của ${congTy}, ngày ${ngayVN(tt.ngay_vb)}. Số đã cấp không xóa được, cấp nhầm chỉ hủy kèm lý do.`,
+      confirmLabel: nhamCongTy ? `Đúng, cấp cho ${congTy}` : 'Cấp số', cancelLabel: 'Quay lại', variant: nhamCongTy ? 'warning' : 'info',
     });
     if (!ok) return;
     setDangCap(true);
@@ -59,11 +71,14 @@ export default function CapSoPage() {
       const v = await capSoVanBan({ ...tt, cong_ty: congTy, loai, don_vi: donVi, ma_yc: maYc.current, so_bat_dau: batDau });
       maYc.current = maMoi();
       setVuaCap(r => [v, ...r]);
-      setTt(t => ({ ...TRONG(), ngay_vb: t.ngay_vb, nguoi_ky: t.nguoi_ky, noi_nhan: t.noi_nhan, nguoi_nhan_luu: t.nguoi_nhan_luu }));
+      setTt(t => ({ ...TRONG(), ngay_vb: v.ly_do_bu ? today() : t.ngay_vb, nguoi_ky: t.nguoi_ky, noi_nhan: t.noi_nhan, nguoi_nhan_luu: t.nguoi_nhan_luu }));
       if (v.so_ky_hieu === duKien) toast.success('Đã cấp số', v.so_ky_hieu);
       else toast.warning(`Số được cấp là ${v.so_ky_hieu}`, `Số ${duKien} vừa có người khác lấy trước.`, { autoClose: false });
       void docCuoi();
-    } catch (e) { toast.error('Chưa cấp được số', loiVanThu(e)); }
+    } catch (e) {
+      toast.error('Chưa cấp được số', loiVanThu(e));
+      if (e instanceof LoiCanLyDo) void docCuoi();   // người khác vừa cấp số có ngày muộn hơn: đọc lại mốc để hiện ô lý do
+    }
     finally { setDangCap(false); }
   };
 
@@ -75,18 +90,20 @@ export default function CapSoPage() {
       <section className="vl-card p-5 space-y-5">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Field label="Công ty" required>
-            <Select value={congTy} onChange={v => setCongTy(v as CongTy)}
+            <Select value={congTy} onChange={v => doiCongTy(v as CongTy)}
               options={(Object.keys(CONG_TY) as CongTy[]).map(c => ({ value: c, label: c, title: CONG_TY[c] }))} />
           </Field>
           <Field label="Loại văn bản" required>
             <Select value={loai} onChange={setLoai} searchable options={LOAI_VAN_BAN.map(l => ({ value: l.ma, label: `${l.ten} (${l.ma})` }))} />
           </Field>
-          <Field label="Đơn vị soạn / chức danh" hint="Đứng cuối ký hiệu, ví dụ KT-KD, GĐ.">
+          <Field label="Đơn vị soạn / chức danh" hint="Đứng cuối ký hiệu, ví dụ GĐ, KT-KD, HĐQT.">
             <input type="text" list="vt-don-vi" value={donVi} onChange={e => setDonVi(e.target.value)} onBlur={() => setDonVi(chuanDonVi(donVi))} className={O_NHAP} />
             <datalist id="vt-don-vi">{DON_VI_GOI_Y.map(d => <option key={d} value={d} />)}</datalist>
           </Field>
         </div>
-        <ThongTinFields value={tt} onChange={p => setTt(t => ({ ...t, ...p }))} />
+        {nam < NAM_MO_SO && <div className="vl-alert vl-alert-light-warning text-sm">Sổ trong app mở từ ngày 01/01/{NAM_MO_SO}. Văn bản năm {nam} vẫn lấy số ở sổ cũ để không trùng.</div>}
+        <ThongTinFields value={tt} onChange={p => setTt(t => ({ ...t, ...p }))} canLyDo={loiNgay} />
+        {nhamCongTy && <div className="vl-alert vl-alert-light-warning text-sm">{nhamCongTy}</div>}
       </section>
 
       <aside>

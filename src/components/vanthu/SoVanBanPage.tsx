@@ -7,7 +7,7 @@ import { EmptyState } from '../ui/dashboard';
 import { useDiscardGuard } from '../ui/useDiscardGuard';
 import { toast } from '../../lib/toast';
 import { docSo, huySo, loiVanThu, suaVanBan, xuatSo } from '../../lib/vanThu';
-import { CONG_TY, LOAI_VAN_BAN, ngayVN, tenLoai, type CongTy, type ThongTinVanBan, type VanBanDi } from '../../lib/vanThuRules';
+import { CONG_TY, LOAI_VAN_BAN, LoiCanLyDo, ngayCap, ngayVN, tenLoai, type CongTy, type ThongTinVanBan, type VanBanDi } from '../../lib/vanThuRules';
 import { buildTerms, matchesTerms } from '../../lib/dm/search';
 import { Field, O_NHAP, ThongTinFields, saoChep } from './ThongTinFields';
 
@@ -15,7 +15,7 @@ const NAM_NAY = new Date().getFullYear();
 const CAC_NAM = Array.from({ length: Math.max(1, NAM_NAY - 2025) }, (_, i) => String(NAM_NAY - i));
 const thongTin = (v: VanBanDi): ThongTinVanBan => ({
   ngay_vb: v.ngay_vb, trich_yeu: v.trich_yeu, nguoi_ky: v.nguoi_ky, noi_nhan: v.noi_nhan, nguoi_nhan_luu: v.nguoi_nhan_luu,
-  so_ban: v.so_ban, ngay_chuyen: v.ngay_chuyen, ky_nhan: v.ky_nhan, link: v.link, ghi_chu: v.ghi_chu,
+  so_ban: v.so_ban, ngay_chuyen: v.ngay_chuyen, ky_nhan: v.ky_nhan, link: v.link, ghi_chu: v.ghi_chu, ly_do_bu: v.ly_do_bu,
 });
 
 export default function SoVanBanPage() {
@@ -39,7 +39,7 @@ export default function SoVanBanPage() {
   const hien = useMemo(() => {
     const terms = buildTerms(tim);
     return (rows ?? []).filter(v => (!loai || v.loai === loai)
-      && matchesTerms([v.so_ky_hieu, v.trich_yeu, v.nguoi_ky, v.noi_nhan, v.ghi_chu], terms));
+      && matchesTerms([v.so_ky_hieu, v.trich_yeu, v.nguoi_ky, v.noi_nhan, v.ghi_chu, v.ly_do_bu], terms));
   }, [rows, loai, tim]);
 
   const xuat = async () => {
@@ -83,12 +83,15 @@ export default function SoVanBanPage() {
                       <td className="whitespace-nowrap">
                         <button type="button" className={`font-semibold text-accent hover:underline ${v.trang_thai === 'huy' ? 'line-through' : ''}`}>{v.so_ky_hieu}</button>
                       </td>
-                      <td className="whitespace-nowrap">{ngayVN(v.ngay_vb)}</td>
+                      <td className="whitespace-nowrap">
+                        {ngayVN(v.ngay_vb)}
+                        {ngayCap(v) !== v.ngay_vb && <span className="block text-[11px] text-faint">cấp {ngayVN(ngayCap(v))}</span>}
+                      </td>
                       <td><span className="text-soft">{tenLoai(v.loai)}: </span>{v.trich_yeu}</td>
                       <td>{v.nguoi_ky}</td>
                       <td>{v.noi_nhan || '—'}</td>
                       <td className="text-right">{v.so_ban}</td>
-                      <td>{v.trang_thai === 'huy' ? <span className="vl-badge vl-badge-danger">Đã hủy</span> : <span className="vl-badge vl-badge-success">Đã cấp</span>}</td>
+                      <td>{v.trang_thai === 'huy' ? <span className="vl-badge vl-badge-danger">Đã hủy</span> : v.ly_do_bu ? <span className="vl-badge vl-badge-warning" title={v.ly_do_bu}>Số bù</span> : <span className="vl-badge vl-badge-success">Đã cấp</span>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -106,15 +109,16 @@ export default function SoVanBanPage() {
 function ChiTiet({ van, onClose, onDoi }: { van: VanBanDi | null; onClose: () => void; onDoi: (v: VanBanDi) => void }) {
   const [tt, setTt] = useState<ThongTinVanBan | null>(null);
   const [lyDo, setLyDo] = useState<string | null>(null);
+  const [canLyDo, setCanLyDo] = useState('');
   const [dangLuu, setDangLuu] = useState(false);
   const { track, requestClose, dialog } = useDiscardGuard(!!van, onClose);
-  useEffect(() => { setTt(van ? thongTin(van) : null); setLyDo(null); }, [van]);
+  useEffect(() => { setTt(van ? thongTin(van) : null); setLyDo(null); setCanLyDo(''); }, [van]);
 
   const daHuy = van?.trang_thai === 'huy';
   const chay = async (viec: () => Promise<VanBanDi>, xong: string) => {
     setDangLuu(true);
     try { const v = await viec(); onDoi(v); toast.success(xong, v.so_ky_hieu); onClose(); }
-    catch (e) { toast.error('Chưa lưu được', loiVanThu(e)); }
+    catch (e) { if (e instanceof LoiCanLyDo) setCanLyDo(e.message); toast.error('Chưa lưu được', loiVanThu(e)); }
     finally { setDangLuu(false); }
   };
   const chep = async () => {
@@ -126,7 +130,7 @@ function ChiTiet({ van, onClose, onDoi }: { van: VanBanDi | null; onClose: () =>
     <>
       <SideSheet
         open={!!van && !!tt} onClose={() => void requestClose()}
-        title={van?.so_ky_hieu} subtitle={van ? `${tenLoai(van.loai)} · ${CONG_TY[van.cong_ty]}${van.nguoi_cap ? ` · Người cấp: ${van.nguoi_cap}` : ''}` : ''}
+        title={van?.so_ky_hieu} subtitle={van ? `${tenLoai(van.loai)} · ${CONG_TY[van.cong_ty]}${van.nguoi_cap ? ` · Người cấp: ${van.nguoi_cap}` : ''} · Ngày cấp: ${ngayVN(ngayCap(van))}` : ''}
         headerExtra={<>
           <button type="button" className="vl-btn vl-btn-secondary vl-btn-sm" onClick={() => void chep()}><Copy className="w-3.5 h-3.5" /> Chép số</button>
           {van?.link && /^https?:\/\//i.test(van.link) && (
@@ -150,7 +154,7 @@ function ChiTiet({ van, onClose, onDoi }: { van: VanBanDi | null; onClose: () =>
               </Field>
             ) : (
               <fieldset disabled={daHuy} className={daHuy ? 'pointer-events-none' : ''}>
-                <ThongTinFields value={tt} onChange={p => setTt(t => (t ? { ...t, ...p } : t))} />
+                <ThongTinFields key={van.id} value={tt} canLyDo={canLyDo} onChange={p => { if (p.ngay_vb) setCanLyDo(''); setTt(t => (t ? { ...t, ...p } : t)); }} />
               </fieldset>
             )}
           </div>

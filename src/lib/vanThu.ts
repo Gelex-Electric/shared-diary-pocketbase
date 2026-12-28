@@ -5,7 +5,7 @@
 import { pb } from './pocketbase';
 import { today } from './format';
 import {
-  COT_SO, CONG_TY, LoiCapSo, capSo, dongSo, loiThongTin, loiThuTuNgay,
+  COT_SO, CONG_TY, LoiCanLyDo, LoiCapSo, capSo, dongSo, loiThongTin, loiThuTuNgay,
   type CongTy, type DaySo, type KhoVanBan, type ThongTinVanBan, type VanBanDi, type YeuCauCapSo,
 } from './vanThuRules';
 
@@ -19,7 +19,7 @@ const mot = async (filter: string, sort: string) =>
 export const kho: KhoVanBan = {
   cuoi: d => mot(locDay(d), '-so'),
   lienKe: (d, so, huong) => mot(
-    `${locDay(d)} && trang_thai = 'da_cap' && so ${huong === 'truoc' ? '<' : '>'} ${Number(so)}`, huong === 'truoc' ? '-so' : 'so'),
+    `${locDay(d)} && trang_thai = 'da_cap' && ly_do_bu = '' && so ${huong === 'truoc' ? '<' : '>'} ${Number(so)}`, huong === 'truoc' ? '-so' : 'so'),
   theoYeuCau: ma => mot(pb.filter('ma_yc = {:m}', { m: ma }), 'so'),
   tao: v => col().create<VanBanDi>(v, { requestKey: null }),
 };
@@ -37,12 +37,14 @@ export async function suaVanBan(v: VanBanDi, tt: ThongTinVanBan) {
   const loi = loiThongTin(tt, today());
   if (loi) throw new LoiCapSo(loi);
   if (tt.ngay_vb.slice(0, 4) !== String(v.nam)) throw new LoiCapSo(`Số này thuộc sổ năm ${v.nam}, ngày văn bản phải trong năm đó.`);
-  if (tt.ngay_vb !== v.ngay_vb) {
+  let ly_do_bu = v.ly_do_bu;
+  if (tt.ngay_vb !== v.ngay_vb || tt.ly_do_bu.trim() !== v.ly_do_bu) {
     const [truoc, sau] = await Promise.all([kho.lienKe(v, v.so, 'truoc'), kho.lienKe(v, v.so, 'sau')]);
     const loiNgay = loiThuTuNgay(tt.ngay_vb, truoc, sau);
-    if (loiNgay) throw new LoiCapSo(loiNgay);
+    ly_do_bu = loiNgay ? tt.ly_do_bu.trim() : '';
+    if (loiNgay && !ly_do_bu) throw new LoiCanLyDo(loiNgay);
   }
-  return col().update<VanBanDi>(v.id, tt, { requestKey: null });
+  return col().update<VanBanDi>(v.id, { ...tt, ly_do_bu }, { requestKey: null });
 }
 
 /** Hủy số: giữ trong sổ kèm lý do, không cấp lại. */

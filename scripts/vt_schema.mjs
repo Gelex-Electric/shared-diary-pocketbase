@@ -3,7 +3,7 @@
  * Schema Nhóm Văn Thư — plan `plans/2026-12-22-van-thu-cap-so-van-ban.md`.
  *
  *  1. `users.nhom`: thêm ĐÚNG MỘT giá trị `van_thu` (không đổi trường, rule, dữ liệu nào khác).
- *  2. Tạo collection `vt_van_ban_di` (sổ văn bản đi):
+ *  2. Tạo collection `vt_van_ban_di` (sổ văn bản đi); đã có rồi thì chỉ THÊM trường / lựa chọn còn thiếu, không đổi rule:
  *     - index duy nhất (cong_ty, nam, day_so, so) ⇒ hai người bấm cùng lúc không thể trùng số;
  *     - index duy nhất (ma_yc) ⇒ gửi lại vì rớt mạng không mất thêm số;
  *     - chỉ `nhom = van_thu` đọc/tạo/sửa; đã cấp thì không đổi được số; đã hủy thì khoá; không ai xoá qua app.
@@ -27,7 +27,7 @@ const text = (name, extra = {}) => ({ name, type: 'text', required: false, max: 
 const DEF = {
   name: NAME, type: 'base',
   fields: [
-    { name: 'cong_ty', type: 'select', required: true, maxSelect: 1, values: ['GETC', 'GETCHY'] },
+    { name: 'cong_ty', type: 'select', required: true, maxSelect: 1, values: ['GETC', 'GETCHY', 'CĐGETC'] },
     { name: 'nam', type: 'number', required: true, onlyInt: true, min: 2020, max: 2100 },
     text('day_so', { required: true, max: 20 }),
     { name: 'so', type: 'number', required: true, onlyInt: true, min: 1 },
@@ -46,6 +46,7 @@ const DEF = {
     text('ghi_chu'),
     { name: 'trang_thai', type: 'select', required: true, maxSelect: 1, values: ['da_cap', 'huy'] },
     text('ly_do_huy'),
+    text('ly_do_bu'),
     text('nguoi_cap', { max: 200 }),
     text('ma_yc', { required: true, max: 60 }),
     { name: 'created', type: 'autodate', onCreate: true, onUpdate: false },
@@ -93,7 +94,13 @@ async function main() {
   /* Rule này cho biết người dùng có tự đổi được nhóm của chính mình qua API hay không. */
   console.log(`users.updateRule hiện tại: ${JSON.stringify(users.updateRule)} (script KHÔNG đổi)`);
   console.log(canBang ? `SẼ TẠO ${NAME}: ${DEF.fields.length} trường, 2 index duy nhất\n${JSON.stringify(DEF, null, 1)}` : `${NAME} đã có, bỏ qua`);
-  if (!APPLY || (!canNhom && !canBang)) return;
+  /* Bảng đã có: thêm trường mới + lựa chọn select mới, giữ nguyên mọi trường cũ (kèm id) và rule. */
+  const bang = cols.find(c => c.name === NAME);
+  const them = bang ? DEF.fields.filter(f => !bang.fields.some(x => x.name === f.name)) : [];
+  const luaChon = bang ? DEF.fields.filter(f => f.type === 'select' && f.values.some(v => !bang.fields.find(x => x.name === f.name)?.values?.includes(v))).filter(f => !them.includes(f)) : [];
+  const canThem = them.length + luaChon.length > 0;
+  if (canThem) console.log(`SẼ THÊM vào ${NAME}: trường [${them.map(f => f.name)}], lựa chọn mới ở [${luaChon.map(f => `${f.name}: ${f.values}`)}]`);
+  if (!APPLY || (!canNhom && !canBang && !canThem)) return;
 
   const file = path.join(BACKUP, `schema-truoc-vt-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
   fs.mkdirSync(BACKUP, { recursive: true });
@@ -105,12 +112,15 @@ async function main() {
   if (canNhom) await api(`/api/collections/${users.id}`, { method: 'PATCH', body: JSON.stringify({
     fields: users.fields.map(f => (f.name === 'nhom' ? { ...f, values: [...f.values, 'van_thu'] } : f)) }) });
   if (canBang) await api('/api/collections', { method: 'POST', body: JSON.stringify(DEF) });
+  if (canThem) await api(`/api/collections/${bang.id}`, { method: 'PATCH', body: JSON.stringify({ fields: [
+    ...bang.fields.map(f => { const m = luaChon.find(x => x.name === f.name); return m ? { ...f, values: [...new Set([...f.values, ...m.values])] } : f; }), ...them] }) });
 
   const sauCols = await docHet(), sau = anh(sauCols);
   const lech = Object.keys(truoc).filter(n => truoc[n] !== sau[n]);
   if (lech.length) throw new Error(`BÁO ĐỘNG: collection cũ bị đổi ngoài dự kiến: ${lech.join(', ')}`);
   const moi = sauCols.find(c => c.name === NAME);
   if (!sauCols.find(c => c.name === 'users').fields.find(f => f.name === 'nhom').values.includes('van_thu')) throw new Error('users.nhom chưa có van_thu.');
+  if (DEF.fields.some(f => { const x = moi?.fields.find(y => y.name === f.name); return !x || x.type !== f.type || f.values?.some(v => !x.values.includes(v)); })) throw new Error(`${NAME} còn thiếu trường hoặc lựa chọn.`);
   if (!moi || moi.indexes.length !== 2 || moi.updateRule !== DEF.updateRule || moi.deleteRule !== null) throw new Error(`${NAME} tạo chưa đúng.`);
   console.log(`XONG: ${Object.keys(truoc).length} collection cũ còn nguyên; đã có ${NAME} (${moi.fields.length} trường).`);
 }
