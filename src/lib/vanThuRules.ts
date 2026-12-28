@@ -19,22 +19,23 @@ export const CONG_TY: Record<CongTy, string> = {
 };
 
 /**
- * Phụ lục III Nghị định 30 + ba loại công ty tự đặt: CV, BBKP, BQ (thấy trong sổ 2026).
+ * Phụ lục III Nghị định 30 + bốn loại công ty tự đặt: CV, BBH, BBKP, BQ. Loại hay dùng đứng đầu (user chọn 28/12/2026).
  * Sổ 2026 ghi công văn là "VB"; từ 2027 gộp hết về "CV" (user chốt 28/12/2026).
  */
 export const LOAI_VAN_BAN: { ma: string; ten: string }[] = [
-  { ma: 'CV', ten: 'Công văn' },
   { ma: 'TTr', ten: 'Tờ trình' },
-  { ma: 'TB', ten: 'Thông báo' },
+  { ma: 'NQ', ten: 'Nghị quyết' },
+  { ma: 'BBH', ten: 'Biên bản họp' },
   { ma: 'QĐ', ten: 'Quyết định' },
-  { ma: 'BC', ten: 'Báo cáo' },
+  { ma: 'TB', ten: 'Thông báo' },
   { ma: 'BB', ten: 'Biên bản' },
+  { ma: 'BC', ten: 'Báo cáo' },
+  { ma: 'CV', ten: 'Công văn' },
   { ma: 'BBKP', ten: 'Biên bản kiểm phiếu' },
   { ma: 'BQ', ten: 'Phiếu xin ý kiến' },
-  { ma: 'KH', ten: 'Kế hoạch' },
-  { ma: 'NQ', ten: 'Nghị quyết' },
-  { ma: 'GUQ', ten: 'Giấy ủy quyền' },
   { ma: 'GM', ten: 'Giấy mời' },
+  { ma: 'GUQ', ten: 'Giấy ủy quyền' },
+  { ma: 'KH', ten: 'Kế hoạch' },
   { ma: 'GGT', ten: 'Giấy giới thiệu' },
   { ma: 'HĐ', ten: 'Hợp đồng' },
   { ma: 'CT', ten: 'Chỉ thị' },
@@ -56,8 +57,8 @@ export const LOAI_VAN_BAN: { ma: string; ten: string }[] = [
 ];
 export const tenLoai = (ma: string) => LOAI_VAN_BAN.find(l => l.ma === ma)?.ten ?? ma;
 
-/** Đơn vị soạn / chức danh ký thấy trong sổ 2026, dùng nhiều đứng trước — chỉ là gợi ý, gõ khác được. */
-export const DON_VI_GOI_Y = ['GĐ', 'KT-KD', 'HĐQT', 'KH-TC-TH', 'ĐHĐCĐ', 'CĐCS'];
+/** Cấp trình ký, đứng cuối ký hiệu — danh sách cố định (user chốt 28/12/2026). Thêm cấp mới thì thêm ở đây. */
+export const CAP_TRINH_KY = ['GĐ', 'HĐQT', 'ĐHĐCĐ', 'KT-KD', 'KH-TC-TH', 'CĐCS'];
 export const donViMacDinh = (ct: CongTy) => (ct === 'CĐGETC' ? 'CĐCS' : 'GĐ');
 
 /** Sổ trong app mở từ năm này; văn bản năm trước vẫn lấy số ở file cũ của Văn thư. */

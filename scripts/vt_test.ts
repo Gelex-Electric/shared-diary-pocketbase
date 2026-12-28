@@ -1,6 +1,6 @@
 /** Bộ thử luật cấp số văn bản — chạy: npx tsx scripts/vt_test.ts (trong bộ nhớ, không đụng dữ liệu thật). */
 import {
-  COT_SO, LoiCanLyDo, LoiCapSo, canhBaoCongTy, capSo, chuanDonVi, dongSo, loiThuTuNgay, soKyHieu,
+  CAP_TRINH_KY, COT_SO, LOAI_VAN_BAN, LoiCanLyDo, LoiCapSo, canhBaoCongTy, capSo, chuanDonVi, dongSo, loiThuTuNgay, soKyHieu,
   type DaySo, type KhoVanBan, type VanBanDi, type YeuCauCapSo,
 } from '../src/lib/vanThuRules';
 
@@ -89,6 +89,10 @@ async function main() {
   eq(await cap({ cong_ty: 'CĐGETC', loai: 'NQ', don_vi: 'cđcs' }), '01/2027/CĐGETC/NQ-CĐCS', 'Công đoàn có dãy riêng');
   eq(await cap({ loai: 'BBKP', don_vi: 'HĐQT' }), '01/2027/GETC/BBKP-HĐQT', 'biên bản kiểm phiếu');
   eq(await cap({ loai: 'CV', don_vi: 'GĐ' }), '01/2027/GETC/CV-GĐ', 'công văn dùng CV');
+  eq(await cap({ loai: 'BBH', don_vi: 'HĐQT' }), '01/2027/GETC/BBH-HĐQT', 'biên bản họp đếm riêng với biên bản');
+  eq(LOAI_VAN_BAN.slice(0, 6).map(l => l.ma), ['TTr', 'NQ', 'BBH', 'QĐ', 'TB', 'BB'], 'loại hay dùng đứng đầu');
+  eq([LOAI_VAN_BAN.length, new Set(LOAI_VAN_BAN.map(l => l.ma)).size], [31, 31], 'không mất, không lặp loại nào');
+  eq(CAP_TRINH_KY.map(chuanDonVi), CAP_TRINH_KY, 'cấp trình ký giữ nguyên chữ khi ghi vào số');
   await loi(cap({ loai: 'VB' }), 'loại văn bản', 'không còn loại VB');
 
   const nham = (c: YeuCauCapSo['cong_ty'], t: string) => canhBaoCongTy(c, t) !== '';

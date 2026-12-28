@@ -7,7 +7,7 @@ import { toast } from '../../lib/toast';
 import { today } from '../../lib/format';
 import { capSoVanBan, kho, loiVanThu } from '../../lib/vanThu';
 import {
-  CONG_TY, DON_VI_GOI_Y, LOAI_VAN_BAN, NAM_MO_SO, canhBaoCongTy, chuanDonVi, daySoCua, donViMacDinh, loiThongTin, loiThuTuNgay, ngayVN, soKyHieu, soTiepTheo, tenLoai,
+  CAP_TRINH_KY, CONG_TY, LOAI_VAN_BAN, NAM_MO_SO, canhBaoCongTy, chuanDonVi, daySoCua, donViMacDinh, loiThongTin, loiThuTuNgay, ngayVN, soKyHieu, soTiepTheo, tenLoai,
   LoiCanLyDo, type CongTy, type ThongTinVanBan, type VanBanDi,
 } from '../../lib/vanThuRules';
 import { Field, O_NHAP, ThongTinFields, saoChep } from './ThongTinFields';
@@ -96,9 +96,8 @@ export default function CapSoPage() {
           <Field label="Loại văn bản" required>
             <Select value={loai} onChange={setLoai} searchable options={LOAI_VAN_BAN.map(l => ({ value: l.ma, label: `${l.ten} (${l.ma})` }))} />
           </Field>
-          <Field label="Đơn vị soạn / chức danh" hint="Đứng cuối ký hiệu, ví dụ GĐ, KT-KD, HĐQT.">
-            <input type="text" list="vt-don-vi" value={donVi} onChange={e => setDonVi(e.target.value)} onBlur={() => setDonVi(chuanDonVi(donVi))} className={O_NHAP} />
-            <datalist id="vt-don-vi">{DON_VI_GOI_Y.map(d => <option key={d} value={d} />)}</datalist>
+          <Field label="Cấp trình ký" required>
+            <Select value={donVi} onChange={setDonVi} options={CAP_TRINH_KY.map(d => ({ value: d, label: d }))} />
           </Field>
         </div>
         {nam < NAM_MO_SO && <div className="vl-alert vl-alert-light-warning text-sm">Sổ trong app mở từ ngày 01/01/{NAM_MO_SO}. Văn bản năm {nam} vẫn lấy số ở sổ cũ để không trùng.</div>}
