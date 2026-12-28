@@ -1,241 +1,176 @@
 import React, { useState } from 'react';
 import { pb } from '../lib/pocketbase';
 import { toast } from '../lib/toast';
-import { motion, AnimatePresence } from 'motion/react';
-import { User, Lock, Eye, EyeOff, AlertCircle, Zap, Activity, Briefcase, Package, Stamp, ArrowRight } from 'lucide-react';
-import { Tabs, type TabItem } from './ui/Tabs';
+import { motion } from 'motion/react';
+import { User, Lock, Eye, EyeOff, AlertCircle, Zap, Activity, Briefcase, Package, Stamp, LoaderCircle, type LucideIcon } from 'lucide-react';
 import ThemeToggle from './ui/ThemeToggle';
-import { GROUP_LABEL, GROUP_SHORT, userGroupOf, type UserGroup } from '../lib/userGroup';
-
-/** Tab đăng nhập = nhóm tài khoản (lib/userGroup.ts). */
-type LoginMode = UserGroup;
+import { LoginArt } from './LoginArt';
+import { GROUP_SHORT, userGroupOf, type UserGroup } from '../lib/userGroup';
 
 const APP_NAME = 'Phần mềm hệ thống GETC';
+const CONG_TY = 'Công ty Cổ phần Mua bán điện GELEX';
 
-const MODE_CONFIG: Record<LoginMode, { subtitle: string; footer: string }> = {
-  van_hanh: {
-    subtitle: 'Khu vực dành cho nhóm vận hành kỹ thuật',
-    footer: 'Chỉ dành cho thành viên nhóm vận hành',
-  },
-  kinh_doanh: {
-    subtitle: 'Khu vực dành cho nhóm kinh doanh',
-    footer: 'Chỉ dành cho tài khoản nhóm kinh doanh',
-  },
-  vat_tu: {
-    subtitle: 'Khu vực dành cho nhóm vật tư — khai vật tư vào danh mục',
-    footer: 'Chỉ dành cho tài khoản nhóm vật tư',
-  },
-  van_thu: {
-    subtitle: 'Khu vực dành cho văn thư — cấp số văn bản GETC, GETCHY',
-    footer: 'Chỉ dành cho tài khoản nhóm văn thư',
-  },
-};
-
-const MODE_TABS: TabItem<LoginMode>[] = [
-  { id: 'van_hanh',   label: GROUP_SHORT.van_hanh,   icon: Activity },
-  { id: 'kinh_doanh', label: GROUP_SHORT.kinh_doanh, icon: Briefcase },
-  { id: 'vat_tu',     label: GROUP_SHORT.vat_tu,     icon: Package },
-  { id: 'van_thu',    label: GROUP_SHORT.van_thu,    icon: Stamp },
+const NHOM: { id: UserGroup; icon: LucideIcon }[] = [
+  { id: 'van_hanh', icon: Activity },
+  { id: 'kinh_doanh', icon: Briefcase },
+  { id: 'vat_tu', icon: Package },
+  { id: 'van_thu', icon: Stamp },
 ];
 
+/** Sai tên, sai mật khẩu hay sai nhóm đều MỘT câu này (user chốt 28/12/2026): không để lộ tài khoản có thật hay thuộc nhóm nào. */
+const LOI_DANG_NHAP = 'Tên đăng nhập hoặc mật khẩu không đúng.';
+const LOI_KET_NOI = 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
+
+/** Nhóm đăng nhập lần trước trên máy này — đỡ chọn nhầm, vì câu báo lỗi không nói là sai nhóm. */
+function nhomLanTruoc(): UserGroup {
+  try {
+    const m = localStorage.getItem('loginMode');
+    return NHOM.find(n => n.id === m)?.id ?? 'van_hanh';
+  } catch { return 'van_hanh'; }
+}
+
+const O_NHAP =
+  'w-full h-12 pl-11 pr-4 rounded-lg bg-inset border border-[var(--border-strong)] text-ink text-[15px] outline-none transition ' +
+  'focus:border-accent focus:ring-2 focus:ring-[var(--focus-ring)]';
+const NHAN = 'mb-1.5 block text-sm font-semibold text-dim';
+
+function ThuongHieu({ gon = false }: { gon?: boolean }) {
+  return (
+    <div className="flex items-center gap-3.5">
+      <div className={`flex shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/10 ${gon ? 'h-10 w-10' : 'h-12 w-12'}`}>
+        <Zap className={gon ? 'h-5 w-5' : 'h-6 w-6'} />
+      </div>
+      <div className="min-w-0">
+        <p className={`font-bold leading-tight ${gon ? 'text-base' : 'text-lg'}`}>GETC</p>
+        <p className="text-xs text-white/80">{CONG_TY}</p>
+      </div>
+    </div>
+  );
+}
+
 export default function Login() {
-  const [mode, setMode] = useState<LoginMode>('van_hanh');
+  const [mode, setMode] = useState<UserGroup>(nhomLanTruoc);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const cfg = MODE_CONFIG[mode];
-
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!username || !password) {
-      setError('Vui lòng nhập đầy đủ thông tin!');
-      return;
-    }
+    if (!username.trim() || !password) { setError('Nhập tên đăng nhập và mật khẩu.'); return; }
     setError('');
     setIsLoading(true);
     try {
-      await pb.collection('users').authWithPassword(username, password);
+      await pb.collection('users').authWithPassword(username.trim(), password);
 
-      // Chặn đăng nhập nếu nhóm của tài khoản không khớp tab đang chọn.
-      const accountMode = userGroupOf(pb.authStore.model);
-      if (accountMode !== mode) {
+      // Nhóm của tài khoản không khớp nhóm đang chọn: không cho vào, báo như sai mật khẩu.
+      if (userGroupOf(pb.authStore.model) !== mode) {
         pb.authStore.clear();
-        setError(`Tài khoản này thuộc ${GROUP_LABEL[accountMode]}. Vui lòng đăng nhập ở tab "${GROUP_SHORT[accountMode]}".`);
+        setError(LOI_DANG_NHAP);
         return;
       }
 
       try { localStorage.setItem('loginMode', mode); } catch { /* ignore */ }
 
-      const who = pb.authStore.model?.name || username;
+      const who = pb.authStore.model?.name || username.trim();
       toast.success('Đăng nhập thành công', `Xin chào, ${who}.`, { position: 'top right' });
-    } catch (err: any) {
-      setError(
-        err?.message?.includes('Invalid')
-          ? 'Tên đăng nhập hoặc mật khẩu không đúng!'
-          : 'Có lỗi xảy ra, vui lòng thử lại.'
-      );
+    } catch (err) {
+      const st = (err as { status?: number })?.status ?? 0;
+      setError(st === 0 || st >= 500 ? LOI_KET_NOI : LOI_DANG_NHAP);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const inputCls =
-    'w-full h-11 pl-10 pr-4 rounded-lg bg-inset border border-[var(--border)] text-ink text-sm outline-none transition ' +
-    'focus:border-accent focus:ring-2 focus:ring-[var(--focus-ring)] placeholder:text-faint';
+  const xemCapsLock = (e: React.KeyboardEvent) => setCapsLock(e.getModifierState('CapsLock'));
 
   return (
-    <div
-      className="relative min-h-screen flex items-center justify-center px-4 py-12"
-      style={{
-        background:
-          'radial-gradient(1100px 520px at 50% -8%, var(--accent-soft), transparent 60%), var(--bg)',
-      }}
-    >
-      {/* Theme toggle ở góc */}
-      <div className="absolute top-4 right-4">
-        <ThemeToggle />
-      </div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 22 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
-        className="w-full max-w-[620px]"
-      >
-        {/* Card */}
-        <div
-          className="overflow-hidden rounded-2xl border border-[var(--border)] bg-surface"
-          style={{ boxShadow: 'var(--shadow-pop)' }}
-        >
-          {/* Header band — accent */}
-          <div
-            className="px-8 py-7"
-            style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent-hover))' }}
-          >
-            <div className="flex items-center gap-3.5">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/15">
-                <Zap className="h-6 w-6 text-white" />
-              </div>
-              <div className="min-w-0">
-                <h1 className="text-[17px] font-bold leading-tight text-white">{APP_NAME}</h1>
-                <p className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-white/80">
-                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_6px_rgba(255,255,255,0.9)]" />
-                  Hệ thống trực tuyến · GETC
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Body */}
-          <div className="px-8 pt-6 pb-7">
-            <div className="mb-5 text-center">
-              <h2 className="text-lg font-bold text-ink">Đăng nhập hệ thống</h2>
-              <p className="mt-1 text-sm text-soft">{cfg.subtitle}</p>
-            </div>
-
-            {/* Tabs: Vận Hành / Kinh Doanh / Vật Tư / Văn Thư */}
-            <Tabs
-              tabs={MODE_TABS}
-              value={mode}
-              onChange={(m) => { setMode(m); setError(''); }}
-              fluid
-              iconOnlyOnMobile
-              className="mb-6"
-            />
-
-            <form onSubmit={handleLogin} className="space-y-4">
-              {/* Username */}
-              <div>
-                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-soft">
-                  Tên đăng nhập
-                </label>
-                <div className="relative">
-                  <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
-                  <input
-                    type="text"
-                    value={username}
-                    onChange={e => { setUsername(e.target.value); setError(''); }}
-                    required
-                    placeholder="Nhập tên đăng nhập"
-                    className={inputCls}
-                  />
-                </div>
-              </div>
-
-              {/* Password */}
-              <div>
-                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-soft">
-                  Mật khẩu
-                </label>
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={e => { setPassword(e.target.value); setError(''); }}
-                    required
-                    placeholder="Nhập mật khẩu"
-                    className={inputCls + ' pr-10'}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(v => !v)}
-                    aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-faint transition-colors hover:text-dim"
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-
-              {/* Error */}
-              <AnimatePresence>
-                {error && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -4, height: 0 }}
-                    animate={{ opacity: 1, y: 0, height: 'auto' }}
-                    exit={{ opacity: 0, y: -4, height: 0 }}
-                    transition={{ duration: 0.18 }}
-                    className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium"
-                    style={{ background: 'var(--danger-soft)', color: 'var(--danger)', border: '1px solid var(--border)' }}
-                  >
-                    <AlertCircle className="h-4 w-4 shrink-0" />
-                    {error}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              {/* Submit */}
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="mt-1 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent text-[var(--on-accent)] text-sm font-semibold transition-all hover:bg-[var(--accent-hover)] active:scale-[0.99] disabled:opacity-75"
-              >
-                {isLoading ? (
-                  <>
-                    <motion.span
-                      animate={{ rotate: 360 }}
-                      transition={{ duration: 0.9, repeat: Infinity, ease: 'linear' }}
-                      className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white"
-                    />
-                    Đang đăng nhập...
-                  </>
-                ) : (
-                  <>
-                    Đăng nhập
-                    <ArrowRight className="h-4 w-4" />
-                  </>
-                )}
-              </button>
-            </form>
-
-            <p className="mt-5 text-center text-xs text-faint">{cfg.footer}</p>
+    <div className="min-h-dvh grid grid-rows-[auto_1fr] lg:grid-rows-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] bg-surface">
+      {/* Bên trái: thương hiệu. Màn nhỏ chỉ còn một dải trên cùng. */}
+      <aside className="relative overflow-hidden text-white" style={{ background: 'linear-gradient(155deg, var(--brand-1), var(--brand-2))' }}>
+        <div className="px-5 py-4 lg:hidden"><ThuongHieu gon /></div>
+        <div className="hidden h-full min-h-dvh flex-col justify-between gap-10 p-10 xl:p-14 lg:flex">
+          <ThuongHieu />
+          <LoginArt className="mx-auto w-full max-w-[620px] max-h-[40vh]" />
+          <div className="max-w-[520px]">
+            <h1 className="text-3xl xl:text-4xl font-bold leading-tight">{APP_NAME}</h1>
+            <p className="mt-3 text-base text-white/80">Vận hành lưới điện, kinh doanh, vật tư và văn thư trên cùng một hệ thống.</p>
           </div>
         </div>
-      </motion.div>
+      </aside>
+
+      {/* Bên phải: form */}
+      <main className="relative flex items-start justify-center px-5 py-10 sm:items-center sm:px-8">
+        <div className="absolute right-4 top-4"><ThemeToggle /></div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
+          className="w-full max-w-[440px]"
+        >
+          <h2 className="text-2xl font-bold text-ink">Đăng nhập</h2>
+          <p className="mt-1.5 text-sm text-soft">Chọn nhóm của bạn, rồi nhập tài khoản được cấp.</p>
+
+          <form onSubmit={handleLogin} noValidate className="mt-7 space-y-5">
+            <fieldset>
+              <legend className={NHAN}>Nhóm</legend>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {NHOM.map(({ id, icon: Icon }) => {
+                  const chon = id === mode;
+                  return (
+                    <label key={id}
+                      className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border px-2 py-3 text-[13px] font-semibold transition-colors focus-within:ring-2 focus-within:ring-[var(--focus-ring)] ${
+                        chon ? 'bg-accent-soft text-accent' : 'text-soft hover:bg-subtle hover:text-dim'}`}
+                      style={{ borderColor: chon ? 'var(--accent)' : 'var(--border-strong)' }}>
+                      <input type="radio" name="nhom" value={id} checked={chon} className="sr-only"
+                        onChange={() => { setMode(id); setError(''); }} />
+                      <Icon className="h-5 w-5" />
+                      <span className="whitespace-nowrap">{GROUP_SHORT[id]}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+
+            <div>
+              <label htmlFor="login-username" className={NHAN}>Tên đăng nhập</label>
+              <div className="relative">
+                <User className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-faint" />
+                <input id="login-username" type="text" value={username} autoComplete="username" autoCapitalize="none" spellCheck={false}
+                  onChange={e => { setUsername(e.target.value); setError(''); }} placeholder="Nhập tên đăng nhập" className={O_NHAP} />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="login-password" className={NHAN}>Mật khẩu</label>
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-faint" />
+                <input id="login-password" type={showPassword ? 'text' : 'password'} value={password} autoComplete="current-password"
+                  onChange={e => { setPassword(e.target.value); setError(''); }} onKeyDown={xemCapsLock} onKeyUp={xemCapsLock} onBlur={() => setCapsLock(false)}
+                  placeholder="Nhập mật khẩu" className={`${O_NHAP} pr-12`} />
+                <button type="button" onClick={() => setShowPassword(v => !v)} aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-2 text-faint transition-colors hover:text-dim">
+                  {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+                </button>
+              </div>
+              {capsLock && <p className="mt-1.5 text-xs font-medium text-warn">Đang bật Caps Lock.</p>}
+            </div>
+
+            {error && (
+              <div role="alert" className="vl-alert vl-alert-light-danger flex items-center gap-2 text-sm font-medium">
+                <AlertCircle className="h-4 w-4 shrink-0" /> {error}
+              </div>
+            )}
+
+            <button type="submit" disabled={isLoading} className="vl-btn vl-btn-primary vl-btn-lg w-full justify-center">
+              {isLoading ? <><LoaderCircle className="h-4 w-4 animate-spin" /> Đang đăng nhập…</> : 'Đăng nhập'}
+            </button>
+          </form>
+
+          <p className="mt-6 text-center text-[13px] text-faint">Quên mật khẩu hoặc chưa có tài khoản? Liên hệ quản trị viên.</p>
+        </motion.div>
+      </main>
     </div>
   );
 }

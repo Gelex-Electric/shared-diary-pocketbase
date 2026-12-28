@@ -36,6 +36,8 @@
   --accent-soft:   rgba(47, 111, 237, 0.10);
   --accent-2:      #86aef7;   /* xanh accent nhạt — cột/nền phụ, đồng bộ hệ thống */
   --on-accent:     #ffffff;
+  --brand-1:       #0b1f47;   /* nền thương hiệu trang đăng nhập (chữ trắng ở cả hai chế độ) */
+  --brand-2:       #1f55bd;
 
   /* Status — text/fill */
   --success: #0f7a3d;
@@ -112,6 +114,8 @@
   --accent-soft:   rgba(79, 140, 255, 0.14);
   --accent-2:      #3a63b8;   /* xanh accent nhạt (theme tối) */
   --on-accent:     #06122a;
+  --brand-1:       #0a1326;
+  --brand-2:       #15356f;
 
   --success: #35d07f;
   --warning: #f0a830;
