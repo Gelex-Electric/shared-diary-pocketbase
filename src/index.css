@@ -38,6 +38,11 @@
   --on-accent:     #ffffff;
   --brand-1:       #0b1f47;   /* nền thương hiệu trang đăng nhập (chữ trắng ở cả hai chế độ) */
   --brand-2:       #1f55bd;
+  --glass-bg:      rgba(255, 255, 255, 0.74);   /* kính mờ .vl-glass — chỉ dùng trên nền thương hiệu */
+  --glass-field:   rgba(255, 255, 255, 0.62);
+  --glass-line:    rgba(14, 26, 43, 0.16);
+  --glass-edge:    rgba(255, 255, 255, 0.70);
+  --glass-shine:   rgba(255, 255, 255, 0.85);
 
   /* Status — text/fill */
   --success: #0f7a3d;
@@ -116,6 +121,11 @@
   --on-accent:     #06122a;
   --brand-1:       #0a1326;
   --brand-2:       #15356f;
+  --glass-bg:      rgba(12, 20, 36, 0.52);
+  --glass-field:   rgba(6, 12, 24, 0.46);
+  --glass-line:    rgba(255, 255, 255, 0.16);
+  --glass-edge:    rgba(255, 255, 255, 0.20);
+  --glass-shine:   rgba(255, 255, 255, 0.28);
 
   --success: #35d07f;
   --warning: #f0a830;
@@ -177,6 +187,23 @@ body {
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 * { border-color: var(--border); }
+
+/* Khung kính mờ (liquid glass): nền phía sau nhoè và đậm màu lên, mép trên bắt sáng.
+   Để NGOÀI @layer vì luật `* { border-color }` ở trên cũng nằm ngoài. */
+.vl-glass {
+  border: 1px solid var(--glass-edge);
+  border-radius: 28px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--glass-shine) 22%, transparent), transparent 42%), var(--glass-bg);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  backdrop-filter: blur(26px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    inset 1px 0 0 color-mix(in srgb, var(--glass-shine) 45%, transparent),
+    inset 0 -14px 28px -18px color-mix(in srgb, var(--glass-shine) 60%, transparent),
+    0 28px 64px -20px rgba(3, 10, 28, 0.55);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .vl-glass { background: var(--surface-1); } }
+@media (prefers-reduced-transparency: reduce) { .vl-glass { background: var(--surface-1); } }
 
 /* Numbers should never shift the layout */
 .tnum, .vl-val, table td, table th { font-variant-numeric: tabular-nums; }

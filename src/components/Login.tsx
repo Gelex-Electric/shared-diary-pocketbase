@@ -31,21 +31,21 @@ function nhomLanTruoc(): UserGroup {
 }
 
 const O_NHAP =
-  'w-full h-12 pl-11 pr-4 rounded-lg bg-inset border border-[var(--border-strong)] text-ink text-[15px] outline-none transition ' +
-  'focus:border-accent focus:ring-2 focus:ring-[var(--focus-ring)]';
-const NHAN = 'mb-1.5 block text-sm font-semibold text-dim';
+  'w-full h-12 pl-11 pr-4 rounded-xl border text-ink text-[15px] outline-none transition bg-[var(--glass-field)] ' +
+  'focus:ring-2 focus:ring-[var(--focus-ring)]';
+const VIEN = { borderColor: 'var(--glass-line)' };
+const NHAN = 'mb-1.5 block text-sm font-semibold text-ink';
 
-/** Logo có chữ xám, đặt thẳng lên nền xanh đậm thì chìm ⇒ luôn nằm trên nền trắng, giữ nguyên màu gốc. */
+/** Logo bản cho nền tối: đỏ giữ nguyên, phần chữ xám nâng sáng để đọc được trên nền xanh đậm. */
 function ThuongHieu({ gon = false }: { gon?: boolean }) {
   return (
-    <div className={`flex items-center ${gon ? 'gap-3' : 'gap-4'}`}>
-      <div className={`shrink-0 rounded-lg bg-white ${gon ? 'px-3 py-2' : 'px-4 py-3'}`}>
-        <img src={logo} alt="GELEX GETC" width={428} height={76} className={`w-auto ${gon ? 'h-5' : 'h-8'}`} />
-      </div>
-      <p className={`min-w-0 font-semibold leading-snug ${gon ? 'text-xs' : 'text-sm'}`}>{CONG_TY}</p>
+    <div className={`flex items-center ${gon ? 'gap-3' : 'gap-5'}`}>
+      <img src={logo} alt="GELEX GETC" width={428} height={76} className={`w-auto shrink-0 ${gon ? 'h-6' : 'h-10'}`} />
+      <p className={`min-w-0 border-l pl-3 font-medium leading-snug text-white/85 ${gon ? 'text-xs' : 'pl-5 text-sm'}`} style={{ borderColor: 'rgb(255 255 255 / .3)' }}>{CONG_TY}</p>
     </div>
   );
 }
+
 export default function Login() {
   const [mode, setMode] = useState<UserGroup>(nhomLanTruoc);
   const [username, setUsername] = useState('');
@@ -85,11 +85,19 @@ export default function Login() {
   const xemCapsLock = (e: React.KeyboardEvent) => setCapsLock(e.getModifierState('CapsLock'));
 
   return (
-    <div className="min-h-dvh grid grid-rows-[auto_1fr] lg:grid-rows-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] bg-surface">
+    <div className="relative isolate min-h-dvh overflow-hidden grid grid-rows-[auto_1fr] lg:grid-rows-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"
+      style={{ background: 'linear-gradient(135deg, var(--brand-1), var(--brand-2))' }}>
+      {/* Quầng sáng phía sau khung kính: có mảng đậm nhạt thì kính mờ mới lộ ra. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+        <div className="absolute -right-24 -top-28 h-[440px] w-[440px] rounded-full blur-3xl" style={{ background: 'var(--info)', opacity: 0.5 }} />
+        <div className="absolute -bottom-32 right-[26%] h-[460px] w-[460px] rounded-full blur-3xl" style={{ background: 'var(--accent)', opacity: 0.6 }} />
+        <div className="absolute bottom-[12%] -right-16 h-[260px] w-[260px] rounded-full blur-3xl" style={{ background: 'var(--accent-2)', opacity: 0.55 }} />
+      </div>
+
       {/* Bên trái: thương hiệu. Màn nhỏ chỉ còn một dải trên cùng. */}
-      <aside className="relative overflow-hidden text-white" style={{ background: 'linear-gradient(155deg, var(--brand-1), var(--brand-2))' }}>
-        <div className="px-5 py-4 lg:hidden"><ThuongHieu gon /></div>
-        <div className="hidden h-full min-h-dvh flex-col justify-between gap-10 p-10 xl:p-14 lg:flex">
+      <aside className="text-white">
+        <div className="px-5 pt-5 lg:hidden"><ThuongHieu gon /></div>
+        <div className="hidden h-full min-h-dvh flex-col justify-between gap-6 p-10 xl:p-14 lg:flex">
           <ThuongHieu />
           <LoginArt className="mx-auto w-full max-w-[620px] max-h-[40vh]" />
           <div className="max-w-[520px]">
@@ -100,17 +108,16 @@ export default function Login() {
       </aside>
 
       {/* Bên phải: form */}
-      <main className="relative flex items-start justify-center px-5 py-10 sm:items-center sm:px-8">
-        <div className="absolute right-4 top-4"><ThemeToggle /></div>
-
+      <main className="flex items-start justify-center px-4 py-6 sm:items-center sm:px-8 sm:py-8 [@media(max-height:720px)]:sm:py-3">
         <motion.div
           initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
-          className="w-full max-w-[440px]"
+          className="vl-glass relative w-full max-w-[480px] p-6 sm:p-9 [@media(max-height:720px)]:sm:py-5"
         >
+          <div className="absolute right-4 top-4 sm:right-6 sm:top-6"><ThemeToggle /></div>
           <h2 className="text-2xl font-bold text-ink">Đăng nhập</h2>
-          <p className="mt-1.5 text-sm text-soft">Chọn nhóm của bạn, rồi nhập tài khoản được cấp.</p>
+          <p className="mt-1.5 pr-10 text-sm text-dim">Chọn nhóm của bạn, rồi nhập tài khoản được cấp.</p>
 
-          <form onSubmit={handleLogin} noValidate className="mt-7 space-y-5">
+          <form onSubmit={handleLogin} noValidate className="mt-6 space-y-5 [@media(max-height:720px)]:mt-4 [@media(max-height:720px)]:space-y-3.5">
             <fieldset>
               <legend className={NHAN}>Nhóm</legend>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -118,9 +125,9 @@ export default function Login() {
                   const chon = id === mode;
                   return (
                     <label key={id}
-                      className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border px-2 py-3 text-[13px] font-semibold transition-colors focus-within:ring-2 focus-within:ring-[var(--focus-ring)] ${
-                        chon ? 'bg-accent-soft text-accent' : 'text-soft hover:bg-subtle hover:text-dim'}`}
-                      style={{ borderColor: chon ? 'var(--accent)' : 'var(--border-strong)' }}>
+                      className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-[13px] font-semibold transition-colors focus-within:ring-2 focus-within:ring-[var(--focus-ring)] ${
+                        chon ? 'bg-accent text-[var(--on-accent)]' : 'bg-[var(--glass-field)] text-dim hover:text-ink'}`}
+                      style={{ borderColor: chon ? 'var(--accent)' : 'var(--glass-line)' }}>
                       <input type="radio" name="nhom" value={id} checked={chon} className="sr-only"
                         onChange={() => { setMode(id); setError(''); }} />
                       <Icon className="h-5 w-5" />
@@ -136,7 +143,7 @@ export default function Login() {
               <div className="relative">
                 <User className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-faint" />
                 <input id="login-username" type="text" value={username} autoComplete="username" autoCapitalize="none" spellCheck={false}
-                  onChange={e => { setUsername(e.target.value); setError(''); }} placeholder="Nhập tên đăng nhập" className={O_NHAP} />
+                  onChange={e => { setUsername(e.target.value); setError(''); }} placeholder="Nhập tên đăng nhập" className={O_NHAP} style={VIEN} />
               </div>
             </div>
 
@@ -146,7 +153,7 @@ export default function Login() {
                 <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-faint" />
                 <input id="login-password" type={showPassword ? 'text' : 'password'} value={password} autoComplete="current-password"
                   onChange={e => { setPassword(e.target.value); setError(''); }} onKeyDown={xemCapsLock} onKeyUp={xemCapsLock} onBlur={() => setCapsLock(false)}
-                  placeholder="Nhập mật khẩu" className={`${O_NHAP} pr-12`} />
+                  placeholder="Nhập mật khẩu" className={`${O_NHAP} pr-12`} style={VIEN} />
                 <button type="button" onClick={() => setShowPassword(v => !v)} aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-2 text-faint transition-colors hover:text-dim">
                   {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
@@ -156,17 +163,18 @@ export default function Login() {
             </div>
 
             {error && (
-              <div role="alert" className="vl-alert vl-alert-light-danger flex items-center gap-2 text-sm font-medium">
+              <div role="alert" className="vl-alert flex items-center gap-2 text-sm font-medium text-bad"
+                style={{ background: 'color-mix(in srgb, var(--danger) 9%, var(--surface-1))', borderRadius: 12 }}>
                 <AlertCircle className="h-4 w-4 shrink-0" /> {error}
               </div>
             )}
 
-            <button type="submit" disabled={isLoading} className="vl-btn vl-btn-primary vl-btn-lg w-full justify-center">
+            <button type="submit" disabled={isLoading} className="vl-btn vl-btn-primary vl-btn-lg h-12 w-full justify-center" style={{ borderRadius: 12 }}>
               {isLoading ? <><LoaderCircle className="h-4 w-4 animate-spin" /> Đang đăng nhập…</> : 'Đăng nhập'}
             </button>
           </form>
 
-          <p className="mt-6 text-center text-[13px] text-faint">Quên mật khẩu hoặc chưa có tài khoản? Liên hệ quản trị viên.</p>
+          <p className="mt-6 text-center text-[13px] text-dim">Quên mật khẩu hoặc chưa có tài khoản? Liên hệ quản trị viên.</p>
         </motion.div>
       </main>
     </div>
