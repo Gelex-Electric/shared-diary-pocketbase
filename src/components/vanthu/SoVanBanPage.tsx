@@ -88,7 +88,7 @@ export default function SoVanBanPage() {
                         {ngayCap(v) !== v.ngay_vb && <span className="block text-[11px] text-faint">cấp {ngayVN(ngayCap(v))}</span>}
                       </td>
                       <td><span className="text-soft">{tenLoai(v.loai)}: </span>{v.trich_yeu}</td>
-                      <td>{v.nguoi_ky}</td>
+                      <td>{v.nguoi_ky || '—'}</td>
                       <td>{v.noi_nhan || '—'}</td>
                       <td className="text-right">{v.so_ban}</td>
                       <td>{v.trang_thai === 'huy' ? <span className="vl-badge vl-badge-danger">Đã hủy</span> : v.ly_do_bu ? <span className="vl-badge vl-badge-warning" title={v.ly_do_bu}>Số bù</span> : <span className="vl-badge vl-badge-success">Đã cấp</span>}</td>

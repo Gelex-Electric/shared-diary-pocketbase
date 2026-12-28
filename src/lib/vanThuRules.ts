@@ -148,7 +148,6 @@ export function loiThongTin(v: ThongTinVanBan, homNay: string): string {
   if (!NGAY.test(v.ngay_vb)) return 'Chưa chọn ngày văn bản.';
   if (v.ngay_vb > homNay) return 'Ngày văn bản đang ở tương lai. Số chỉ cấp cho văn bản đã ký.';
   if (!v.trich_yeu.trim()) return 'Chưa nhập trích yếu nội dung.';
-  if (!v.nguoi_ky.trim()) return 'Chưa nhập người ký.';
   if (!Number.isInteger(v.so_ban) || v.so_ban < 1) return 'Số lượng bản phải là số nguyên từ 1 trở lên.';
   if (v.ngay_chuyen && v.ngay_chuyen < v.ngay_vb) return 'Ngày chuyển không được trước ngày văn bản.';
   if (v.link.trim() && !/^https?:\/\//i.test(v.link.trim())) return 'Đường dẫn bản scan phải bắt đầu bằng http:// hoặc https://.';

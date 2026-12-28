@@ -67,7 +67,7 @@ async function main() {
 
   await loi(cap({ ngay_vb: '2029-01-01' }), 'tương lai', 'ngày tương lai');
   await loi(cap({ trich_yeu: ' ' }), 'trích yếu', 'thiếu trích yếu');
-  await loi(cap({ nguoi_ky: '' }), 'người ký', 'thiếu người ký');
+  eq((await capSo(khoGia().k, yc({ nguoi_ky: '' }), 'VT', HN)).so, 1, 'để trống người ký vẫn cấp được số');
   await loi(cap({ so_ban: 0 }), 'Số lượng bản', 'số bản = 0');
   await loi(cap({ loai: 'XX' }), 'loại văn bản', 'loại lạ');
   await loi(cap({ link: 'javascript:alert(1)' }), 'http', 'link không phải http');

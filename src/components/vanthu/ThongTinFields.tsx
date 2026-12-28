@@ -22,8 +22,8 @@ export function Field({ label, hint, required, className = '', children }: {
   );
 }
 
-/** Các ô sổ cũ không dùng — thu gọn, chỉ tự mở khi văn bản đã có dữ liệu ở đó. */
-const coThem = (v: ThongTinVanBan) => !!(v.noi_nhan || v.nguoi_nhan_luu || v.ngay_chuyen || v.ky_nhan || v.link || v.ghi_chu || v.so_ban !== 1);
+/** Các ô không bắt buộc — thu gọn, chỉ tự mở khi văn bản đã có dữ liệu ở đó. */
+const coThem = (v: ThongTinVanBan) => !!(v.nguoi_ky || v.noi_nhan || v.nguoi_nhan_luu || v.ngay_chuyen || v.ky_nhan || v.link || v.ghi_chu || v.so_ban !== 1);
 
 export function ThongTinFields({ value: v, onChange, canLyDo = '' }: {
   value: ThongTinVanBan; onChange: (p: Partial<ThongTinVanBan>) => void;
@@ -41,7 +41,6 @@ export function ThongTinFields({ value: v, onChange, canLyDo = '' }: {
           placeholder="Về việc phê duyệt phương án…" className={O_NHAP} />
       </Field>
       <Field label="Ngày văn bản" required><DatePicker value={v.ngay_vb} onChange={d => onChange({ ngay_vb: d })} usePortal /></Field>
-      <Field label="Người ký" required>{chu('nguoi_ky', 'Họ tên người ký')}</Field>
       {(canLyDo || v.ly_do_bu) && (
         <div className="sm:col-span-2 space-y-3">
           {canLyDo && <div className="vl-alert vl-alert-light-warning text-sm">{canLyDo} Văn bản ký trước mà nay mới lấy số thì ghi lý do bên dưới.</div>}
@@ -52,12 +51,13 @@ export function ThongTinFields({ value: v, onChange, canLyDo = '' }: {
       )}
       <button type="button" aria-expanded={mo} onClick={() => setMo(m => !m)}
         className="sm:col-span-2 justify-self-start inline-flex items-center gap-1.5 text-left text-sm font-semibold text-accent hover:underline">
-        <ChevronDown className={`w-4 h-4 transition-transform ${mo ? 'rotate-180' : ''}`} /> Thông tin thêm (nơi nhận, số bản, link scan…)
+        <ChevronDown className={`w-4 h-4 transition-transform ${mo ? 'rotate-180' : ''}`} /> Thông tin thêm, không bắt buộc (người ký, nơi nhận, số bản, link scan…)
       </button>
       {mo && <>
+        <Field label="Người ký">{chu('nguoi_ky', 'Họ tên người ký')}</Field>
         <Field label="Nơi nhận">{chu('noi_nhan', 'Như trên; Lưu VT')}</Field>
         <Field label="Đơn vị, người nhận bản lưu">{chu('nguoi_nhan_luu', 'Văn thư')}</Field>
-        <Field label="Số lượng bản" required>
+        <Field label="Số lượng bản">
           <input type="number" min={1} value={v.so_ban || ''} onChange={e => onChange({ so_ban: Number(e.target.value) })} className={O_NHAP} />
         </Field>
         <Field label="Ngày chuyển"><DatePicker value={v.ngay_chuyen} onChange={d => onChange({ ngay_chuyen: d })} usePortal /></Field>
