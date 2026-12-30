@@ -55,7 +55,7 @@ const BASE: CatalogData = {
     asset('CT-BUSY', 'CONGTO', 'p-other', '2026-05-01'),     // đang treo thật ở điểm khác
     asset('CT-HOLD', 'CONGTO', 'p-plan', ''),                // dự kiến ở điểm khác
   ],
-  borrows: [],
+  borrows: [], simRenewals: [],
 };
 
 const form = (p: Partial<PointFormLike> = {}): PointFormLike => ({

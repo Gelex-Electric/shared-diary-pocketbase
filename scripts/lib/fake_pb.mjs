@@ -106,7 +106,7 @@ export const SEED = {
     { id: 'p2', code: 'THU2.T1', line_name: 'THU2.T1', role: 'chinh', station: 's1', customer: 'c2', zone: 'z1', connection: 'truc_tiep', hsn: 1, status: 'du_kien', need: [{ type: 'CONGTO', qty: 1 }] },
   ],
   dm_device: ['A001', 'A002', 'A003'].map((serial, i) => ({ id: `d${i + 1}`, serial, type: 'CONGTO', meter_kind: 'truc_tiep', hold_point: '', liquidated_at: '' })),
-  dm_asset: [], dm_borrow: [],
+  dm_asset: [], dm_borrow: [], dm_sim_renewal: [],
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -41,7 +41,7 @@ const row = (type: AssetType, serial: string, p: Partial<AssetRow> = {}): AssetR
   ({ ...newRow(type), serial, ...p, active: !(p.dateOff ?? '').trim() });
 
 const D: CatalogData = {
-  zones: [], lines: [], stations: [], customers: [], points: [], borrows: [],
+  zones: [], lines: [], stations: [], customers: [], points: [], borrows: [], simRenewals: [],
   devices: [
     dev('CONGTO', 'CT1'), dev('TI', 'TI1', [200, 5]),
     dev('CONGTO', 'CT-HOLD', undefined, { hold_point: 'P-OTHER' }),

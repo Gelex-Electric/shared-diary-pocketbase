@@ -48,6 +48,8 @@ import type { Point } from '../../lib/dm/types';
 import { buildTerms, matchesTerms } from '../../lib/dm/search';
 import { dmy } from '../../lib/dm/lifecycle';
 import { today } from '../../lib/format';
+import { addYears, checkSimDates, simRows } from '../../lib/dm/simTerm';
+import { SimTermTag } from './pointIcons';
 
 const TYPES: AssetType[] = ['CONGTO', 'TI', 'TU', 'GP03', 'SIM', 'KHAC'];
 /** Loại có tỷ số — chỉ hai loại này mới hiện ô tỷ số, giống form điểm đo. */
@@ -108,6 +110,9 @@ export default function StockEntry() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [d]);
 
+  /** Hạn dùng theo id SIM — gia hạn ở màn "Thời hạn SIM", ở đây chỉ xem và khai ngày. */
+  const simOf = useMemo(() => new Map(d ? simRows(d, today()).map(r => [r.device.id, r.term]) : []), [d]);
+
   const terms = useMemo(() => buildTerms(search), [search]);
   /** Đang giữ cho ai — điểm đo cụ thể nếu có, không thì ghi chú tự do. */
   const holdText = (r: StockRow) => r.holdingPoint?.code ?? (r.device.hold_for_note ?? '');
@@ -146,7 +151,7 @@ export default function StockEntry() {
   /* ------------------------- khai một thiết bị ------------------------- */
   const EMPTY = {
     serial: '', type: '' as AssetType | '', ratio: '', shape: DEFAULT_TI_SHAPE as TiShape | '', meter_kind: '' as Connection | '', model_desc: '',
-    hold_for_note: '', date_in: today(), batch: '', note: '',
+    hold_for_note: '', date_in: today(), batch: '', note: '', sim_activated: '', sim_first_expiry: '',
   };
   const [form, setForm] = useState(EMPTY);
 
@@ -157,6 +162,7 @@ export default function StockEntry() {
       ratio: dev.ratio_primary != null ? `${dev.ratio_primary}/${dev.ratio_secondary ?? ''}` : '',
       hold_for_note: dev.hold_for_note ?? '', date_in: (dev.date_in ?? '').slice(0, 10),
       batch: dev.batch ?? '', note: dev.note ?? '',
+      sim_activated: (dev.sim_activated ?? '').slice(0, 10), sim_first_expiry: (dev.sim_first_expiry ?? '').slice(0, 10),
     });
     setModal('one');
   };
@@ -186,6 +192,11 @@ export default function StockEntry() {
       return toast.error('Trùng số No',
         `${serial} đã có trong kho (${ASSET_LABEL[clash.type]}).`);
     }
+    const isSim = form.type === 'SIM';
+    /** Đã gia hạn thì hạn tính theo lần gia hạn, ô hạn đầu bị khoá. */
+    const simLocked = !!(editing && simOf.get(editing.id)?.latest);
+    const simProblem = isSim ? checkSimDates(form.sim_activated, simLocked ? '' : form.sim_first_expiry, today()) : '';
+    if (simProblem) return toast.warning('Ngày của SIM chưa hợp lệ', simProblem);
     const body: Partial<Device> = {
       serial, type: form.type, model_desc: form.model_desc.trim(),
       ...ratioOf(form.ratio),
@@ -193,6 +204,12 @@ export default function StockEntry() {
       meter_kind: form.type === 'CONGTO' ? form.meter_kind : '',
       hold_for_note: form.hold_for_note.trim(),
       date_in: form.date_in || '', batch: form.batch.trim(), note: form.note.trim(),
+      ...(isSim ? {
+        sim_activated: form.sim_activated,
+        ...(simLocked ? {} : {
+          sim_first_expiry: form.sim_activated && form.sim_first_expiry === addYears(form.sim_activated) ? '' : form.sim_first_expiry,
+        }),
+      } : {}),
     };
     setSaving(true);
     try {
@@ -262,6 +279,9 @@ export default function StockEntry() {
       return toast.error('Không xóa được',
         `${r.device.serial} đã có ${r.installCount} lần lắp — xóa thiết bị sẽ mất lịch sử. `
         + 'Dùng Thanh lý nếu không dùng nữa.');
+    }
+    if (simOf.get(r.device.id)?.history.length) {
+      return toast.error('Không xóa được', `SIM ${r.device.serial} đã có lịch sử gia hạn. Dùng Thanh lý nếu không dùng nữa.`);
     }
     const ok = await confirm({
       title: 'Xóa thiết bị',
@@ -461,6 +481,12 @@ export default function StockEntry() {
                 {r.status === 'kho' && idle > IDLE_WARN_DAYS && (
                   <div className="mt-1 text-[11px] text-warn">nằm kho {idle} ngày</div>
                 )}
+                {simOf.has(r.device.id) && (
+                  <div className="mt-1.5 text-[11px] text-soft">
+                    <SimTermTag state={simOf.get(r.device.id)!.state} />
+                    {simOf.get(r.device.id)!.expiry && <div className="mt-0.5">hạn {dmy(simOf.get(r.device.id)!.expiry)}</div>}
+                  </div>
+                )}
               </td>
               {/* Cột user yêu cầu: hàng giữ chỗ vẫn nằm chung danh sách kho. */}
               <td className="truncate px-6 py-4 text-sm text-soft" title={holdText(r)}>
@@ -577,6 +603,16 @@ export default function StockEntry() {
             <Field label="Loại công tơ" hint="Trực tiếp: điểm đo không TI · Gián tiếp: qua TI">
               <Select value={form.meter_kind} options={METER_KIND_PICK}
                 onChange={v => setForm(f => ({ ...f, meter_kind: v as Connection | '' }))} />
+            </Field>
+          )}
+          {form.type === 'SIM' && (
+            <Field label="Ngày kích hoạt SIM">
+              <DatePicker value={form.sim_activated} onChange={v => setForm(f => ({ ...f, sim_activated: v }))} usePortal />
+            </Field>
+          )}
+          {form.type === 'SIM' && !(editing && simOf.get(editing.id)?.latest) && (
+            <Field label="Ngày hết hạn SIM" hint="Để trống = kích hoạt + 1 năm. Chỉ nhập khi SIM đã gia hạn từ trước">
+              <DatePicker value={form.sim_first_expiry} onChange={v => setForm(f => ({ ...f, sim_first_expiry: v }))} usePortal />
             </Field>
           )}
           <Field label="Model / mô tả">

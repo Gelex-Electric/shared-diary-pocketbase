@@ -11,7 +11,7 @@
 import type { RecordService } from 'pocketbase';
 import { pb } from '../pocketbase';
 import type {
-  Asset, Borrow, Customer, Device, Line, Point, Station, Zone,
+  Asset, Borrow, Customer, Device, Line, Point, SimRenewal, Station, Zone,
 } from './types';
 import { toLowName } from './lowName';
 
@@ -117,6 +117,17 @@ export const borrows = {
   update: (id: string, data: Partial<Borrow>) => write('dm_borrow', c => c.update(id, data)),
 };
 
+/**
+ * Lịch sử gia hạn SIM — KHÔNG có `remove`. Chỉ Kinh Doanh, Vật Tư đọc được; nhóm khác
+ * nhận danh sách rỗng (rule của bảng), không phải lỗi.
+ */
+export const simRenewals = {
+  list: () => all<SimRenewal>('dm_sim_renewal', 'new_expiry'),
+  create: (data: Partial<SimRenewal>) => write('dm_sim_renewal', c => c.create(data)),
+  cancel: (id: string, data: Pick<SimRenewal, 'cancelled_at' | 'cancelled_by' | 'cancel_reason'>) =>
+    write('dm_sim_renewal', c => c.update(id, data)),
+};
+
 export interface CatalogData {
   zones: Zone[];
   lines: Line[];
@@ -126,19 +137,20 @@ export interface CatalogData {
   assets: Asset[];
   devices: Device[];
   borrows: Borrow[];
+  simRenewals: SimRenewal[];
 }
 
 /**
- * Nạp cả 8 bảng song song, KHÔNG qua bộ nhớ. Màn hình dùng `getCatalog` / `freshCatalog`
+ * Nạp cả 9 bảng song song, KHÔNG qua bộ nhớ. Màn hình dùng `getCatalog` / `freshCatalog`
  * ở `catalogStore.ts`, đừng gọi thẳng hàm này (mỗi lần là ~1 MB).
  * (Đơn mua `dm_purchase*` thôi nạp — tính năng đặt mua đã gỡ 27/10/2026.)
  */
 export async function loadCatalog(): Promise<CatalogData> {
-  const [z, l, s, c, p, a, d, b] = await Promise.all([
+  const [z, l, s, c, p, a, d, b, r] = await Promise.all([
     zones.list(), lines.list(), stations.list(), customers.list(),
-    points.list(), assets.list(), devices.list(), borrows.list(),
+    points.list(), assets.list(), devices.list(), borrows.list(), simRenewals.list(),
   ]);
-  return { zones: z, lines: l, stations: s, customers: c, points: p, assets: a, devices: d, borrows: b };
+  return { zones: z, lines: l, stations: s, customers: c, points: p, assets: a, devices: d, borrows: b, simRenewals: r };
 }
 
 /**

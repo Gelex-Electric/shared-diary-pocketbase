@@ -406,7 +406,7 @@ export default function DataTree({ scope = 'vanphong' }: { scope?: Scope }) {
           {/* ---- Card chi tiết (2/3, bên PHẢI) — chỉ từ lg trở lên ---- */}
           <div className="hidden lg:order-2 lg:col-span-2 lg:block">
             <div className="vl-card max-h-[calc(100vh-12rem)] overflow-y-auto p-5">
-              <TreeDetail sel={sel} d={data} />
+              <TreeDetail sel={sel} d={data} showSimTerm={isOffice} />
             </div>
           </div>
 
@@ -552,7 +552,7 @@ export default function DataTree({ scope = 'vanphong' }: { scope?: Scope }) {
             >
               {/* Tay nắm — dấu hiệu quen thuộc rằng tấm này kéo/đóng được. */}
               <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[var(--border)]" />
-              <TreeDetail sel={sel} d={data} onClose={() => setDrawer(false)} />
+              <TreeDetail sel={sel} d={data} showSimTerm={isOffice} onClose={() => setDrawer(false)} />
             </motion.div>
           </motion.div>
         )}

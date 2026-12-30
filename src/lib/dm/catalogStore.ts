@@ -19,7 +19,7 @@
 import { useEffect, useRef } from 'react';
 import { pb } from '../pocketbase';
 import {
-  assets, borrows, customers, devices, lines, onCatalogWrite, points, stations, zones, type CatalogData,
+  assets, borrows, customers, devices, lines, onCatalogWrite, points, simRenewals, stations, zones, type CatalogData,
 } from './repo';
 
 export type CatalogTable = keyof CatalogData;
@@ -34,6 +34,7 @@ const TABLES: Record<CatalogTable, { col: string; list: () => Promise<unknown[]>
   assets: { col: 'dm_asset', list: assets.list, updated: true },
   devices: { col: 'dm_device', list: devices.list, updated: false },
   borrows: { col: 'dm_borrow', list: borrows.list, updated: true },
+  simRenewals: { col: 'dm_sim_renewal', list: simRenewals.list, updated: true },
 };
 const ALL = Object.keys(TABLES) as CatalogTable[];
 const TABLE_OF = new Map(ALL.map(t => [TABLES[t].col, t]));

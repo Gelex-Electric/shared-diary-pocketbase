@@ -18,10 +18,12 @@ import { ASSET_LABEL, ROLE_LABEL, STATUS_LABEL } from '../../lib/dm/types';
 import { pointZoneId } from '../../lib/dm/pointScope';
 import type { Asset, Line, Point, PointStatus, Station, Zone } from '../../lib/dm/types';
 import { invoicesOfSerial } from '../../lib/dm/invoiceRepo';
-import { dmyRange, segmentOf, segmentsOf, ymd } from '../../lib/dm/lifecycle';
+import { dmy, dmyRange, segmentOf, segmentsOf, ymd } from '../../lib/dm/lifecycle';
 import type { Segment } from '../../lib/dm/lifecycle';
 import { kcnColorOf } from '../../lib/kcnColors';
-import { InfoTag, NoLoadTag, PointBadgeChip, StatusTag } from './pointIcons';
+import { InfoTag, NoLoadTag, PointBadgeChip, SimTermTag, StatusTag } from './pointIcons';
+import { simRows } from '../../lib/dm/simTerm';
+import { today } from '../../lib/format';
 import { SegmentBar, Warn } from './lifecycleUi';
 import { pointSupply } from '../../lib/dm/supply';
 import { needText } from './SupplyAllocate';
@@ -283,7 +285,11 @@ function StationDetail({ station, d }: { station: Station; d: CatalogData }) {
   );
 }
 
-function PointDetail({ point, d }: { point: Point; d: CatalogData }) {
+function PointDetail({ point, d, showSimTerm }: { point: Point; d: CatalogData; showSimTerm?: boolean }) {
+  /** Hạn của SIM đang treo ở điểm đo này. */
+  const simOf = (a: Asset) => (showSimTerm && a.type === 'SIM' && ymd(a.date_on) && !ymd(a.date_off)
+    ? simRows({ ...d, devices: d.devices.filter(x => (a.device ? x.id === a.device : x.serial === a.serial)) }, today())[0]?.term
+    : undefined);
   const all = d.assets.filter(a => a.point === point.id);
   /** Bảng "đang gắn" chỉ kể lần lắp có ngày treo / tháo; dòng dự kiến (chưa treo) hiện ở phần riêng bên dưới. */
   const rows = all.filter(a => ymd(a.date_on) || ymd(a.date_off));
@@ -386,10 +392,19 @@ function PointDetail({ point, d }: { point: Point; d: CatalogData }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
-                {rows.map(a => (
+                {rows.map(a => {
+                  const sim = simOf(a);
+                  return (
                   <tr key={a.id} className={a.active ? '' : 'opacity-60'}>
                     <td className="px-3 py-2 font-semibold text-dim">{ASSET_LABEL[a.type]}</td>
-                    <td className="px-3 py-2 font-mono font-bold text-ink">{a.serial || '—'}</td>
+                    <td className="px-3 py-2 font-mono font-bold text-ink">
+                      {a.serial || '—'}
+                      {sim && (
+                        <span className="mt-1 flex flex-wrap items-center gap-1.5 font-sans font-normal text-soft">
+                          {sim.expiry && <>hết hạn {dmy(sim.expiry)}</>} <SimTermTag state={sim.state} />
+                        </span>
+                      )}
+                    </td>
                     <td className="px-3 py-2 font-mono text-soft">
                       {a.ratio_primary != null || a.ratio_secondary != null
                         ? `${a.ratio_primary ?? '?'}/${a.ratio_secondary ?? '?'}` : '—'}
@@ -403,7 +418,8 @@ function PointDetail({ point, d }: { point: Point; d: CatalogData }) {
                         : <span className="text-[11px] text-faint">ngưng</span>}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -487,9 +503,11 @@ function PointDetail({ point, d }: { point: Point; d: CatalogData }) {
 
 /* ============================== vỏ ngoài ============================== */
 
-export function TreeDetail({ sel, d, onClose }: {
+export function TreeDetail({ sel, d, showSimTerm, onClose }: {
   sel: Sel;
   d: CatalogData | null;
+  /** Hiện hạn SIM — Kinh Doanh, Vật Tư; Vận Hành không dùng (user chốt 30/12/2026). */
+  showSimTerm?: boolean;
   /** Có truyền = đang ở dạng drawer màn nhỏ, hiện nút đóng. */
   onClose?: () => void;
 }) {
@@ -518,7 +536,7 @@ export function TreeDetail({ sel, d, onClose }: {
       ) : zone ? <ZoneDetail zone={zone} d={d!} />
         : line ? <LineDetail line={line} d={d!} />
         : station ? <StationDetail station={station} d={d!} />
-          : point ? <PointDetail point={point} d={d!} />
+          : point ? <PointDetail point={point} d={d!} showSimTerm={showSimTerm} />
             : (
               <p className="py-10 text-center text-[13px] italic text-faint">
                 Bản ghi vừa chọn không còn nữa — bấm "Tải lại" để cập nhật cây.

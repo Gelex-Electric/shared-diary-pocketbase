@@ -22,6 +22,7 @@ import {
   ASSET_LABEL, DEFAULT_TI_SHAPE, SHAPE_LABEL, type AssetType, type Connection, type Device, type TiShape, type Zone,
 } from '../../lib/dm/types';
 import { today } from '../../lib/format';
+import { checkSimDates } from '../../lib/dm/simTerm';
 
 const TYPES: AssetType[] = ['CONGTO', 'TI', 'TU', 'GP03', 'SIM', 'KHAC'];
 const HAS_RATIO: AssetType[] = ['TI', 'TU'];
@@ -73,12 +74,14 @@ export default function AddStockModal({ open, onClose, devices, zones, onSaved }
   const [addDate, setAddDate] = useState(today());
   /** KCN nhập cho — ghi `hold_zone`, Kho vật tư xếp thiết bị theo KCN này. */
   const [addZone, setAddZone] = useState('');
+  /** Ngày kích hoạt chung cho mọi dòng SIM; để trống được, nhập sau ở màn "Thời hạn SIM". */
+  const [simDate, setSimDate] = useState('');
 
   // Mở hộp là làm mới toàn bộ.
   useEffect(() => {
     if (!open) return;
     setAddRows([newAddRow(), newAddRow(), newAddRow()]);
-    setAddDate(today()); setAddZone('');
+    setAddDate(today()); setAddZone(''); setSimDate('');
   }, [open]);
 
   const setAddRow = (key: string, patch: Partial<AddRow>) =>
@@ -174,6 +177,7 @@ export default function AddStockModal({ open, onClose, devices, zones, onSaved }
   };
   const addStates = addRows.map((r, i) => addState(r, i));
   const addReady = addRows.filter((_, i) => addStates[i].kind === 'new');
+  const hasSim = addRows.some(r => r.serial.trim() && typeOfAdd(r) === 'SIM');
   const addBad = addStates.filter(s => s.kind === 'bad').length;
   const addDup = addStates.filter(s => s.kind === 'dup').length;
 
@@ -182,6 +186,8 @@ export default function AddStockModal({ open, onClose, devices, zones, onSaved }
       return toast.warning('Chưa ghi được', `${addBad} dòng còn lỗi — xem cột "Tình trạng".`);
     }
     if (!addReady.length) return toast.warning('Chưa có gì để ghi', 'Nhập hoặc dán số No vào bảng.');
+    const simProblem = hasSim ? checkSimDates(simDate, '', today()) : '';
+    if (simProblem) return toast.warning('Ngày của SIM chưa hợp lệ', simProblem);
     setSaving(true);
     const created: Device[] = [];
     try {
@@ -194,6 +200,7 @@ export default function AddStockModal({ open, onClose, devices, zones, onSaved }
           shape: t === 'TI' ? shapeOfAdd(r) : '',
           meter_kind: t === 'CONGTO' ? kindOfAdd(r) : '',
           date_in: addDate || '', ...(addZone ? { hold_zone: addZone } : {}),
+          ...(t === 'SIM' && simDate ? { sim_activated: simDate } : {}),
         });
         created.push(rec as unknown as Device);
       }
@@ -218,6 +225,11 @@ export default function AddStockModal({ open, onClose, devices, zones, onSaved }
           <Select value={addZone} onChange={setAddZone} placeholder="Chưa chọn KCN"
             options={zones.map(z => ({ value: z.id, label: z.name }))} />
         </Field>
+        {hasSim && (
+          <Field label="Ngày kích hoạt SIM" hint="Áp cho mọi dòng SIM trong bảng; chưa biết thì để trống, nhập sau ở Thời hạn SIM">
+            <DatePicker value={simDate} onChange={setSimDate} usePortal />
+          </Field>
+        )}
       </div>
 
       <div className="rounded-lg border border-[var(--border)] bg-subtle p-4">

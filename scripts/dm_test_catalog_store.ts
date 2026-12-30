@@ -106,7 +106,7 @@ f.failNext(1); await freshCatalog(['zones']).then(() => ok('lỗi mạng phải 
 ok('lần sau tự tải lại được', (await getTables(['zones'])).zones.length === 1);
 
 f.reset(); login('u2'); await getCatalog();
-ok('đổi tài khoản: tải lại từ đầu', Object.keys(f.stats).filter(k => k.startsWith('load:')).length === 8, f.stats);
+ok('đổi tài khoản: tải lại từ đầu', Object.keys(f.stats).filter(k => k.startsWith('load:')).length === 9, f.stats);
 f.setDelay(200); const mid = freshCatalog(); await sleep(50); pb.authStore.clear();
 await mid.then(() => ok('đăng xuất giữa chừng', false), e => ok('đăng xuất giữa chừng: bỏ kết quả, không báo đỏ', repo.isAbortError(e)));
 

@@ -5,6 +5,8 @@ import {
   FileText, LayoutDashboard, Briefcase, Activity, Package, FileSignature, Bell, ListTodo,
 } from 'lucide-react';
 import SupplyTasks from '../dm/SupplyTasks';
+import SimTerms, { SIM_TERMS_LABEL } from '../dm/SimTerms';
+import { NavCount, SimNavItem, useSimAlertCount } from '../dm/SimNavItem';
 import WorkTasks from '../tasks/WorkTasks';
 import { useSupplyTasks } from '../dm/useSupplyTasks';
 import { motion, AnimatePresence } from 'motion/react';
@@ -35,7 +37,7 @@ import { GROUP_LABEL } from '../../lib/userGroup';
 type Tab =
   | 'summary' | 'work' | 'tasks' | 'alerts' | 'tou' | 'bill-confirm' | 'quick-import' | 'customer-debt' | 'customers' | 'invoice-export'
   | 'hes' | 'opchart' | 'loss' | 'sld'
-  | 'dm-general' | 'dm-catalog'
+  | 'dm-general' | 'dm-catalog' | 'sim-terms'
   | 'qlvh';
 
 const TAB_LABEL: Record<Tab, string> = {
@@ -55,6 +57,7 @@ const TAB_LABEL: Record<Tab, string> = {
   sld:             'Sơ đồ một sợi',
   'dm-general':    POINT_TREE_LABEL,
   'dm-catalog':    'Quản lý chung',
+  'sim-terms':     SIM_TERMS_LABEL,
   qlvh:            'Hợp đồng quản lý vận hành',
 };
 
@@ -70,7 +73,7 @@ const CUSTOMER_TABS: CatTab[] = ['customer'];
 const OPERATING_TABS: Tab[] = (['dm-general', 'hes', 'opchart', 'loss', 'sld'] as Tab[])
   .filter(t => !(LOSS_DISABLED && t === 'loss'));
 /** Các tab con thuộc nhóm "Quản lý vật tư thiết bị điện". */
-const ASSET_TABS: Tab[] = ['tasks', 'dm-catalog'];
+const ASSET_TABS: Tab[] = ['tasks', 'dm-catalog', 'sim-terms'];
 /** Mục con của nhóm "Quản lý Hợp đồng" — hiện chỉ 1, giữ mảng để thêm mục sau. */
 const QLVH_TABS: Tab[] = ['qlvh'];
 
@@ -83,6 +86,8 @@ export default function BusinessDashboard() {
   /** Việc của Kinh Doanh = chưa khai nhu cầu + chờ treo — mục "Treo tháo" trong Quản lý vật tư thiết bị điện. */
   const supply = useSupplyTasks('kinh_doanh');
   const taskBadge = supply.count;
+  /** SIM quá hạn + sắp hết hạn. */
+  const simBadge = useSimAlertCount();
   // Đổi màn là dịp tính lại badge — vừa khai nhu cầu ở form điểm đo xong thì số giảm ngay.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { void supply.reload(); }, [topTab]);
@@ -392,12 +397,8 @@ export default function BusinessDashboard() {
             >
               <Package className="w-5 h-5 shrink-0" />
               <span className="flex-1 text-left">Quản lý vật tư thiết bị điện</span>
-              {/* Việc Treo tháo (chưa khai nhu cầu + chờ treo) — hiện cả khi nhóm đang đóng. */}
-              {!isAssetExpanded && taskBadge > 0 && (
-                <span className="shrink-0 rounded-full bg-[#ff5b5c] px-1.5 py-0.5 text-[11px] font-black leading-none text-white">
-                  {taskBadge > 99 ? '99+' : taskBadge}
-                </span>
-              )}
+              {/* Nhóm đang đóng: gộp việc Treo tháo (chưa khai nhu cầu + chờ treo) với SIM cần gia hạn. */}
+              {!isAssetExpanded && <NavCount n={taskBadge + simBadge} />}
               <ChevronDown className={`w-4 h-4 text-faint transition-transform duration-300 ${isAssetExpanded ? 'rotate-180' : ''}`} />
             </button>
             <AnimatePresence initial={false}>
@@ -439,6 +440,8 @@ export default function BusinessDashboard() {
                       <span className="text-[11px] font-black text-red-500 shrink-0 uppercase tracking-wide">New</span>
                     </button>
                   </li>
+                  <SimNavItem active={topTab === 'sim-terms'} count={simBadge}
+                    onClick={() => { setTopTab('sim-terms'); onNavigate?.(); }} />
                 </motion.ul>
               )}
             </AnimatePresence>
@@ -646,6 +649,8 @@ export default function BusinessDashboard() {
               <GeneralManagement scope="vanphong" />
             ) : topTab === 'dm-catalog' ? (
               <CatalogEntry key="dm-catalog" scope="vanphong" tabs={CATALOG_TABS} />
+            ) : topTab === 'sim-terms' ? (
+              <SimTerms />
             ) : topTab === 'customers' ? (
               <CatalogEntry key="customers" scope="vanphong" tabs={CUSTOMER_TABS} />
             ) : topTab === 'loss' ? (

@@ -254,7 +254,27 @@ export interface Device extends PbRecord {
    * KHÔNG có TI, `gian_tiep` cho điểm đo qua TI. Trống = chưa rõ. Chỉ CONGTO.
    */
   meter_kind?: Connection | '';
+  /** Chỉ SIM: ngày kích hoạt (30/12/2026). Hạn dùng tính ở `simTerm.ts`. */
+  sim_activated?: string;
+  /** Chỉ SIM: hạn đầu nhập tay khi khác kích hoạt + 1 năm (đã gia hạn từ trước khi có app). */
+  sim_first_expiry?: string;
   note?: string;
+}
+
+/**
+ * MỘT LẦN GIA HẠN SIM (`dm_sim_renewal`) — cộng 1 năm từ hạn cũ. Không xoá, không sửa
+ * ngày; bấm nhầm thì HỦY (`cancelled_at`). Mọi ngày là chữ `YYYY-MM-DD`.
+ */
+export interface SimRenewal extends PbRecord {
+  device: string;
+  old_expiry: string;
+  new_expiry: string;
+  renewed_on: string;
+  by_name?: string;
+  note?: string;
+  cancelled_at?: string;
+  cancelled_by?: string;
+  cancel_reason?: string;
 }
 
 /**

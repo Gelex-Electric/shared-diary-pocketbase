@@ -21,16 +21,19 @@ import { LogOut, X, Menu, ChevronDown, FileText, Package, Activity } from 'lucid
 import { motion, AnimatePresence } from 'motion/react';
 import GeneralManagement, { POINT_TREE_LABEL } from '../dm/GeneralManagement';
 import CatalogEntry, { type CatTab } from '../dm/CatalogEntry';
+import SimTerms, { SIM_TERMS_LABEL } from '../dm/SimTerms';
+import { NavCount, SimNavItem, useSimAlertCount } from '../dm/SimNavItem';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import ThemeToggle from '../ui/ThemeToggle';
 import { GROUP_LABEL } from '../../lib/userGroup';
 
 /** Bỏ trang "Việc cần làm" (user chốt 02/11/2026) và "Giao việc" (user chốt 05/11/2026) của Nhóm Vật Tư. */
-type Tab = 'dm-general' | 'dm-catalog';
+type Tab = 'dm-general' | 'dm-catalog' | 'sim-terms';
 
 const TAB_LABEL: Record<Tab, string> = {
   'dm-general': POINT_TREE_LABEL,
   'dm-catalog': 'Quản lý chung',
+  'sim-terms': SIM_TERMS_LABEL,
 };
 /** Gắn vật tư dự kiến nay là tab ngang trong Quản lý chung (user chốt 02/11/2026). */
 const NAV: { id: 'operating' | 'asset'; label: string; icon: typeof Package; tab: Tab; isNew?: boolean }[] = [
@@ -45,6 +48,8 @@ export default function MaterialDashboard() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   /** Nhóm menu đang mở — mở nhóm này thì nhóm kia tự đóng, như hai khối kia. */
   const [openGroup, setOpenGroup] = useState<'operating' | 'asset' | null>('asset');
+  /** SIM quá hạn + sắp hết hạn. */
+  const simBadge = useSimAlertCount();
 
   const handleLogout = () => { pb.authStore.clear(); window.location.reload(); };
 
@@ -77,11 +82,12 @@ export default function MaterialDashboard() {
               id={`nav-${id}`}
               onClick={() => setOpenGroup(g => (g === id ? null : id))}
               className={`vl-sidebar-link relative w-full flex items-center gap-4 px-6 py-[.7rem] text-[.875rem] font-semibold transition-all ${
-                topTab === tab ? 'vl-sidebar-active text-accent' : 'text-dim hover:bg-subtle'
+                topTab === tab || (id === 'asset' && topTab === 'sim-terms') ? 'vl-sidebar-active text-accent' : 'text-dim hover:bg-subtle'
               }`}
             >
               <Icon className="w-5 h-5 shrink-0" />
               <span className="flex-1 text-left">{label}</span>
+              {id === 'asset' && openGroup !== id && <NavCount n={simBadge} />}
               <ChevronDown className={`w-4 h-4 text-faint transition-transform duration-300 ${openGroup === id ? 'rotate-180' : ''}`} />
             </button>
             <AnimatePresence initial={false}>
@@ -106,6 +112,10 @@ export default function MaterialDashboard() {
                       {isNew && <span className="text-[11px] font-black text-red-500 shrink-0 uppercase tracking-wide">New</span>}
                     </button>
                   </li>
+                  {id === 'asset' && (
+                    <SimNavItem active={topTab === 'sim-terms'} count={simBadge}
+                      onClick={() => { setTopTab('sim-terms'); onNavigate?.(); }} />
+                  )}
                 </motion.ul>
               )}
             </AnimatePresence>
@@ -219,6 +229,8 @@ export default function MaterialDashboard() {
             <ErrorBoundary key={topTab}>
             {topTab === 'dm-general' ? (
               <GeneralManagement scope="vanphong" />
+            ) : topTab === 'sim-terms' ? (
+              <SimTerms />
             ) : (
               <CatalogEntry key="dm-catalog" scope="vanphong" tabs={CATALOG_TABS} />
             )}

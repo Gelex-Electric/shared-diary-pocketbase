@@ -18,6 +18,7 @@ import { purposeLabelOf } from '../../lib/dm/naming';
 import { STATUS_LABEL } from '../../lib/dm/types';
 import type { Asset, Point, PointStatus } from '../../lib/dm/types';
 import { noLoadOfPoint, useNoLoadSerials } from '../../lib/dm/noLoad';
+import { SIM_STATE_LABEL, type SimState } from '../../lib/dm/simTerm';
 
 interface PointBadge {
   icon: LucideIcon;
@@ -132,6 +133,19 @@ export function NoLoadTag({ point, assets }: { point: Pick<Point, 'id'>; assets:
     <span className="vl-badge vl-badge-info"
       title={`Công tơ ${hit.serial}: I = 0 cả ngày ${hit.at.slice(0, 10)}; bản ghi gần nhất ${hit.at} có U = ${hit.u} V`}>
       Vận hành không tải
+    </span>
+  );
+}
+
+/** Tag hạn dùng của SIM — luật ở `lib/dm/simTerm.ts`. */
+const SIM_TERM_STYLE: Record<SimState, string> = {
+  over: 'vl-badge-danger', soon: 'vl-badge-warning', ok: 'vl-badge-success', none: 'vl-badge-neutral',
+};
+
+export function SimTermTag({ state }: { state: SimState }) {
+  return (
+    <span className={`vl-badge ${SIM_TERM_STYLE[state]}`} title={SIM_STATE_LABEL[state]}>
+      {state === 'none' ? 'Chưa có ngày' : SIM_STATE_LABEL[state]}
     </span>
   );
 }
