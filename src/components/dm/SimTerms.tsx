@@ -1,5 +1,5 @@
 /**
- * THỜI HẠN SIM — ngày kích hoạt, ngày hết hạn, gia hạn mỗi lần 1 năm (30/12/2026,
+ * THỜI HẠN SIM — ngày kích hoạt, ngày hết hạn, gia hạn mặc định 1 năm (30/12/2026,
  * plan `2026-12-30-thoi-han-sim.md`). Dùng chung cho Kinh Doanh và Vật Tư, nằm trong
  * "Quản lý vật tư thiết bị điện"; Vận Hành không có màn này (user chốt).
  *
@@ -65,6 +65,10 @@ export default function SimTerms() {
   const [modal, setModal] = useState<Modal | null>(null);
   /* Ô nhập của các hộp; đặt lại mỗi lần mở. */
   const [note, setNote] = useState('');
+  /** Hạn mới đã sửa tay, theo id SIM; chưa sửa thì cộng 1 năm từ hạn cũ. */
+  const [newExpiry, setNewExpiry] = useState<Record<string, string>>({});
+  /** Ngày áp chung khi gia hạn nhiều SIM. */
+  const [sameDay, setSameDay] = useState('');
   const [activated, setActivated] = useState('');
   const [firstExpiry, setFirstExpiry] = useState('');
 
@@ -93,7 +97,7 @@ export default function SimTerms() {
   const renewable = pickedRows.filter(r => r.term.expiry);
   const open = rows.find(r => r.device.id === openId);
 
-  const openRenew = (list: SimRow[]) => { setNote(''); setModal({ kind: 'renew', rows: list }); };
+  const openRenew = (list: SimRow[]) => { setNote(''); setNewExpiry({}); setSameDay(''); setModal({ kind: 'renew', rows: list }); };
   const openDates = (list: SimRow[]) => {
     const one = list.length === 1 ? list[0].device : undefined;
     setActivated((one?.sim_activated ?? '').slice(0, 10));
@@ -140,16 +144,21 @@ export default function SimTerms() {
 
   const who = () => String(pb.authStore.record?.name ?? '').trim();
 
-  const plans = modal?.kind === 'renew' ? planRenew(modal.rows, now) : [];
-  const saveRenew = () => modal?.kind === 'renew' && run(modal.rows, async tick => {
-    for (const p of plans) {
-      await renewalRepo.create({
-        device: p.device.id, old_expiry: p.oldExpiry, new_expiry: p.newExpiry,
-        renewed_on: now, by_name: who(), note: note.trim(), cancelled_at: '',
-      });
-      tick();
-    }
-  }, 'Đã gia hạn thêm 1 năm');
+  const plans = modal?.kind === 'renew' ? planRenew(modal.rows, now, newExpiry) : [];
+  const badPlans = plans.filter(p => p.problem).length;
+  const saveRenew = () => {
+    if (modal?.kind !== 'renew') return;
+    if (badPlans) return toast.warning('Hạn mới chưa hợp lệ', `${badPlans} SIM cần sửa lại ngày hết hạn mới.`);
+    void run(modal.rows, async tick => {
+      for (const p of plans) {
+        await renewalRepo.create({
+          device: p.device.id, old_expiry: p.oldExpiry, new_expiry: p.newExpiry,
+          renewed_on: now, by_name: who(), note: note.trim(), cancelled_at: '',
+        });
+        tick();
+      }
+    }, 'Đã gia hạn');
+  };
 
   /** Đã có lần gia hạn còn hiệu lực thì hạn tính theo lần đó — không cho sửa hạn đầu nữa. */
   const expiryLocked = modal?.kind === 'dates' && modal.rows.some(r => r.term.latest);
@@ -196,7 +205,7 @@ export default function SimTerms() {
         <div>
           <h2 className="text-2xl font-bold text-ink">{SIM_TERMS_LABEL}</h2>
           <p className="mt-1 text-sm text-soft">
-            Mỗi lần gia hạn cộng 1 năm từ hạn cũ. Báo trước {SIM_WARN_DAYS} ngày khi SIM sắp hết hạn.
+            Gia hạn mặc định thêm 1 năm từ hạn cũ, sửa được ngày. Báo trước {SIM_WARN_DAYS} ngày khi SIM sắp hết hạn.
           </p>
         </div>
         <button onClick={() => void load(true)} disabled={loading}
@@ -245,7 +254,7 @@ export default function SimTerms() {
           <span className="text-[13px] font-bold text-accent">Đã chọn {pickedRows.length} SIM</span>
           <button onClick={() => openRenew(renewable)} disabled={!renewable.length}
             className="vl-btn vl-btn-primary vl-btn-sm flex items-center gap-2">
-            <CalendarPlus className="h-4 w-4" /> Gia hạn 1 năm
+            <CalendarPlus className="h-4 w-4" /> Gia hạn
           </button>
           <button onClick={() => openDates(pickedRows)} className="vl-btn vl-btn-outline-primary vl-btn-sm flex items-center gap-2">
             <Edit2 className="h-4 w-4" /> Nhập ngày kích hoạt
@@ -304,7 +313,7 @@ export default function SimTerms() {
             <td className="px-6 py-4 pr-8 text-right">
               <div className="flex justify-end gap-2">
                 <button onClick={() => openRenew([r])} disabled={!r.term.expiry} aria-label={`Gia hạn ${r.device.serial}`}
-                  title={r.term.expiry ? 'Gia hạn 1 năm' : 'Nhập ngày kích hoạt trước'}
+                  title={r.term.expiry ? 'Gia hạn' : 'Nhập ngày kích hoạt trước'}
                   className="rounded p-2 text-soft transition-colors hover:bg-accent-soft hover:text-accent disabled:cursor-not-allowed disabled:opacity-75">
                   <CalendarPlus className="h-5 w-5" />
                 </button>
@@ -324,7 +333,7 @@ export default function SimTerms() {
         headerExtra={open && <SimTermTag state={open.term.state} />}
         footer={open && <>
           <button className="vl-btn vl-btn-secondary" onClick={() => openDates([open])}>Sửa ngày kích hoạt</button>
-          <button className="vl-btn vl-btn-primary" disabled={!open.term.expiry} onClick={() => openRenew([open])}>Gia hạn 1 năm</button>
+          <button className="vl-btn vl-btn-primary" disabled={!open.term.expiry} onClick={() => openRenew([open])}>Gia hạn</button>
         </>}>
         {open && (
           <div className="space-y-5 p-5">
@@ -372,20 +381,36 @@ export default function SimTerms() {
       </SideSheet>
 
       {/* ------------------------- Gia hạn ------------------------- */}
-      <FormModal open={modal?.kind === 'renew'} title={`Gia hạn ${plans.length} SIM thêm 1 năm`} saving={saving}
-        onClose={() => setModal(null)} onSubmit={() => void saveRenew()} submitLabel="Gia hạn 1 năm">
+      <FormModal open={modal?.kind === 'renew'} title={`Gia hạn ${plans.length} SIM`} saving={saving}
+        onClose={() => setModal(null)} onSubmit={saveRenew} submitLabel="Gia hạn">
+        <p className="text-[13px] text-soft">Hạn mới điền sẵn là hạn cũ cộng 1 năm. Thời hạn khác thì sửa ngày ở cột “Hạn mới”.</p>
+        {plans.length > 1 && (
+          <Field label="Đặt cùng một hạn mới cho tất cả" hint="Không bắt buộc. Chọn ngày ở đây sẽ thay ngày của mọi SIM bên dưới">
+            <DatePicker value={sameDay} usePortal onChange={v => {
+              // Ô ngày báo lại cả khi chỉ bấm vào rồi rời đi — không đổi thì đừng đè các dòng đã sửa riêng.
+              if (v === sameDay) return;
+              setSameDay(v);
+              if (v) setNewExpiry(Object.fromEntries(plans.map(p => [p.device.id, v])));
+            }} />
+          </Field>
+        )}
         <div className="max-h-[45vh] overflow-y-auto rounded-lg border border-[var(--border)]">
-          <table className="vl-table w-full text-left text-sm">
+          <table className="vl-table w-full table-fixed text-left text-sm">
             <thead><tr className="border-b border-[var(--border)]">
-              <th className="px-4 py-3">Số SIM</th><th className="px-4 py-3">Hạn cũ</th><th className="px-4 py-3">Hạn mới</th>
+              <th className="w-[40%] px-3 py-3 sm:w-1/2 sm:px-4">Số SIM</th><th className="px-3 py-3 sm:px-4">Hạn mới</th>
             </tr></thead>
             <tbody className="divide-y divide-[var(--border)]">
               {plans.map(p => (
                 <tr key={p.device.id}>
-                  <td className="px-4 py-2 font-mono text-[13px] font-bold text-ink">{p.device.serial}</td>
-                  <td className="px-4 py-2 tabular-nums text-soft">{dmy(p.oldExpiry)}</td>
-                  <td className="px-4 py-2 tabular-nums font-bold text-ink">
-                    {dmy(p.newExpiry)} {p.stillOver && <span className="vl-badge vl-badge-danger">vẫn quá hạn</span>}
+                  <td className="px-3 py-2 sm:px-4">
+                    <span className="block break-all font-mono text-[13px] font-bold text-ink">{p.device.serial}</span>
+                    <span className="text-[12px] tabular-nums text-soft">Hạn cũ {dmy(p.oldExpiry)}</span>
+                  </td>
+                  <td className="px-3 py-2 sm:px-4">
+                    <DatePicker value={p.newExpiry} usePortal
+                      onChange={v => setNewExpiry(s => ({ ...s, [p.device.id]: v }))} />
+                    {p.problem && <p className="mt-1 text-[11px] font-semibold text-bad">Hạn mới {p.problem}</p>}
+                    {p.stillOver && <p className="mt-1"><span className="vl-badge vl-badge-danger">vẫn quá hạn</span></p>}
                   </td>
                 </tr>
               ))}
@@ -394,7 +419,7 @@ export default function SimTerms() {
         </div>
         {plans.some(p => p.stillOver) && (
           <div className="vl-alert vl-alert-light-warning text-[12px]">
-            Có SIM quá hạn hơn 1 năm: gia hạn lần này xong vẫn quá hạn, cần gia hạn thêm lần nữa.
+            Có SIM sau lần gia hạn này vẫn quá hạn. Sửa hạn mới, hoặc gia hạn thêm lần nữa.
           </div>
         )}
         <Field label="Ghi chú" hint="Không bắt buộc, ví dụ số hóa đơn của nhà mạng">

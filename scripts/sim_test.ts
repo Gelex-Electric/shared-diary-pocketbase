@@ -3,7 +3,7 @@
  * Chạy: npx tsx scripts/sim_test.ts
  */
 import {
-  addYears, checkSimDates, countStates, daysBetween, firstExpiryOf, planRenew, simAlertCount, simRows, simTerm, stateOf,
+  addYears, checkNewExpiry, checkSimDates, countStates, daysBetween, firstExpiryOf, planRenew, simAlertCount, simRows, simTerm, stateOf,
 } from '../src/lib/dm/simTerm';
 import type { Asset, Device, Point, SimRenewal, Station } from '../src/lib/dm/types';
 
@@ -68,6 +68,16 @@ eq(planRenew(rows, T).map(p => [p.device.id, p.oldExpiry, p.newExpiry, p.stillOv
   'gia hạn từ HẠN CŨ, bỏ SIM chưa có hạn');
 eq(planRenew(simRows({ ...src, devices: [sim('g', { sim_activated: '2023-01-10' })] }, T), T).map(p => [p.newExpiry, p.stillOver]),
   [['2025-01-10', true]], 'quá hạn nhiều năm: vẫn chỉ cộng 1 năm và báo còn quá hạn');
+
+const sua = planRenew(rows, T, { a: '2026-07-10', b: '2027-07-20', c: '' });
+eq(sua.map(p => [p.newExpiry, p.stillOver, p.problem]),
+  [['2026-07-10', true, ''], ['2027-07-20', false, ''], ['', false, 'chưa có ngày']],
+  'sửa hạn mới khác 1 năm: dùng ngày đã sửa, báo còn quá hạn / thiếu ngày');
+eq(checkNewExpiry('2027-01-10', '2027-01-10') !== '', true, 'hạn mới trùng hạn cũ: chặn');
+eq(checkNewExpiry('2027-01-10', '2026-12-31') !== '', true, 'hạn mới trước hạn cũ: chặn');
+eq(checkNewExpiry('2027-01-10', '2037-01-10'), '', 'đúng 10 năm: được');
+eq(checkNewExpiry('2027-01-10', '2072-01-10') !== '', true, 'gõ nhầm năm: chặn');
+eq(simTerm(a, [gh('r9', 'a', '2026-01-10', '2026-07-10')], '2026-06-20').state, 'soon', 'gia hạn 6 tháng: cảnh báo theo đúng hạn đó');
 
 eq(checkSimDates('', '', T), '', 'để trống cả hai: được');
 eq(checkSimDates('2026-01-01', '', T), '', 'chỉ có ngày kích hoạt: được');

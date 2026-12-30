@@ -4,7 +4,8 @@
  *
  * Hạn hiện tại luôn SUY RA, không lưu cột riêng:
  *   lần gia hạn chưa hủy mới nhất → `sim_first_expiry` → ngày kích hoạt + 1 năm.
- * Mỗi lần gia hạn cộng đúng 1 năm TỪ HẠN CŨ, không phải từ ngày bấm (user chốt).
+ * Gia hạn mặc định cộng 1 năm TỪ HẠN CŨ, không phải từ ngày bấm; người dùng sửa được
+ * ngày hết hạn mới vì nhà mạng có thể cho thời hạn khác (user chốt 30/12/2026).
  */
 import type { Asset, Device, Line, Point, SimRenewal, Station } from './types';
 import { buildStock, type StockRow } from './stock';
@@ -113,15 +114,32 @@ export interface RenewPlan {
   device: Device;
   oldExpiry: string;
   newExpiry: string;
-  /** Cộng 1 năm rồi mà vẫn quá hạn — phải gia hạn thêm lần nữa. */
+  /** Hạn mới vẫn ở quá khứ — phải gia hạn thêm lần nữa. */
   stillOver: boolean;
+  /** Vì sao ngày mới không dùng được; rỗng = hợp lệ. */
+  problem: string;
 }
 
-/** SIM chưa có hạn thì không gia hạn được — bỏ khỏi kế hoạch. */
-export function planRenew(rows: SimRow[], today: string): RenewPlan[] {
+/** Hạn mới cách hạn cũ quá chừng này năm thì coi là gõ nhầm năm. */
+export const SIM_MAX_YEARS = 10;
+
+export function checkNewExpiry(oldExpiry: string, newExpiry: string): string {
+  if (!isYmd(newExpiry)) return 'chưa có ngày';
+  if (newExpiry <= oldExpiry) return 'phải sau hạn cũ';
+  if (newExpiry > addYears(oldExpiry, SIM_MAX_YEARS)) return `quá ${SIM_MAX_YEARS} năm, kiểm tra lại`;
+  return '';
+}
+
+/**
+ * SIM chưa có hạn thì không gia hạn được — bỏ khỏi kế hoạch.
+ * `edited`: hạn mới người dùng sửa tay, theo id SIM; không có thì cộng 1 năm.
+ */
+export function planRenew(rows: SimRow[], today: string, edited: Record<string, string> = {}): RenewPlan[] {
   return rows.filter(r => r.term.expiry).map(r => {
-    const newExpiry = addYears(r.term.expiry);
-    return { device: r.device, oldExpiry: r.term.expiry, newExpiry, stillOver: newExpiry < today };
+    const oldExpiry = r.term.expiry;
+    const newExpiry = edited[r.device.id] ?? addYears(oldExpiry);
+    const problem = checkNewExpiry(oldExpiry, newExpiry);
+    return { device: r.device, oldExpiry, newExpiry, stillOver: !problem && newExpiry < today, problem };
   });
 }
 

@@ -262,7 +262,7 @@ export interface Device extends PbRecord {
 }
 
 /**
- * MỘT LẦN GIA HẠN SIM (`dm_sim_renewal`) — cộng 1 năm từ hạn cũ. Không xoá, không sửa
+ * MỘT LẦN GIA HẠN SIM (`dm_sim_renewal`) — mặc định cộng 1 năm từ hạn cũ. Không xoá, không sửa
  * ngày; bấm nhầm thì HỦY (`cancelled_at`). Mọi ngày là chữ `YYYY-MM-DD`.
  */
 export interface SimRenewal extends PbRecord {
