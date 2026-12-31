@@ -55,23 +55,6 @@ async function startServer() {
     }
   }));
 
-  // ==================== PROXY CCIS / HĐĐT (SOAP muabandien) ====================
-  // Lấy XML hóa đơn điện tử trực tiếp từ web service GELEX (tránh CORS trình duyệt).
-  app.use('/ccis', createProxyMiddleware({
-    target: 'https://muabandien.gelex-electric.com',
-    changeOrigin: true,
-    pathRewrite: { '^/ccis': '' },
-    timeout: 120000,
-    proxyTimeout: 120000,
-    on: {
-      error: (err, req, res) => {
-        console.error('Proxy CCIS error:', err.message);
-        // @ts-ignore
-        res.status(502).send('Dịch vụ HĐĐT (muabandien) không phản hồi. Vui lòng thử lại.');
-      }
-    }
-  }));
-
   // ==================== API HÓA ĐƠN ĐIỆN TỬ (BILLVAL + PDF CCIS) ====================
   // Đứng TRƯỚC static + SPA fallback. Khóa CCIS_BILLVAL_KEY chỉ dùng ở đây (server/ccis.ts).
   app.use('/api/einvoice', einvoiceRouter());
@@ -107,7 +90,7 @@ async function startServer() {
 
     // SPA fallback
     app.get('*', (req, res) => {
-      if (req.path.startsWith('/pb') || req.path === '/_' || req.path.startsWith('/hes') || req.path.startsWith('/ccis') || req.path.startsWith('/api')) {
+      if (req.path.startsWith('/pb') || req.path === '/_' || req.path.startsWith('/hes') || req.path.startsWith('/api')) {
         res.status(404).end();
         return;
       }

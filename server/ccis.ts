@@ -1,6 +1,6 @@
 /**
- * Gọi CCIS (muabandien) từ SERVER: tra đơn vị + sổ của một hóa đơn, dựng BILLVAL,
- * tải PDF giấy báo / hóa đơn. Plan: plans/2026-10-01-ccis-billval-pdf.md.
+ * Dựng BILLVAL của một hóa đơn NGAY TỪ XML (không gọi CCIS — user chốt 31/12/2026) và tải PDF
+ * giấy báo / hóa đơn từ CCIS cho luồng SharePoint (`sharepointPush.ts`).
  *
  * Biến môi trường:
  *   CCIS_BILLVAL_KEY  (bắt buộc) khóa mã hóa BILLVAL — xem `billval.ts`.
@@ -25,17 +25,11 @@ export class CcisError extends Error {
   constructor(message: string, public status = 502) { super(message); }
 }
 
-function request(method: 'GET' | 'POST', path: string, body?: string): Promise<{ status: number; type: string; data: Buffer }> {
+function request(path: string): Promise<{ status: number; type: string; data: Buffer }> {
   return new Promise((resolve, reject) => {
     const req = https.request({
-      host: HOST(), servername: SNI(), port: 443, method, path,
-      headers: {
-        Host: SNI(),
-        ...(body !== undefined ? {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'Content-Length': Buffer.byteLength(body),
-        } : {}),
-      },
+      host: HOST(), servername: SNI(), port: 443, method: 'GET', path,
+      headers: { Host: SNI() },
       timeout: 90_000,
     }, res => {
       const chunks: Buffer[] = [];
@@ -46,98 +40,74 @@ function request(method: 'GET' | 'POST', path: string, body?: string): Promise<{
     });
     req.on('timeout', () => req.destroy(new Error('CCIS quá thời gian chờ')));
     req.on('error', err => reject(new CcisError(`Không kết nối được CCIS (${HOST()}): ${err.message}`)));
-    if (body !== undefined) req.write(body);
     req.end();
   });
 }
 
-/** Gọi phương thức ASMX dạng form (`/Service_HDDT.asmx/<method>`), trả XML. */
-async function asmx(method: string, params: Record<string, string | number>): Promise<string> {
-  const body = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)])).toString();
-  const r = await request('POST', `/Service_HDDT.asmx/${method}`, body);
-  if (r.status !== 200) throw new CcisError(`CCIS ${method} trả HTTP ${r.status}`);
-  return r.data.toString('utf8');
+/**
+ * Mã sổ (FigureBookId) theo MST bên bán + BookCode trong XML. XML không có mã đơn vị / mã sổ, nhưng cặp
+ * BookCode → FigureBookId cố định (CCIS `GetFigureBook` 12/2025–12/2026; đối chiếu 340/340 BILLVAL cũ, 31/12/2026).
+ * CCIS mở sổ mới ⇒ thêm vào đây. KHÔNG đoán: sổ lạ thì báo lỗi, vì sai sổ là mở không ra giấy báo.
+ */
+const CCIS_BOOKS: Record<string, { departmentId: number; books: Record<string, number> }> = {
+  '0109975082': { // GELEX
+    departmentId: 2,
+    books: {
+      TH1K: 1, TH2K: 33, TH3K: 3, 'PĐ1K': 22, '03.1K': 29, S32K: 40, S33K: 37,
+      TTI1K: 38, TTI2K: 35, TTI3K: 34, SDP: 26,
+    },
+  },
+  '0110199765': { // GELEX Hưng Yên
+    departmentId: 12,
+    books: { YM1K: 27, YM2K: 24, YM3K: 23, 'Sổ dự phòng': 32, JOINT: 39, FM: 41 },
+  },
+};
+
+/** Các giá trị khác nhau của một `TTin` (TTruong → DLieu) trong XML hóa đơn. */
+function ttin(xml: string, name: string): string[] {
+  const re = new RegExp(`<TTruong>${name}</TTruong>\\s*<KDLieu>[^<]*</KDLieu>\\s*<DLieu>([^<]*)</DLieu>`, 'g');
+  return [...new Set([...xml.matchAll(re)].map(m => m[1].trim()).filter(Boolean))];
 }
 
-/** Giá trị tag đầu tiên (XML phẳng của ASMX). */
-const tag = (xml: string, name: string) =>
-  (xml.match(new RegExp(`<${name}>([^<]*)</${name}>`)) || [])[1]?.trim() ?? '';
+/** BookCode của các công tơ trong XML hóa đơn. */
+export const bookCodesOfXml = (xml: string): string[] => ttin(xml, 'BookCode');
 
-interface BillInfo {
-  departmentId: number; month: number; year: number; term: number; billType: string; customerCode: string;
-}
-
-async function getBillInfo(billId: string): Promise<BillInfo> {
-  const xml = await asmx('GetBillInfo', { billId });
-  const info = {
-    departmentId: Number(tag(xml, 'DepartmentId')), month: Number(tag(xml, 'Month')),
-    year: Number(tag(xml, 'Year')), term: Number(tag(xml, 'Term')),
-    billType: tag(xml, 'BillType'), customerCode: tag(xml, 'CustomerCode'),
+/** 8 trường BILLVAL lấy từ XML hóa đơn gốc. Thiếu trường hoặc sổ lạ ⇒ lỗi 422, không đoán. */
+export function billvalFieldsOfXml(xml: string): BillvalFields {
+  const inBlock = (block: string, name: string) =>
+    (xml.match(new RegExp(`<${block}>[\\s\\S]*?</${block}>`))?.[0].match(new RegExp(`<${name}>([^<]*)</${name}>`)) || [])[1]?.trim() ?? '';
+  const mst = inBlock('NBan', 'MST');
+  const seller = CCIS_BOOKS[mst];
+  if (!seller) throw new CcisError(`Chưa khai mã đơn vị CCIS cho bên bán MST ${mst || '(trống)'}.`, 422);
+  const codes = bookCodesOfXml(xml).map(c => c.normalize('NFC'));
+  if (codes.length !== 1) throw new CcisError(`XML phải có đúng một mã sổ (BookCode), đang có ${codes.length}.`, 422);
+  const figureBookId = seller.books[codes[0]];
+  if (!figureBookId) throw new CcisError(`Sổ "${codes[0]}" chưa có trong bảng mã sổ CCIS — cần bổ sung vào server/ccis.ts.`, 422);
+  const fields: BillvalFields = {
+    departmentId: seller.departmentId, month: Number(ttin(xml, 'Month')[0]), year: Number(ttin(xml, 'Year')[0]),
+    billType: ttin(xml, 'BillType')[0] ?? '', status: 0, billId: ttin(xml, 'BillId')[0] ?? '',
+    figureBookId, customerCode: inBlock('NMua', 'MKHang'),
   };
-  if (tag(xml, 'BillId') !== billId || !info.departmentId || !info.month || !info.year || !info.billType) {
-    throw new CcisError(`CCIS không trả đủ thông tin cho BillId ${billId} (GetBillInfo).`);
+  if (!fields.month || !fields.year || !fields.billType || !fields.billId || !fields.customerCode) {
+    throw new CcisError('XML thiếu tháng, năm, loại hóa đơn, BillId hoặc mã khách hàng.', 422);
   }
-  return info;
-}
-
-async function getFigureBooks(departmentId: number, year: number, month: number) {
-  const xml = await asmx('GetFigureBook', { departmentId, Year: year, Month: month });
-  const books = new Map<number, string>(); // id → BookCode (danh sách có thể trùng — loại theo id)
-  for (const m of xml.matchAll(/<FigureBookId>(\d+)<\/FigureBookId>[\s\S]*?<BookCode>([^<]*)<\/BookCode>/g)) {
-    books.set(Number(m[1]), m[2].trim());
-  }
-  return books;
-}
-
-async function billInBook(term: number, month: number, year: number, figureBookId: number, billId: string) {
-  const xml = await asmx('GetBill', { term, month, year, figureBookId });
-  return xml.includes(`<BillId>${billId}</BillId>`);
-}
-
-/** BookCode của các công tơ trong XML hóa đơn (`TTin` BookCode của từng dòng chỉ số). */
-export function bookCodesOfXml(xml: string): string[] {
-  const out = new Set<string>();
-  for (const m of xml.matchAll(/<TTruong>BookCode<\/TTruong>\s*<KDLieu>[^<]*<\/KDLieu>\s*<DLieu>([^<]+)<\/DLieu>/g)) {
-    out.add(m[1].trim());
-  }
-  return [...out];
+  return fields;
 }
 
 export interface ResolvedBillval { fields: BillvalFields; billval: string }
 
-/**
- * Dựng BILLVAL cho một hóa đơn: GetBillInfo → sổ khớp BookCode của XML → GetBill xác nhận
- * hóa đơn nằm trong sổ đó. Không khớp BookCode thì thử lần lượt mọi sổ của đơn vị trong kỳ.
- * Không đoán: không xác nhận được sổ thì báo lỗi, KHÔNG mặc định sổ nào.
- */
-export async function resolveBillval(billId: string, xml: string): Promise<ResolvedBillval> {
-  const key = billvalKey();
-  const info = await getBillInfo(billId);
-  const books = await getFigureBooks(info.departmentId, info.year, info.month);
-  if (!books.size) throw new CcisError(`CCIS không có sổ nào cho đơn vị ${info.departmentId}, ${info.month}/${info.year}.`);
-  const wanted = new Set(bookCodesOfXml(xml));
-  const ordered = [...books].sort(([, a], [, b]) => Number(wanted.has(b)) - Number(wanted.has(a)));
-  // Kỳ của sổ: thử kỳ của hóa đơn trước, rồi 1..3 (GetBillInfo đôi khi trả Term=0).
-  const terms = [...new Set([info.term, 1, 2, 3].filter(t => t > 0))];
-  for (const [figureBookId] of ordered) {
-    for (const term of terms) {
-      if (await billInBook(term, info.month, info.year, figureBookId, billId)) {
-        const fields: BillvalFields = {
-          departmentId: info.departmentId, month: info.month, year: info.year, billType: info.billType,
-          status: 0, billId, figureBookId, customerCode: info.customerCode,
-        };
-        return { fields, billval: encryptBillval(billvalPlain(fields), key) };
-      }
-    }
-  }
-  throw new CcisError(`Không tìm thấy sổ chứa BillId ${billId} (đơn vị ${info.departmentId}, ${info.month}/${info.year}).`);
+/** Dựng BILLVAL từ XML. `billId` là BillId đã lưu ở `einvoice`, phải khớp XML. */
+export function resolveBillval(billId: string, xml: string): ResolvedBillval {
+  const fields = billvalFieldsOfXml(xml);
+  if (fields.billId !== billId) throw new CcisError(`BillId trong XML (${fields.billId}) khác hóa đơn (${billId}).`, 422);
+  return { fields, billval: encryptBillval(billvalPlain(fields), billvalKey()) };
 }
 
 export type PdfViewType = 'NOTI' | 'BILLPDF';
 
 /** Tải PDF giấy báo (NOTI) hoặc hóa đơn (BILLPDF). Không phải PDF ⇒ lỗi (thường là trang lỗi/đăng nhập). */
 export async function fetchCcisPdf(billval: string, viewType: PdfViewType): Promise<Buffer> {
-  const r = await request('GET',
+  const r = await request(
     `/ReportViewer/BillViewer.aspx?viewType=${viewType}&BILLVAL=${encodeURIComponent(billval)}`);
   if (r.status !== 200 || r.data.subarray(0, 5).toString('latin1') !== '%PDF-') {
     throw new CcisError(`CCIS không trả PDF ${viewType} (HTTP ${r.status}, ${r.type || 'không rõ kiểu'}).`);
