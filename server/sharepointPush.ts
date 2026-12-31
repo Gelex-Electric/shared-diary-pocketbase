@@ -1,8 +1,8 @@
 /**
  * Đẩy một hóa đơn điện tử sang Power Automate (flow "Dong bo HoaDon") để ghi vào list SharePoint.
  *
- * Gọi NGAY SAU KHI `POST /api/einvoice/:id/billval` lưu xong BILLVAL (server/einvoiceApi.ts) ⇒ lúc đó
- * đã tải được 2 PDF. Gói gửi đi gồm metadata + 3 file (giấy báo NOTI, hóa đơn BILLPDF, XML) dạng base64,
+ * Gọi NGAY SAU KHI `POST /api/einvoice/:id/billval` lưu xong BILLVAL (server/einvoiceApi.ts). Gói gửi đi gồm
+ * metadata + 3 file base64: giấy báo (CCIS), PDF hóa đơn (HILO — bản CCIS để trống mã cơ quan thuế), XML,
  * nên flow KHÔNG cần đăng nhập PocketBase (không giữ mật khẩu/token trong flow).
  *
  * Biến môi trường:
@@ -10,13 +10,15 @@
  *                    chỉ đặt ở Railway, KHÔNG ghi vào repo/log). Không đặt ⇒ không đẩy (localhost).
  *
  * Chạy NỀN, nối tiếp từng hóa đơn (nạp 50 XML không bắn 100 request CCIS cùng lúc); lỗi chỉ ghi log,
- * không làm hỏng việc lấy BILLVAL. Flow nên upsert theo `BillId` (unique) vì nạp lại cũng đẩy lại.
+ * không làm hỏng việc lấy BILLVAL. Thiếu một trong hai PDF thì KHÔNG đẩy gì: flow xóa tệp cũ rồi mới gắn tệp mới,
+ * nên không được đẩy thiếu, cũng không lùi về bản CCIS thiếu mã. Flow nên upsert theo `BillId` (unique) vì nạp lại cũng đẩy lại.
  */
 import { fetchCcisPdf } from './ccis';
+import { fetchHiloPdf } from './hilo';
 
-/** Trường metadata đọc kèm khi lấy BILLVAL — cũng là các trường gửi sang flow (trừ `xml`). */
+/** Trường đọc kèm khi lấy BILLVAL — cũng là các trường gửi sang flow (trừ `xml` và 2 trường chỉ để tìm trên HILO). */
 export const SHAREPOINT_FIELDS =
-  'id,BillId,xml,LoaiHD,Year,Month,Term,KHHDon,SHDon,NLap,MCCQT,MaTraCuu,MKHang,NMua,TgTTTBSo';
+  'id,BillId,xml,LoaiHD,Year,Month,Term,KHHDon,SHDon,NLap,MCCQT,MaTraCuu,MKHang,NMua,TgTTTBSo,KHMSHDon,MSTNBan';
 
 let chain: Promise<void> = Promise.resolve();
 
@@ -32,9 +34,9 @@ export function queueSharepointPush(rec: Record<string, any>, billval: string): 
 
 async function push(url: string, rec: Record<string, any>, billval: string): Promise<void> {
   const noti = await fetchCcisPdf(billval, 'NOTI');
-  const bill = await fetchCcisPdf(billval, 'BILLPDF');
+  const bill = await fetchHiloPdf(rec);
   const base = `${rec.MKHang || ''}_${rec.KHHDon || ''}-${rec.SHDon || ''}`.replace(/[^\w.-]/g, '_');
-  const { xml, ...meta } = rec;
+  const { xml, KHMSHDon: _mauSo, MSTNBan: _mst, ...meta } = rec;
   const body = JSON.stringify({
     ...meta,
     files: [
