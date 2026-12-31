@@ -3,7 +3,8 @@
  *
  *   POST /api/einvoice/:id/billval        tra CCIS, dựng BILLVAL, lưu vào einvoice; xong thì (nếu có
  *                                         FLOW_DONGBO_URL) đẩy nền hóa đơn + 3 file sang flow SharePoint
- *   GET  /api/einvoice/:id/pdf/:type      PDF giấy báo (NOTI) / hóa đơn (BILLPDF), không lưu
+ *   GET  /api/einvoice/:id/pdf/:type      PDF giấy báo (NOTI, từ CCIS, cần BILLVAL) / hóa đơn (BILLPDF, từ cổng
+ *                                         HILO, không cần BILLVAL — server/hilo.ts), không lưu
  *
  * Xác thực: header `Authorization` = token PocketBase của người dùng (pb.authStore.token).
  * Nhóm (cùng luật `src/lib/userGroup.ts`): lấy BILLVAL chỉ khối Kinh doanh; XEM PDF cho Kinh doanh + Vận hành
@@ -13,6 +14,7 @@
  */
 import express, { type Request, type Response, type NextFunction } from 'express';
 import { CcisError, fetchCcisPdf, resolveBillval, type PdfViewType } from './ccis';
+import { HILO_FIELDS, fetchHiloPdf } from './hilo';
 import { SHAREPOINT_FIELDS, queueSharepointPush } from './sharepointPush';
 
 /*
@@ -103,11 +105,12 @@ export function einvoiceRouter() {
     try {
       const type = req.params.type as PdfViewType;
       if (type !== 'NOTI' && type !== 'BILLPDF') throw new CcisError('Loại PDF phải là NOTI hoặc BILLPDF.', 400);
-      const rec = await readEinvoice(req.params.id, req.pbToken!, 'id,billval,KHHDon,SHDon,MKHang');
-      if (!rec.billval) throw new CcisError(req.group === 'kinh_doanh'
+      const rec = await readEinvoice(req.params.id, req.pbToken!, `id,billval,MKHang,${HILO_FIELDS}`);
+      // Hóa đơn: HILO (có mã CQT, không phụ thuộc BILLVAL). Giấy báo: chỉ CCIS có.
+      if (type === 'NOTI' && !rec.billval) throw new CcisError(req.group === 'kinh_doanh'
         ? 'Hóa đơn chưa có BILLVAL — bấm "Lấy BILLVAL" trước.'
-        : 'Hóa đơn chưa có PDF — chờ khối Kinh doanh lấy BILLVAL.', 409);
-      const pdf = await fetchCcisPdf(String(rec.billval), type);
+        : 'Hóa đơn chưa có giấy báo — chờ khối Kinh doanh lấy BILLVAL.', 409);
+      const pdf = type === 'BILLPDF' ? await fetchHiloPdf(rec) : await fetchCcisPdf(String(rec.billval), type);
       const name = `${type === 'NOTI' ? 'GiayBao' : 'HoaDon'}_${rec.MKHang || ''}_${rec.KHHDon || ''}-${rec.SHDon || ''}.pdf`
         .replace(/[^\w.-]/g, '_');
       res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${name}"`, 'Cache-Control': 'no-store' });

@@ -1,5 +1,5 @@
 /**
- * Gọi API hóa đơn điện tử của server (`server/einvoiceApi.ts`) — BILLVAL + PDF CCIS.
+ * Gọi API hóa đơn điện tử của server (`server/einvoiceApi.ts`) — BILLVAL + PDF (giấy báo từ CCIS, hóa đơn từ HILO).
  * Khóa BILLVAL chỉ ở server; trình duyệt chỉ gửi token PocketBase của người dùng.
  */
 import { pb } from './pocketbase';
@@ -25,7 +25,7 @@ export async function requestBillval(einvoiceId: string): Promise<{ departmentId
 }
 
 /**
- * Tải PDF giấy báo / hóa đơn (server lấy từ CCIS, không lưu). Trả file để xem NGAY TRONG APP
+ * Tải PDF giấy báo / hóa đơn (server lấy từ CCIS / HILO, không lưu). Trả file để xem NGAY TRONG APP
  * (`ui/PdfViewer`) — trước đây mở tab mới từ lúc bấm nên hiện `about:blank` trong lúc chờ
  * (user không muốn, 02/10/2026). Tên file lấy từ `Content-Disposition` của server.
  */

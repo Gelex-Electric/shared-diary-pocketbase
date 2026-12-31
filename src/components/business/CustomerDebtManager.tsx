@@ -407,9 +407,9 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
 
   const customers = useMemo(() => buildCustomers(records), [buildCustomers, records]);
 
-  /* ── Hóa đơn gốc (`einvoice`) theo BillId — để xem PDF giấy báo / hóa đơn từ CCIS ──
+  /* ── Hóa đơn gốc (`einvoice`) theo BillId — để xem PDF giấy báo (CCIS) / hóa đơn (HILO) ──
      Chuyển từ màn Biên bản sang đây (user chốt 02/10/2026). Khối Vận hành (readOnly) cũng XEM được PDF
-     (user chốt 18/11/2026) nhưng không lấy BILLVAL — hóa đơn chưa có BILLVAL thì chỉ báo chờ khối KD. */
+     (user chốt 18/11/2026) nhưng không lấy BILLVAL — chưa có BILLVAL thì chưa có giấy báo; hóa đơn vẫn xem được (HILO không cần BILLVAL). */
   const [einvByBill, setEinvByBill] = useState<Map<string, { id: string; billval?: string }>>(new Map());
   useEffect(() => {
     const ids = Array.from(new Set(records.map(r => (r.BillId ?? '').toString().trim()).filter(b => b && b !== '0')));
@@ -431,7 +431,7 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
     return () => { alive = false; };
   }, [records, readOnly]);
 
-  /** Lớp phủ chờ khi tải PDF / lấy BILLVAL (tải từ CCIS mất vài giây). */
+  /** Lớp phủ chờ khi tải PDF / lấy BILLVAL (tải từ CCIS / HILO mất vài giây). */
   const [ccisWait, setCcisWait] = useState<{ title: string; hint?: string } | null>(null);
   /** PDF đang xem trong app (`ui/PdfViewer`) — không mở tab mới / `about:blank` (user chốt 02/10/2026). */
   const [pdfView, setPdfView] = useState<{ blob: Blob; fileName: string; title: string } | null>(null);
@@ -440,7 +440,7 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
     const e = ky.billId ? einvByBill.get(ky.billId) : undefined;
     if (!e) return;
     const label = type === 'NOTI' ? 'Giấy báo tiền điện' : 'Hóa đơn điện tử';
-    setCcisWait({ title: `Đang tải ${label.toLowerCase()} từ CCIS…`, hint: `Kỳ ${fmtDate(ky.endDate)}` });
+    setCcisWait({ title: `Đang tải ${label.toLowerCase()} từ ${type === 'NOTI' ? 'CCIS' : 'HILO'}…`, hint: `Kỳ ${fmtDate(ky.endDate)}` });
     try {
       const file = await fetchEinvoicePdf(e.id, type);
       setPdfView({ ...file, title: `${label} — kỳ ${fmtDate(ky.endDate)}` });
@@ -455,7 +455,7 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
     try {
       await requestBillval(e.id);
       setEinvByBill(prev => new Map(prev).set(ky.billId!, { ...e, billval: 'ok' })); // chỉ cần biết đã có
-      showToast('Đã lấy BILLVAL — bấm Giấy báo / Hóa đơn để xem', 'success');
+      showToast('Đã lấy BILLVAL — bấm Giấy báo để xem', 'success');
     } catch (err: any) { showToast(`Không lấy được BILLVAL: ${err?.message || ''}`, 'error'); }
     finally { setCcisWait(null); }
   };
@@ -806,25 +806,27 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
                   const btn = 'vl-btn vl-btn-sm flex items-center justify-center !p-1.5 not-italic';
                   return (
                     <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                      {!e ? null : e.billval ? (<>
-                        <button onClick={() => void openPdf(ky, 'NOTI')} disabled={!!ccisWait}
-                          title="Giấy báo tiền điện (PDF)" aria-label="Giấy báo" className={`${btn} vl-btn-outline-primary`}>
-                          <BellRing className="h-3.5 w-3.5" />
-                        </button>
+                      {!e ? null : (<>
+                        {e.billval ? (
+                          <button onClick={() => void openPdf(ky, 'NOTI')} disabled={!!ccisWait}
+                            title="Giấy báo tiền điện (PDF)" aria-label="Giấy báo" className={`${btn} vl-btn-outline-primary`}>
+                            <BellRing className="h-3.5 w-3.5" />
+                          </button>
+                        ) : readOnly ? (
+                          <span className="not-italic text-[11px] text-soft" title="Khối Kinh doanh cần bấm Lấy BILLVAL cho hóa đơn này">
+                            Chưa có giấy báo
+                          </span>
+                        ) : (
+                          <button onClick={() => void getBillval(ky)} disabled={!!ccisWait}
+                            title="Lấy BILLVAL — tra CCIS để mở được PDF giấy báo" aria-label="Lấy BILLVAL" className={`${btn} vl-btn-warning`}>
+                            <KeyRound className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                         <button onClick={() => void openPdf(ky, 'BILLPDF')} disabled={!!ccisWait}
                           title="Hóa đơn điện tử (PDF)" aria-label="Hóa đơn" className={`${btn} vl-btn-outline-primary`}>
                           <Receipt className="h-3.5 w-3.5" />
                         </button>
-                      </>) : readOnly ? (
-                        <span className="not-italic text-[11px] text-soft" title="Khối Kinh doanh cần bấm Lấy BILLVAL cho hóa đơn này">
-                          Chưa có PDF
-                        </span>
-                      ) : (
-                        <button onClick={() => void getBillval(ky)} disabled={!!ccisWait}
-                          title="Lấy BILLVAL — tra CCIS để mở được PDF giấy báo / hóa đơn" aria-label="Lấy BILLVAL" className={`${btn} vl-btn-warning`}>
-                          <KeyRound className="h-3.5 w-3.5" />
-                        </button>
-                      )}
+                      </>)}
                       {!readOnly && (
                         <button onClick={() => void deleteKy(ky, c)} disabled={!!deletingKy || !!ccisWait}
                           title="Xóa hóa đơn (mọi công tơ của kỳ + hóa đơn gốc)" aria-label="Xóa hóa đơn" className={`${btn} vl-btn-danger`}>
