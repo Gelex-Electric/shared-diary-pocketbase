@@ -30,7 +30,8 @@ import { deleteWholeBill } from '../../lib/invoiceDelete';
 import { toast as notify } from '../../lib/toast';
 import { LoadingOverlay } from '../ui/LoadingOverlay';
 import { PdfViewer } from '../ui/PdfViewer';
-import { fetchEinvoicePdf, requestBillval, type EinvoicePdfType } from '../../lib/einvoiceApi';
+import { fetchEinvoicePdf, requestBillval } from '../../lib/einvoiceApi';
+import { HILO_FIELDS, hiloInvoiceUrl, type HiloRef } from '../../lib/hiloLink';
 import { zoneFromArea, fetchLatestInvoiceMonth } from '../../lib/invoices';
 import { pad2, dateOnly } from '../../lib/format';
 import { TOAST_TITLE } from '../../lib/toast';
@@ -407,23 +408,24 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
 
   const customers = useMemo(() => buildCustomers(records), [buildCustomers, records]);
 
-  /* ── Hóa đơn gốc (`einvoice`) theo BillId — để xem PDF giấy báo (CCIS) / hóa đơn (HILO) ──
+  /* ── Hóa đơn gốc (`einvoice`) theo BillId — để xem PDF giấy báo (CCIS) và mở hóa đơn ở cổng HILO ──
      Chuyển từ màn Biên bản sang đây (user chốt 02/10/2026). Khối Vận hành (readOnly) cũng XEM được PDF
-     (user chốt 18/11/2026) nhưng không lấy BILLVAL — chưa có BILLVAL thì chưa có giấy báo; hóa đơn vẫn xem được (HILO không cần BILLVAL). */
-  const [einvByBill, setEinvByBill] = useState<Map<string, { id: string; billval?: string }>>(new Map());
+     (user chốt 18/11/2026) nhưng không lấy BILLVAL — chưa có BILLVAL thì chưa có giấy báo; hóa đơn vẫn mở được
+     (link HILO dựng từ `einvoice`, không cần BILLVAL — user chốt 31/12/2026: mở thẳng tab HILO cho nhanh). */
+  const [einvByBill, setEinvByBill] = useState<Map<string, { id: string; billval?: string; hiloUrl: string | null }>>(new Map());
   useEffect(() => {
     const ids = Array.from(new Set(records.map(r => (r.BillId ?? '').toString().trim()).filter(b => b && b !== '0')));
     if (!ids.length) { setEinvByBill(new Map()); return; }
     let alive = true;
     (async () => {
-      const out = new Map<string, { id: string; billval?: string }>();
+      const out = new Map<string, { id: string; billval?: string; hiloUrl: string | null }>();
       try {
         for (let i = 0; i < ids.length; i += 50) {
           const filter = ids.slice(i, i + 50).map(b => pb.filter('BillId = {:b}', { b })).join(' || ');
-          const items = await pb.collection('einvoice').getFullList<{ id: string; BillId: string; billval?: string }>({
-            filter, fields: 'id,BillId,billval', requestKey: null,
+          const items = await pb.collection('einvoice').getFullList<{ id: string; BillId: string; billval?: string } & HiloRef>({
+            filter, fields: `id,BillId,billval,${HILO_FIELDS}`, requestKey: null,
           });
-          items.forEach(e => out.set(e.BillId, { id: e.id, billval: e.billval }));
+          items.forEach(e => out.set(e.BillId, { id: e.id, billval: e.billval, hiloUrl: hiloInvoiceUrl(e) }));
         }
       } catch { /* chưa có quyền / lỗi mạng: chỉ không hiện nút xem PDF */ }
       if (alive) setEinvByBill(out);
@@ -431,19 +433,18 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
     return () => { alive = false; };
   }, [records, readOnly]);
 
-  /** Lớp phủ chờ khi tải PDF / lấy BILLVAL (tải từ CCIS / HILO mất vài giây). */
+  /** Lớp phủ chờ khi tải PDF / lấy BILLVAL (tải từ CCIS mất vài giây). */
   const [ccisWait, setCcisWait] = useState<{ title: string; hint?: string } | null>(null);
-  /** PDF đang xem trong app (`ui/PdfViewer`) — không mở tab mới / `about:blank` (user chốt 02/10/2026). */
+  /** Giấy báo đang xem trong app (`ui/PdfViewer`) — không mở tab mới / `about:blank` (user chốt 02/10/2026). */
   const [pdfView, setPdfView] = useState<{ blob: Blob; fileName: string; title: string } | null>(null);
   const closePdf = useCallback(() => setPdfView(null), []);
-  const openPdf = async (ky: KyGroup, type: EinvoicePdfType) => {
+  const openNoti = async (ky: KyGroup) => {
     const e = ky.billId ? einvByBill.get(ky.billId) : undefined;
     if (!e) return;
-    const label = type === 'NOTI' ? 'Giấy báo tiền điện' : 'Hóa đơn điện tử';
-    setCcisWait({ title: `Đang tải ${label.toLowerCase()} từ ${type === 'NOTI' ? 'CCIS' : 'HILO'}…`, hint: `Kỳ ${fmtDate(ky.endDate)}` });
+    setCcisWait({ title: 'Đang tải giấy báo tiền điện từ CCIS…', hint: `Kỳ ${fmtDate(ky.endDate)}` });
     try {
-      const file = await fetchEinvoicePdf(e.id, type);
-      setPdfView({ ...file, title: `${label} — kỳ ${fmtDate(ky.endDate)}` });
+      const file = await fetchEinvoicePdf(e.id, 'NOTI');
+      setPdfView({ ...file, title: `Giấy báo tiền điện — kỳ ${fmtDate(ky.endDate)}` });
     }
     catch (err: any) { showToast(`Không mở được PDF: ${err?.message || ''}`, 'error'); }
     finally { setCcisWait(null); }
@@ -798,7 +799,7 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
               </td>
               <td className="py-3 px-4 text-soft italic pl-6 whitespace-normal break-words leading-relaxed text-[11px]">
                 {ky.ids.length} công tơ
-                {/* Xem PDF giấy báo / hóa đơn — chỉ khi hóa đơn đã nạp XML (có einvoice). Xóa: chỉ khối KD. */}
+                {/* Xem giấy báo (PDF) / mở hóa đơn ở HILO — chỉ khi hóa đơn đã nạp XML (có einvoice). Xóa: chỉ khối KD. */}
                 {(() => {
                   const e = ky.billId ? einvByBill.get(ky.billId) : undefined;
                   if (!e && readOnly) return null;
@@ -808,7 +809,7 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
                     <div className="mt-1.5 flex flex-wrap items-center gap-1">
                       {!e ? null : (<>
                         {e.billval ? (
-                          <button onClick={() => void openPdf(ky, 'NOTI')} disabled={!!ccisWait}
+                          <button onClick={() => void openNoti(ky)} disabled={!!ccisWait}
                             title="Giấy báo tiền điện (PDF)" aria-label="Giấy báo" className={`${btn} vl-btn-outline-primary`}>
                             <BellRing className="h-3.5 w-3.5" />
                           </button>
@@ -822,10 +823,12 @@ export default function CustomerDebtManager({ readOnly = false, focus }: { readO
                             <KeyRound className="h-3.5 w-3.5" />
                           </button>
                         )}
-                        <button onClick={() => void openPdf(ky, 'BILLPDF')} disabled={!!ccisWait}
-                          title="Hóa đơn điện tử (PDF)" aria-label="Hóa đơn" className={`${btn} vl-btn-outline-primary`}>
-                          <Receipt className="h-3.5 w-3.5" />
-                        </button>
+                        {e.hiloUrl && (
+                          <a href={e.hiloUrl} target="_blank" rel="noopener noreferrer"
+                            title="Mở hóa đơn điện tử ở cổng HILO (PDF + XML)" aria-label="Hóa đơn" className={`${btn} vl-btn-outline-primary`}>
+                            <Receipt className="h-3.5 w-3.5" />
+                          </a>
+                        )}
                       </>)}
                       {!readOnly && (
                         <button onClick={() => void deleteKy(ky, c)} disabled={!!deletingKy || !!ccisWait}
