@@ -1,18 +1,17 @@
 /**
  * API hóa đơn điện tử (`einvoice`) phía server — plans/2026-10-01-ccis-billval-pdf.md.
  *
- *   POST /api/einvoice/:id/billval        tra CCIS, dựng BILLVAL, lưu vào einvoice; xong thì (nếu có
- *                                         FLOW_DONGBO_URL) đẩy nền hóa đơn + 3 file sang flow SharePoint
- *   GET  /api/einvoice/:id/pdf/:type      PDF giấy báo (NOTI) / hóa đơn (BILLPDF), không lưu
+ *   POST /api/einvoice/:id/billval        dựng BILLVAL từ XML đã lưu (không gọi CCIS), lưu vào einvoice; xong thì
+ *                                         (nếu có FLOW_DONGBO_URL) đẩy nền hóa đơn + 3 file sang flow SharePoint
+ * Xem giấy báo: trình duyệt mở thẳng CCIS bằng `billval` (src/lib/ccisLink.ts), không qua server (31/12/2026).
  *
  * Xác thực: header `Authorization` = token PocketBase của người dùng (pb.authStore.token).
- * Nhóm (cùng luật `src/lib/userGroup.ts`): lấy BILLVAL chỉ khối Kinh doanh; XEM PDF cho Kinh doanh + Vận hành
- * (user chốt 18/11/2026 — tổ vận hành xem giấy báo/hóa đơn ở Công nợ chỉ xem). Đọc/ghi `einvoice` bằng CHÍNH
+ * Nhóm (cùng luật `src/lib/userGroup.ts`): tạo BILLVAL chỉ khối Kinh doanh; ai đọc được `einvoice` thì mở được giấy báo. Đọc/ghi `einvoice` bằng CHÍNH
  * token đó ⇒ rule PocketBase vẫn áp (tài khoản có `area2` chỉ đọc được hóa đơn KCN mình); server không dùng
  * tài khoản quản trị.
  */
 import express, { type Request, type Response, type NextFunction } from 'express';
-import { CcisError, fetchCcisPdf, resolveBillval, type PdfViewType } from './ccis';
+import { CcisError, resolveBillval } from './ccis';
 import { SHAREPOINT_FIELDS, queueSharepointPush } from './sharepointPush';
 
 /*
@@ -81,11 +80,11 @@ export function einvoiceRouter() {
   const r = express.Router();
   r.use(requireAuth);
 
-  r.post('/:id/billval', allow(['kinh_doanh'], 'Chỉ khối Kinh doanh lấy được BILLVAL.'), async (req: Authed, res) => {
+  r.post('/:id/billval', allow(['kinh_doanh'], 'Chỉ khối Kinh doanh tạo được BILLVAL.'), async (req: Authed, res) => {
     try {
       const rec = await readEinvoice(req.params.id, req.pbToken!, SHAREPOINT_FIELDS);
       if (!rec.BillId || !rec.xml) throw new CcisError('Hóa đơn thiếu BillId hoặc XML.', 422);
-      const { fields, billval } = await resolveBillval(String(rec.BillId), String(rec.xml));
+      const { fields, billval } = resolveBillval(String(rec.BillId), String(rec.xml));
       const up = await pb(`/api/collections/einvoice/records/${rec.id}?fields=id`, req.pbToken!, {
         method: 'PATCH',
         body: JSON.stringify({
@@ -93,25 +92,9 @@ export function einvoiceRouter() {
         }),
       });
       if (!up.ok) throw new CcisError(`Không lưu được BILLVAL: ${up.body?.message || up.status}`, up.status);
-      res.json({ ok: true, departmentId: fields.departmentId, figureBookId: fields.figureBookId });
+      res.json({ ok: true, billval });
       // Đồng bộ SharePoint (flow "Dong bo HoaDon"): chạy nền sau khi đã trả lời — server/sharepointPush.ts.
       queueSharepointPush(rec, billval);
-    } catch (err) { fail(res, err); }
-  });
-
-  r.get('/:id/pdf/:type', allow(['kinh_doanh', 'van_hanh'], 'Tài khoản này không xem được giấy báo / hóa đơn.'), async (req: Authed, res) => {
-    try {
-      const type = req.params.type as PdfViewType;
-      if (type !== 'NOTI' && type !== 'BILLPDF') throw new CcisError('Loại PDF phải là NOTI hoặc BILLPDF.', 400);
-      const rec = await readEinvoice(req.params.id, req.pbToken!, 'id,billval,KHHDon,SHDon,MKHang');
-      if (!rec.billval) throw new CcisError(req.group === 'kinh_doanh'
-        ? 'Hóa đơn chưa có BILLVAL — bấm "Lấy BILLVAL" trước.'
-        : 'Hóa đơn chưa có PDF — chờ khối Kinh doanh lấy BILLVAL.', 409);
-      const pdf = await fetchCcisPdf(String(rec.billval), type);
-      const name = `${type === 'NOTI' ? 'GiayBao' : 'HoaDon'}_${rec.MKHang || ''}_${rec.KHHDon || ''}-${rec.SHDon || ''}.pdf`
-        .replace(/[^\w.-]/g, '_');
-      res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${name}"`, 'Cache-Control': 'no-store' });
-      res.send(pdf);
     } catch (err) { fail(res, err); }
   });
 

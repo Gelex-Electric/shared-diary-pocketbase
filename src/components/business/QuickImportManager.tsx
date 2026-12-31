@@ -18,7 +18,7 @@ import {
      XML của CCIS `GetXML` không có mã CQT (`MCCQT`) ⇒ không gửi khách được.
    - XML phải ĐẦY ĐỦ (mã CQT, số hóa đơn, chữ ký số, mã tra cứu…) — thiếu gì bị từ chối ngay khi đọc
      (`lib/invoiceXmlCheck.ts`, siết thêm 31/12/2026).
-   - Nạp thành công = đã ghi `einvoice` + `invoice`. BILLVAL (giấy báo, tra CCIS) chưa lấy được chỉ là ghi chú.
+   - Nạp thành công = đã ghi `einvoice` + `invoice`. BILLVAL (link giấy báo) chưa tạo được chỉ là ghi chú.
    - Mỗi XML ghi MỘT bản ghi `einvoice` (đầu mục + toàn văn XML),
      rồi các dòng chi tiết vào `invoice` NHƯ CŨ. Hai bên nối bằng `BillId`.
 ============================================================ */
@@ -262,7 +262,7 @@ export default function QuickImportManager() {
     let eCreated = 0, eUpdated = 0;
     /** Hóa đơn ghi `einvoice` lỗi ⇒ KHÔNG ghi các dòng của nó, kẻo có chi tiết mà không có hóa đơn gốc. */
     const failedBills = new Set<string>();
-    /** id `einvoice` đã ghi được — bước 3 lấy BILLVAL cho chúng. */
+    /** id `einvoice` đã ghi được — bước 3 tạo BILLVAL cho chúng. */
     const savedIds: string[] = [];
     try {
       // ── 1. Đầu mục hóa đơn → `einvoice` (upsert theo BillId) ──
@@ -326,8 +326,8 @@ export default function QuickImportManager() {
         setImportProgress({ done: bills.length + i + 1, total: bills.length + rows.length + savedIds.length });
       }
 
-      // ── 3. BILLVAL (tra CCIS ở server) để mở PDF giấy báo / hóa đơn — PDF không lưu ──
-      // Lỗi ở bước này KHÔNG làm hỏng dữ liệu đã ghi: lấy lại được bằng nút ở Công nợ → Chi tiết.
+      // ── 3. BILLVAL (server dựng từ XML, không gọi CCIS) để mở giấy báo ──
+      // Lỗi ở bước này KHÔNG làm hỏng dữ liệu đã ghi: bấm Giấy báo ở Công nợ → Chi tiết là tạo lại.
       let bvOk = 0;
       let bvErr = '';
       for (let i = 0; i < savedIds.length; i++) {
@@ -336,13 +336,13 @@ export default function QuickImportManager() {
         setImportProgress({ done: bills.length + rows.length + i + 1, total: bills.length + rows.length + savedIds.length });
       }
 
-      // Giấy báo chưa lấy được KHÔNG tính là lỗi nạp (user chốt 31/12/2026): hóa đơn đã đủ mã CQT và đã ghi xong.
+      // Giấy báo chưa tạo được KHÔNG tính là lỗi nạp (user chốt 31/12/2026): hóa đơn đã đủ mã CQT và đã ghi xong.
       const bad = failed + failedBills.size;
       const noNoti = savedIds.length - bvOk;
       showToast(
         `${bad ? 'Nạp chưa đủ' : 'Nạp thành công'}: hóa đơn mới ${eCreated}, cập nhật ${eUpdated}` + (failedBills.size ? `, lỗi ${failedBills.size}` : '')
           + ` · dòng chỉ số mới ${created}, cập nhật ${updated}` + (failed ? `, lỗi ${failed}` : '')
-          + (noNoti ? `. Ghi chú: ${noNoti} hóa đơn chưa có giấy báo (${bvErr}) — lấy lại sau ở Công nợ, không cần nạp lại XML` : ''),
+          + (noNoti ? `. Ghi chú: ${noNoti} hóa đơn chưa có giấy báo (${bvErr}) — mở lại sau ở Công nợ, không cần nạp lại XML` : ''),
         bad ? 'warning' : 'success',
       );
     } catch (err: any) {
