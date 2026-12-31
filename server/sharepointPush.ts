@@ -44,6 +44,11 @@ async function push(url: string, rec: Record<string, any>, billval: string): Pro
     ],
   });
 
+  await postFlow(url, body);
+}
+
+/** Gửi JSON sang trigger HTTP của flow, thử tối đa 3 lần. Dùng chung với `vanThuApi.ts`. */
+export async function postFlow(url: string, body: string): Promise<void> {
   let last = '';
   for (let i = 0; i < 3; i++) {
     try {

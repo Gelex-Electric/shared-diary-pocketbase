@@ -24,12 +24,12 @@ import { SHAREPOINT_FIELDS, queueSharepointPush } from './sharepointPush';
 */
 const PB = () =>
   (process.env.PB_INTERNAL_URL || process.env.VITE_PB_URL || 'https://getc.up.railway.app/pb').replace(/\/$/, '');
-const ID_RE = /^[a-z0-9]{15}$/; // id bản ghi PocketBase
+export const ID_RE = /^[a-z0-9]{15}$/; // id bản ghi PocketBase
 
 type Group = 'van_hanh' | 'kinh_doanh' | 'vat_tu' | 'van_thu';
-interface Authed extends Request { pbToken?: string; group?: Group }
+export interface Authed extends Request { pbToken?: string; group?: Group }
 
-async function pb(path: string, token: string, init: RequestInit = {}) {
+export async function pb(path: string, token: string, init: RequestInit = {}) {
   const res = await fetch(`${PB()}${path}`, {
     ...init,
     headers: { Authorization: token, 'Content-Type': 'application/json', ...(init.headers || {}) },
@@ -39,7 +39,7 @@ async function pb(path: string, token: string, init: RequestInit = {}) {
 }
 
 /** Token hợp lệ ⇒ gắn `pbToken` + `group`. */
-async function requireAuth(req: Authed, res: Response, next: NextFunction) {
+export async function requireAuth(req: Authed, res: Response, next: NextFunction) {
   const token = req.get('authorization') || '';
   if (!token) { res.status(401).json({ message: 'Chưa đăng nhập.' }); return; }
   try {
@@ -58,7 +58,7 @@ async function requireAuth(req: Authed, res: Response, next: NextFunction) {
 }
 
 /** Chỉ cho các nhóm trong danh sách. */
-const allow = (groups: Group[], message: string) => (req: Authed, res: Response, next: NextFunction) => {
+export const allow = (groups: Group[], message: string) => (req: Authed, res: Response, next: NextFunction) => {
   if (!req.group || !groups.includes(req.group)) { res.status(403).json({ message }); return; }
   next();
 };

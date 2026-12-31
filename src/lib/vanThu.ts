@@ -4,8 +4,9 @@
  */
 import { pb } from './pocketbase';
 import { today } from './format';
+import { toast } from './toast';
 import {
-  COT_SO, CONG_TY, LoiCanLyDo, LoiCapSo, capSo, daySoCua, dongSo, loiThongTin, loiThuTuNgay,
+  COT_SO, CONG_TY, LoiCanLyDo, LoiCapSo, capSo, daySoCua, dongSo, loiThongTin, loiThuTuNgay, tenLoai,
   type CongTy, type DaySo, type KhoVanBan, type ThongTinVanBan, type VanBanDi, type YeuCauCapSo,
 } from './vanThuRules';
 
@@ -26,7 +27,20 @@ export const kho: KhoVanBan = {
 
 const nguoiDung = () => String(pb.authStore.model?.name || pb.authStore.model?.username || '');
 
-export const capSoVanBan = (yc: YeuCauCapSo) => capSo(kho, yc, nguoiDung(), today());
+/**
+ * Đẩy bản vừa lưu sang list SharePoint (`server/vanThuApi.ts` → Power Automate). Chạy nền: số đã nằm trong sổ,
+ * SharePoint lỗi thì chỉ nhắc, không làm hỏng việc cấp / sửa / hủy.
+ */
+function dongBo(v: VanBanDi): VanBanDi {
+  void fetch(`/api/vanthu/${v.id}/dong-bo`, {
+    method: 'POST', headers: { Authorization: pb.authStore.token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ loai_ten: tenLoai(v.loai) }),
+  }).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); })
+    .catch(() => toast.warning('Chưa đồng bộ sang SharePoint', `${v.so_ky_hieu} đã lưu trong sổ, chỉ thiếu bên SharePoint.`));
+  return v;
+}
+
+export const capSoVanBan = async (yc: YeuCauCapSo) => dongBo(await capSo(kho, yc, nguoiDung(), today()));
 
 export const docSo = (cong_ty: CongTy, nam: number) => col().getFullList<VanBanDi>({
   filter: pb.filter('cong_ty = {:c} && nam = {:n}', { c: cong_ty, n: nam }), sort: '-ngay_vb,-created', requestKey: null,
@@ -49,13 +63,13 @@ export async function suaVanBan(v: VanBanDi, tt: ThongTinVanBan) {
     ly_do_bu = loiNgay ? tt.ly_do_bu.trim() : '';
     if (loiNgay && !ly_do_bu) throw new LoiCanLyDo(loiNgay);
   }
-  return col().update<VanBanDi>(v.id, { ...tt, ly_do_bu }, { requestKey: null });
+  return dongBo(await col().update<VanBanDi>(v.id, { ...tt, ly_do_bu }, { requestKey: null }));
 }
 
 /** Hủy số: giữ trong sổ kèm lý do, không cấp lại. */
-export function huySo(v: VanBanDi, lyDo: string) {
+export async function huySo(v: VanBanDi, lyDo: string) {
   if (!lyDo.trim()) throw new LoiCapSo('Chưa nhập lý do hủy.');
-  return col().update<VanBanDi>(v.id, { trang_thai: 'huy', ly_do_huy: lyDo.trim(), nguoi_huy: nguoiDung() }, { requestKey: null });
+  return dongBo(await col().update<VanBanDi>(v.id, { trang_thai: 'huy', ly_do_huy: lyDo.trim(), nguoi_huy: nguoiDung() }, { requestKey: null }));
 }
 
 export async function xuatSo(cong_ty: CongTy, nam: number, rows: VanBanDi[]) {

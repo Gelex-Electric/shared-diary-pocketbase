@@ -68,7 +68,7 @@ const server = http.createServer(async (q, s) => {
   if (q.method === 'GET') {
     let r; try { r = laVT ? db.filter(loc(u.searchParams.get('filter'))) : []; } catch (e) { return tuChoi(400, e.message); }
     r.sort(xep(u.searchParams.get('sort')));
-    if (id) return tuChoi(404, 'not found');
+    if (id) { const x = r.find(y => y.id === id); return x ? json(x) : tuChoi(404, 'not found'); }
     const per = Number(u.searchParams.get('perPage')) || 30, p = Number(u.searchParams.get('page')) || 1;
     return json({ page: p, perPage: per, totalItems: r.length, totalPages: Math.ceil(r.length / per), items: r.slice((p - 1) * per, p * per) });
   }
