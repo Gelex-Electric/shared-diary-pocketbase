@@ -2,6 +2,7 @@ import { useMemo, useState, useCallback, useEffect } from 'react';
 import { pb } from '../../lib/pocketbase';
 import { useConfirm } from '../ui/ConfirmDialog';
 import { parseInvoiceXml, type ParsedInvoice, type MeterPeriodRow, type Bieu } from '../../lib/parseInvoiceXml';
+import { missingInvoiceParts } from '../../lib/invoiceXmlCheck';
 import { requestBillval } from '../../lib/einvoiceApi';
 import {
   Upload, FileCode2, Database, Trash2,
@@ -15,7 +16,9 @@ import {
    User chốt 01/10/2026:
    - CHỈ nhận XML tải lên (XML tải từ cổng hóa đơn). Đã BỎ "Lấy trực tiếp từ CCIS":
      XML của CCIS `GetXML` không có mã CQT (`MCCQT`) ⇒ không gửi khách được.
-   - XML thiếu `MCCQT` hoặc thiếu mã tra cứu (`Fkey`) bị từ chối ngay khi đọc.
+   - XML phải ĐẦY ĐỦ (mã CQT, số hóa đơn, chữ ký số, mã tra cứu…) — thiếu gì bị từ chối ngay khi đọc
+     (`lib/invoiceXmlCheck.ts`, siết thêm 31/12/2026).
+   - Nạp thành công = đã ghi `einvoice` + `invoice`. BILLVAL (giấy báo, tra CCIS) chưa lấy được chỉ là ghi chú.
    - Mỗi XML ghi MỘT bản ghi `einvoice` (đầu mục + toàn văn XML),
      rồi các dòng chi tiết vào `invoice` NHƯ CŨ. Hai bên nối bằng `BillId`.
 ============================================================ */
@@ -65,6 +68,8 @@ export default function QuickImportManager() {
   const { confirm, dialog: confirmDialog } = useConfirm();
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [selected, setSelected] = useState<Record<string, boolean>>({});
+  /** File bị từ chối ở lần chọn gần nhất, kèm lý do. */
+  const [rejected, setRejected] = useState<string[]>([]);
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState<{ done: number; total: number } | null>(null);
   const showToast = useCallback((message: string, t: ToastType = 'info') => {
@@ -135,11 +140,8 @@ export default function QuickImportManager() {
     for (const { fileName, xml } of list) {
       try {
         const invoice = parseInvoiceXml(xml);
-        // Chốt chặn: thiếu mã CQT = XML chưa qua cơ quan thuế (vd XML lấy từ CCIS) —
-        // không gửi khách được, không có mã tra cứu ⇒ không cho nạp.
-        if (!invoice.header.mccqt) throw new Error('không có mã CQT (MCCQT) — cần XML tải từ cổng hóa đơn, không phải từ CCIS');
-        if (!invoice.billId) throw new Error('không có BillId');
-        if (!invoice.header.maTraCuu) throw new Error('không có mã tra cứu (Fkey)');
+        const missing = missingInvoiceParts(invoice, xml);
+        if (missing.length) throw new Error(`thiếu ${missing.join(', ')}`);
         parsed.push({ fileName, invoice, xml });
       } catch (err: any) {
         errors.push(`${fileName}: ${err?.message || 'lỗi đọc'}`);
@@ -168,11 +170,12 @@ export default function QuickImportManager() {
       list.push({ fileName: file.name, xml: await file.text() });
     }
     const { ok, errors } = ingestXml(list);
-    if (errors.length) showToast(`Không đọc được ${errors.length} file: ${errors[0]}`, 'warning');
+    setRejected(errors);
+    if (errors.length) showToast(`Đã đọc ${ok} file, từ chối ${errors.length} file — xem lý do bên dưới ô tải lên`, 'warning');
     else if (ok) showToast(`Đã đọc ${ok} file`, 'success');
   };
 
-  const clearAll = () => { setFiles([]); setSelected({}); };
+  const clearAll = () => { setFiles([]); setSelected({}); setRejected([]); };
 
   const toggleRow = (id: string) =>
     setSelected(prev => ({ ...prev, [id]: !prev[id] }));
@@ -324,7 +327,7 @@ export default function QuickImportManager() {
       }
 
       // ── 3. BILLVAL (tra CCIS ở server) để mở PDF giấy báo / hóa đơn — PDF không lưu ──
-      // Lỗi ở bước này KHÔNG làm hỏng dữ liệu đã ghi: lấy lại được bằng nút ở màn Biên bản.
+      // Lỗi ở bước này KHÔNG làm hỏng dữ liệu đã ghi: lấy lại được bằng nút ở Công nợ → Chi tiết.
       let bvOk = 0;
       let bvErr = '';
       for (let i = 0; i < savedIds.length; i++) {
@@ -333,11 +336,13 @@ export default function QuickImportManager() {
         setImportProgress({ done: bills.length + rows.length + i + 1, total: bills.length + rows.length + savedIds.length });
       }
 
-      const bad = failed + failedBills.size + (savedIds.length - bvOk);
+      // Giấy báo chưa lấy được KHÔNG tính là lỗi nạp (user chốt 31/12/2026): hóa đơn đã đủ mã CQT và đã ghi xong.
+      const bad = failed + failedBills.size;
+      const noNoti = savedIds.length - bvOk;
       showToast(
-        `Hoàn tất: hóa đơn mới ${eCreated}, cập nhật ${eUpdated}` + (failedBills.size ? `, lỗi ${failedBills.size}` : '')
+        `${bad ? 'Nạp chưa đủ' : 'Nạp thành công'}: hóa đơn mới ${eCreated}, cập nhật ${eUpdated}` + (failedBills.size ? `, lỗi ${failedBills.size}` : '')
           + ` · dòng chỉ số mới ${created}, cập nhật ${updated}` + (failed ? `, lỗi ${failed}` : '')
-          + ` · BILLVAL ${bvOk}/${savedIds.length}` + (bvErr ? ` (lỗi: ${bvErr})` : ''),
+          + (noNoti ? `. Ghi chú: ${noNoti} hóa đơn chưa có giấy báo (${bvErr}) — lấy lại sau ở Công nợ, không cần nạp lại XML` : ''),
         bad ? 'warning' : 'success',
       );
     } catch (err: any) {
@@ -359,8 +364,8 @@ export default function QuickImportManager() {
           <h1 className="text-2xl font-black text-ink tracking-tight uppercase">Nạp dữ liệu</h1>
         </div>
         <p className="text-sm text-soft max-w-2xl">
-          Tải lên hàng loạt file XML hóa đơn điện tử (bản đã có mã cơ quan thuế), xem trước rồi ghi vào hệ thống.
-          Hóa đơn không thêm hay sửa tay được — muốn sửa thì xóa ở màn Biên bản rồi nạp lại XML.
+          Tải lên hàng loạt file XML gốc tải từ cổng hóa đơn (đủ mã cơ quan thuế, số hóa đơn, chữ ký số), xem trước rồi ghi vào hệ thống.
+          Hóa đơn không thêm hay sửa tay được — muốn sửa thì xóa ở Công nợ khách hàng (tab Chi tiết) rồi nạp lại XML.
         </p>
       </div>
 
@@ -387,6 +392,13 @@ export default function QuickImportManager() {
                 onChange={e => { handleFiles(e.target.files); e.currentTarget.value = ''; }}
               />
             </label>
+
+            {rejected.length > 0 && (
+              <div className="mt-4 text-xs text-bad">
+                <p className="font-bold">Từ chối {rejected.length} file:</p>
+                <ul className="list-disc pl-5 mt-1 space-y-0.5">{rejected.map(r => <li key={r}>{r}</li>)}</ul>
+              </div>
+            )}
 
             {files.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 mt-4">
